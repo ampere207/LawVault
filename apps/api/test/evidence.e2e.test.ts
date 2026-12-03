@@ -236,7 +236,8 @@ describe('web upload → encrypted on both backends → verified read', () => {
       source: 'WEB_UPLOAD',
       metadata: {
         capturedAt: null,
-        missingFields: ['capturedAt', 'location'],
+        // The test stack runs without a TSA (TSA_URL unset), so the missing timestamp is flagged, never invented.
+        missingFields: ['capturedAt', 'location', 'tsaToken'],
         receivedAt: { source: 'SERVER' },
       },
       can: { viewContent: true, verify: true },

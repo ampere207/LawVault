@@ -349,7 +349,7 @@ export class CaptureService {
           'CAPTURE_CONFLICT',
           'This capture id was already used with a different manifest.',
         );
-      const up = await this.db.upload.findUniqueOrThrow({ where: { id: existing.uploadId } });
+      const up = await this.uploads.reopenIfStale(existing.uploadId);
       return {
         replay: true,
         body: { captureId: existing.id, manifestSha256, upload: uploadView(up) },

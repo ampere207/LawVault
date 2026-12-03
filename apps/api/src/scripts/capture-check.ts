@@ -181,17 +181,30 @@ async function main() {
     `same capture id, different manifest → ${conflict.status} ${String(conflict.json['code'])}`,
   );
 
+  console.log('\n▸ Interrupted sync: 10 re-declares, resumed partial uploads (P2.2)');
+  const url = API + String(cap.json['upload']['uploadUrl']);
+  const tus = { authorization: `Bearer ${meera.token}`, 'tus-resumable': '1.0.0' };
+  const piece = Math.ceil(bytes.length / 10);
+  const uploadIds = new Set<string>();
+  for (let i = 0; i < 10; i++) {
+    const again = await call('POST', '/captures', meera.token, body);
+    uploadIds.add(String(again.json['upload']?.id));
+    const head = await fetch(url, { method: 'HEAD', headers: tus });
+    const offset = Number(head.headers.get('upload-offset'));
+    if (offset >= bytes.length) break;
+    await fetch(url, {
+      method: 'PATCH',
+      headers: {
+        ...tus,
+        'content-type': 'application/offset+octet-stream',
+        'upload-offset': String(offset),
+      },
+      body: bytes.subarray(offset, Math.min(bytes.length, offset + piece)),
+    });
+  }
+  check(uploadIds.size === 1, `10 re-declares reuse one upload (${uploadIds.size} distinct)`);
+
   console.log('\n▸ Upload, seal, timestamp, register');
-  await fetch(API + String(cap.json['upload']['uploadUrl']), {
-    method: 'PATCH',
-    headers: {
-      authorization: `Bearer ${meera.token}`,
-      'tus-resumable': '1.0.0',
-      'content-type': 'application/offset+octet-stream',
-      'upload-offset': '0',
-    },
-    body: bytes,
-  });
   let st: Json = {};
   for (let i = 0; i < 60; i++) {
     st = (await call('GET', `/captures/${captureId}/status`, meera.token)).json;
