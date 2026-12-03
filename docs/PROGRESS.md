@@ -6,7 +6,7 @@
 ## Current position
 
 - **Phase:** 1 — Trust core
-- **Milestone:** P1.6 Basic Flutter mobile capture — _next_ (P1.5 done 2026-12-03; P1.0 only lacks the on-phone APK check)
+- **Milestone:** P1.7 BlockFECS baseline — _next_ (P1.6 done 2026-12-03 except the on-phone check; P1.0 only lacks the on-phone APK check)
 - **Process (2026-12-03, maintainer request):** speed first — only this file is kept current; full test suites run at the end of each phase, typecheck before each commit.
 - **Branch:** `main` (no feature branches)
 - **Handoff:** see `docs/HANDOFF.md` for the detailed done/left list and known issues.
@@ -19,7 +19,7 @@
 - [x] **P1.3 Fabric network & chaincode** — `make fabric-up`, `make test-cc`
 - [x] **P1.4 Custody & timeline UI** — `make sim-tamper EV=…`
 - [x] **P1.5 QR verification (ledger-only)** — `make verify-dev` (http://localhost:4174)
-- [ ] P1.6 Basic Flutter mobile capture
+- [x] **P1.6 Basic Flutter mobile capture** — on-phone check pending (`make mobile-run`)
 - [ ] P1.7 BlockFECS baseline
 - [ ] P1.8 Phase-1 demo polish
 
@@ -97,6 +97,20 @@ Key library pins: see ADR-002 and each `package.json` / `pubspec.yaml`.
   (`PG_HOST_PORT`, `REDIS_HOST_PORT`).
 
 ## Session log
+
+### 2026-12-03 — P1.6 Basic Flutter mobile capture
+
+- Capture tab: pick an open case, optional title, Photo / Video with the system camera (`image_picker`); loading,
+  empty, offline, permission-denied (API 403 and camera access) and error states.
+- Upload queue (in memory; the encrypted persistent queue is P2.2): SHA-256 on the phone (streamed, `crypto`) →
+  declare (`POST /cases/{id}/uploads`, idempotency key kept per item) → tus 1.0 PATCH in 4 MiB chunks with HEAD
+  resume and backoff → wait sealed → wait for the ledger. Queue tab shows stage, progress, HashGlyph, Retry.
+- Tasks tab: custody transfers waiting for me with Accept / Reject (reason dialog) — the P1.4 "accept also on
+  mobile" item. Server result only, no optimistic update; QUEUED is said as such.
+- Verified live from WSL (`LV_TOKEN=… LV_CASE=… flutter test test/features/capture`): a 9 MB file hashed in Dart,
+  sent over tus, sealed and registered as LV-EV-2026-000004 with the phone's hash. Mobile suite 34 pass.
+- Open: the on-phone run (camera → web shows the same hash) needs a device via `make mobile-run`. Mobile captures
+  are stored with source `WEB_UPLOAD` (unsigned upload) until device signing (`DEVICE_SIGNED`) lands in P2.1.
 
 ### 2026-12-03 — P1.5 QR verification (ledger-only)
 
