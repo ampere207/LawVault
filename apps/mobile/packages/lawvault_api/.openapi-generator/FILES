@@ -31,6 +31,9 @@ lib/src/model/create_case_request.dart
 lib/src/model/create_upload_request.dart
 lib/src/model/create_user_request.dart
 lib/src/model/custody_event.dart
+lib/src/model/custody_inbox.dart
+lib/src/model/custody_inbox_item.dart
+lib/src/model/custody_inbox_item_pending.dart
 lib/src/model/custody_result.dart
 lib/src/model/custody_timeline.dart
 lib/src/model/custody_timeline_can.dart

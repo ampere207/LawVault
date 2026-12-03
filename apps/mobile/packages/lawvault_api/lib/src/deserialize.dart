@@ -15,6 +15,9 @@ import 'package:lawvault_api/src/model/create_case_request.dart';
 import 'package:lawvault_api/src/model/create_upload_request.dart';
 import 'package:lawvault_api/src/model/create_user_request.dart';
 import 'package:lawvault_api/src/model/custody_event.dart';
+import 'package:lawvault_api/src/model/custody_inbox.dart';
+import 'package:lawvault_api/src/model/custody_inbox_item.dart';
+import 'package:lawvault_api/src/model/custody_inbox_item_pending.dart';
 import 'package:lawvault_api/src/model/custody_result.dart';
 import 'package:lawvault_api/src/model/custody_timeline.dart';
 import 'package:lawvault_api/src/model/custody_timeline_can.dart';
@@ -118,6 +121,14 @@ ReturnType deserialize<ReturnType, BaseType>(
           as ReturnType;
     case 'CustodyEvent':
       return CustodyEvent.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'CustodyInbox':
+      return CustodyInbox.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'CustodyInboxItem':
+      return CustodyInboxItem.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'CustodyInboxItemPending':
+      return CustodyInboxItemPending.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
     case 'CustodyResult':
       return CustodyResult.fromJson(value as Map<String, dynamic>)
           as ReturnType;

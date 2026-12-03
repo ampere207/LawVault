@@ -8,6 +8,117 @@
 import * as zod from 'zod';
 
 /**
+ * @summary Transfers waiting for the caller and items the caller holds (newest first, 100 each).
+ */
+export const getCustodyInboxResponseIncomingItemEvidenceSha256RegExp = new RegExp('^[0-9a-f]{64}$');
+export const getCustodyInboxResponseHoldingItemEvidenceSha256RegExp = new RegExp('^[0-9a-f]{64}$');
+
+export const GetCustodyInboxResponse = zod.object({
+  incoming: zod
+    .array(
+      zod.object({
+        evidence: zod.object({
+          id: zod.uuid(),
+          code: zod.string(),
+          caseId: zod.uuid(),
+          title: zod.string(),
+          mediaType: zod.enum(['IMAGE', 'VIDEO', 'AUDIO', 'DOCUMENT', 'LOG', 'IOT', 'OTHER']),
+          mimeType: zod.string(),
+          sizeBytes: zod.int(),
+          sha256: zod.string().regex(getCustodyInboxResponseIncomingItemEvidenceSha256RegExp),
+          originalFilename: zod.string(),
+          sensitivity: zod.enum(['NORMAL', 'RESTRICTED', 'SEALED']),
+          status: zod.enum([
+            'RECEIVED',
+            'VERIFYING',
+            'REGISTERED',
+            'REJECTED',
+            'IN_CUSTODY',
+            'TRANSFER_PENDING',
+            'UNDER_EXAMINATION',
+            'SUBMITTED_TO_COURT',
+            'DISPOSAL_PENDING',
+            'DISPOSED',
+          ]),
+          integrity: zod.enum(['VERIFIED', 'UNVERIFIED', 'MISMATCH', 'UNAVAILABLE']),
+          lastVerifiedAt: zod.union([zod.iso.datetime({ offset: true }), zod.null()]),
+          source: zod.enum(['DEVICE_SIGNED', 'WEB_UPLOAD', 'DERIVED', 'IMPORTED']),
+          onLedger: zod.boolean(),
+          holderOrg: zod.union([zod.enum(['POLICE', 'FSL', 'COURT']), zod.null()]),
+          uploadedBy: zod.object({
+            id: zod.uuid(),
+            name: zod.string(),
+            username: zod.string(),
+            org: zod.enum(['POLICE', 'FSL', 'COURT']),
+          }),
+          createdAt: zod.iso.datetime({ offset: true }),
+        }),
+        caseCode: zod.string(),
+        pending: zod.union([
+          zod.object({
+            seq: zod.int(),
+            kind: zod.enum(['TRANSFER', 'COURT']),
+            fromOrg: zod.union([zod.enum(['POLICE', 'FSL', 'COURT']), zod.null()]),
+          }),
+          zod.null(),
+        ]),
+      }),
+    )
+    .describe('Pending steps addressed to the caller (or their org).'),
+  holding: zod
+    .array(
+      zod.object({
+        evidence: zod.object({
+          id: zod.uuid(),
+          code: zod.string(),
+          caseId: zod.uuid(),
+          title: zod.string(),
+          mediaType: zod.enum(['IMAGE', 'VIDEO', 'AUDIO', 'DOCUMENT', 'LOG', 'IOT', 'OTHER']),
+          mimeType: zod.string(),
+          sizeBytes: zod.int(),
+          sha256: zod.string().regex(getCustodyInboxResponseHoldingItemEvidenceSha256RegExp),
+          originalFilename: zod.string(),
+          sensitivity: zod.enum(['NORMAL', 'RESTRICTED', 'SEALED']),
+          status: zod.enum([
+            'RECEIVED',
+            'VERIFYING',
+            'REGISTERED',
+            'REJECTED',
+            'IN_CUSTODY',
+            'TRANSFER_PENDING',
+            'UNDER_EXAMINATION',
+            'SUBMITTED_TO_COURT',
+            'DISPOSAL_PENDING',
+            'DISPOSED',
+          ]),
+          integrity: zod.enum(['VERIFIED', 'UNVERIFIED', 'MISMATCH', 'UNAVAILABLE']),
+          lastVerifiedAt: zod.union([zod.iso.datetime({ offset: true }), zod.null()]),
+          source: zod.enum(['DEVICE_SIGNED', 'WEB_UPLOAD', 'DERIVED', 'IMPORTED']),
+          onLedger: zod.boolean(),
+          holderOrg: zod.union([zod.enum(['POLICE', 'FSL', 'COURT']), zod.null()]),
+          uploadedBy: zod.object({
+            id: zod.uuid(),
+            name: zod.string(),
+            username: zod.string(),
+            org: zod.enum(['POLICE', 'FSL', 'COURT']),
+          }),
+          createdAt: zod.iso.datetime({ offset: true }),
+        }),
+        caseCode: zod.string(),
+        pending: zod.union([
+          zod.object({
+            seq: zod.int(),
+            kind: zod.enum(['TRANSFER', 'COURT']),
+            fromOrg: zod.union([zod.enum(['POLICE', 'FSL', 'COURT']), zod.null()]),
+          }),
+          zod.null(),
+        ]),
+      }),
+    )
+    .describe('Items the caller currently holds.'),
+});
+
+/**
  * @summary Custody timeline mirrored from the ledger, plus submissions still waiting for it.
  */
 export const GetCustodyParams = zod.object({

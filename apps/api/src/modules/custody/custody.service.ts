@@ -15,6 +15,7 @@ import {
   type Meta,
 } from '../cases/case-access.service';
 import { personRef } from '../cases/cases.service';
+import { EvidenceService } from '../evidence/evidence.service';
 import { LedgerService } from '../ledger/ledger.service';
 
 type Step = 'AcceptTransfer' | 'RejectTransfer' | 'CancelTransfer';
@@ -26,7 +27,48 @@ export class CustodyService {
     private readonly access: CaseAccess,
     private readonly audit: AuditService,
     private readonly ledger: LedgerService,
+    private readonly evidence: EvidenceService,
   ) {}
+
+  /** What custody asks of the caller now. Admins hold nothing (separation of duties). */
+  async inbox(actor: Actor) {
+    const include = { case: { select: { code: true } } } as const;
+    const [incoming, holding] = await Promise.all([
+      this.db.evidence.findMany({
+        where: {
+          pendingToOrg: actor.org,
+          OR: [{ pendingToUserId: null }, { pendingToUserId: actor.userId }],
+        },
+        include,
+        orderBy: { id: 'desc' },
+        take: 100,
+      }),
+      this.db.evidence.findMany({
+        where: { currentHolderUserId: actor.userId, registeredTxId: { not: null } },
+        include,
+        orderBy: { id: 'desc' },
+        take: 100,
+      }),
+    ]);
+    const summaries = await this.evidence.summaries([...incoming, ...holding]);
+    const item = (e: (typeof incoming)[number]) => {
+      const evidence = summaries.get(e.id);
+      if (!evidence) throw new Error(`no summary for evidence ${e.id}`);
+      return {
+        evidence,
+        caseCode: e.case.code,
+        pending:
+          e.pendingSeq && e.pendingKind
+            ? {
+                seq: e.pendingSeq,
+                kind: e.pendingKind as 'TRANSFER' | 'COURT',
+                fromOrg: e.currentHolderOrg,
+              }
+            : null,
+      };
+    };
+    return { incoming: incoming.map(item), holding: holding.map(item) };
+  }
 
   private async load(actor: Actor, id: string) {
     const ev = await this.db.evidence.findUnique({ where: { id } });

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { PersonRefSchema } from './cases';
 import { OrgCodeSchema } from './common';
-import { EvidenceStatusSchema } from './evidence';
+import { EvidenceStatusSchema, EvidenceSummarySchema } from './evidence';
 import { route } from './registry';
 
 const AUTHED = ['UNAUTHENTICATED', 'FORBIDDEN', 'MFA_REQUIRED'];
@@ -78,6 +78,29 @@ export const CustodyResultSchema = z
   })
   .meta({ id: 'CustodyResult' });
 
+export const CustodyInboxItemSchema = z
+  .object({
+    evidence: EvidenceSummarySchema,
+    caseCode: z.string(),
+    pending: z
+      .object({
+        seq: z.number().int(),
+        kind: z.enum(['TRANSFER', 'COURT']),
+        fromOrg: OrgCodeSchema.nullable(),
+      })
+      .nullable(),
+  })
+  .meta({ id: 'CustodyInboxItem' });
+
+export const CustodyInboxSchema = z
+  .object({
+    incoming: z
+      .array(CustodyInboxItemSchema)
+      .describe('Pending steps addressed to the caller (or their org).'),
+    holding: z.array(CustodyInboxItemSchema).describe('Items the caller currently holds.'),
+  })
+  .meta({ id: 'CustodyInbox' });
+
 export const InitiateTransferRequest = z
   .object({
     toOrg: OrgCodeSchema,
@@ -117,6 +140,17 @@ const step = (
   });
 
 export const custodyRoutes = {
+  inbox: route({
+    operationId: 'getCustodyInbox',
+    method: 'get',
+    path: '/custody/inbox',
+    summary:
+      'Transfers waiting for the caller and items the caller holds (newest first, 100 each).',
+    tags: ['custody'],
+    auth: true,
+    response: { status: 200, schema: CustodyInboxSchema },
+    errors: AUTHED,
+  }),
   timeline: route({
     operationId: 'getCustody',
     method: 'get',

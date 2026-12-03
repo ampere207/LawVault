@@ -774,6 +774,29 @@ paths:
         - CASE_CLOSED
         - UPLOAD_TOO_LARGE
         - IDEMPOTENCY_KEY_REQUIRED
+  /custody/inbox:
+    get:
+      operationId: getCustodyInbox
+      summary: Transfers waiting for the caller and items the caller holds (newest first, 100 each).
+      tags:
+        - custody
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustodyInbox"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
   /evidence/{id}:
     get:
       operationId: getEvidence
@@ -1621,6 +1644,53 @@ components:
         - ledgerTxId
         - blockNumber
         - occurredAt
+    CustodyInbox:
+      type: object
+      properties:
+        incoming:
+          type: array
+          items:
+            $ref: "#/components/schemas/CustodyInboxItem"
+          description: Pending steps addressed to the caller (or their org).
+        holding:
+          type: array
+          items:
+            $ref: "#/components/schemas/CustodyInboxItem"
+          description: Items the caller currently holds.
+      required:
+        - incoming
+        - holding
+    CustodyInboxItem:
+      type: object
+      properties:
+        evidence:
+          $ref: "#/components/schemas/EvidenceSummary"
+        caseCode:
+          type: string
+        pending:
+          anyOf:
+            - type: object
+              properties:
+                seq:
+                  type: integer
+                kind:
+                  type: string
+                  enum:
+                    - TRANSFER
+                    - COURT
+                fromOrg:
+                  anyOf:
+                    - $ref: "#/components/schemas/OrgCode"
+                    - type: "null"
+              required:
+                - seq
+                - kind
+                - fromOrg
+            - type: "null"
+      required:
+        - evidence
+        - caseCode
+        - pending
     CustodyResult:
       type: object
       properties:

@@ -22,6 +22,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  CustodyInbox,
   CustodyResult,
   CustodyTimeline,
   InitiateTransferRequest,
@@ -83,6 +84,119 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getGetCustodyInboxUrl = () => {
+  return `/custody/inbox`;
+};
+
+/**
+ * @summary Transfers waiting for the caller and items the caller holds (newest first, 100 each).
+ */
+export const getCustodyInbox = async (
+  options?: Parameters<typeof lvFetch>[1],
+): Promise<CustodyInbox> => {
+  return lvFetch<CustodyInbox>(getGetCustodyInboxUrl(), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getGetCustodyInboxQueryKey = () => {
+  return [`/custody/inbox`] as const;
+};
+
+export const getGetCustodyInboxQueryOptions = <
+  TData = Awaited<ReturnType<typeof getCustodyInbox>>,
+  TError = Problem,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustodyInbox>>, TError, TData>>;
+  request?: SecondParameter<typeof lvFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetCustodyInboxQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getCustodyInbox>>> = ({ signal }) =>
+    getCustodyInbox({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getCustodyInbox>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetCustodyInboxQueryResult = NonNullable<Awaited<ReturnType<typeof getCustodyInbox>>>;
+export type GetCustodyInboxQueryError = Problem;
+
+/** @summary Transfers waiting for the caller and items the caller holds (newest first, 100 each). */
+export function useGetCustodyInbox<
+  TData = Awaited<ReturnType<typeof getCustodyInbox>>,
+  TError = Problem,
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustodyInbox>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCustodyInbox>>,
+          TError,
+          Awaited<ReturnType<typeof getCustodyInbox>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Transfers waiting for the caller and items the caller holds (newest first, 100 each). */
+export function useGetCustodyInbox<
+  TData = Awaited<ReturnType<typeof getCustodyInbox>>,
+  TError = Problem,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustodyInbox>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCustodyInbox>>,
+          TError,
+          Awaited<ReturnType<typeof getCustodyInbox>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Transfers waiting for the caller and items the caller holds (newest first, 100 each). */
+export function useGetCustodyInbox<
+  TData = Awaited<ReturnType<typeof getCustodyInbox>>,
+  TError = Problem,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustodyInbox>>, TError, TData>>;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Transfers waiting for the caller and items the caller holds (newest first, 100 each). */
+export function useGetCustodyInbox<
+  TData = Awaited<ReturnType<typeof getCustodyInbox>>,
+  TError = Problem,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustodyInbox>>, TError, TData>>;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetCustodyInboxQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export const getGetCustodyUrl = (id: string) => {
   return `/evidence/${id}/custody`;

@@ -174,8 +174,8 @@ anchor-now: ## Anchor latest Merkle root on Amoy (P3.6)
 	$(call todo,P3.6 Public anchoring)
 
 .PHONY: sim-tamper sim-outage sim-missing sim-corrupt sim-insider
-sim-tamper: ## Tamper simulation (P1.4)
-	$(call todo,P1.4 Custody & timeline UI)
+sim-tamper: ## Tamper both stored copies of one evidence item (dev): make sim-tamper EV=LV-EV-2026-000001
+	$(COMPOSE) exec -T api node dist/scripts/sim-tamper.js $(EV)
 sim-outage: ## Storage outage simulation (P3.7)
 	$(call todo,P3.7 Resilience monitor)
 sim-missing: ## Missing object simulation (P3.7)

@@ -7,6 +7,16 @@ import { CurrentActor } from '../auth/decorators';
 import { reqMeta } from '../auth/request-meta';
 import { CustodyService } from './custody.service';
 
+@Controller('custody')
+export class CustodyInboxController {
+  constructor(private readonly custody: CustodyService) {}
+
+  @Get('inbox')
+  inbox(@CurrentActor() actor: Actor) {
+    return this.custody.inbox(actor);
+  }
+}
+
 @Controller('evidence/:id/custody')
 export class CustodyController {
   constructor(private readonly custody: CustodyService) {}
