@@ -7,4 +7,14 @@ export {
 } from './sha256.ts';
 export { canonicalize, canonicalBytes } from './jcs.ts';
 export { verifyMerkleProof, type MerkleProof } from './merkle.ts';
-export { parseQrToken, type QrToken } from './qr.ts';
+export {
+  base64urlDecode,
+  base64urlEncode,
+  encodeQrToken,
+  parseQrToken,
+  qrSigningBytes,
+  QrTokenError,
+  verifyQrToken,
+  type QrPayload,
+  type QrToken,
+} from './qr.ts';
