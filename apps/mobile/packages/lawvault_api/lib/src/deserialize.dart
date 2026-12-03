@@ -14,12 +14,18 @@ import 'package:lawvault_api/src/model/case_summary.dart';
 import 'package:lawvault_api/src/model/create_case_request.dart';
 import 'package:lawvault_api/src/model/create_upload_request.dart';
 import 'package:lawvault_api/src/model/create_user_request.dart';
+import 'package:lawvault_api/src/model/custody_event.dart';
+import 'package:lawvault_api/src/model/custody_result.dart';
+import 'package:lawvault_api/src/model/custody_timeline.dart';
+import 'package:lawvault_api/src/model/custody_timeline_can.dart';
+import 'package:lawvault_api/src/model/custody_timeline_pending.dart';
 import 'package:lawvault_api/src/model/evidence_detail.dart';
 import 'package:lawvault_api/src/model/evidence_detail_can.dart';
 import 'package:lawvault_api/src/model/evidence_detail_metadata.dart';
 import 'package:lawvault_api/src/model/evidence_detail_metadata_location.dart';
 import 'package:lawvault_api/src/model/evidence_list.dart';
 import 'package:lawvault_api/src/model/evidence_summary.dart';
+import 'package:lawvault_api/src/model/initiate_transfer_request.dart';
 import 'package:lawvault_api/src/model/integrity_check.dart';
 import 'package:lawvault_api/src/model/login_request.dart';
 import 'package:lawvault_api/src/model/login_response.dart';
@@ -28,7 +34,10 @@ import 'package:lawvault_api/src/model/mfa_enroll_response.dart';
 import 'package:lawvault_api/src/model/mfa_verify_request.dart';
 import 'package:lawvault_api/src/model/person_ref.dart';
 import 'package:lawvault_api/src/model/problem.dart';
+import 'package:lawvault_api/src/model/queued_ledger_op.dart';
 import 'package:lawvault_api/src/model/refresh_request.dart';
+import 'package:lawvault_api/src/model/reject_transfer_request.dart';
+import 'package:lawvault_api/src/model/respond_transfer_request.dart';
 import 'package:lawvault_api/src/model/revoke_sessions_response.dart';
 import 'package:lawvault_api/src/model/storage_copy.dart';
 import 'package:lawvault_api/src/model/time_claim.dart';
@@ -107,6 +116,20 @@ ReturnType deserialize<ReturnType, BaseType>(
     case 'CreateUserRequest':
       return CreateUserRequest.fromJson(value as Map<String, dynamic>)
           as ReturnType;
+    case 'CustodyEvent':
+      return CustodyEvent.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'CustodyResult':
+      return CustodyResult.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'CustodyTimeline':
+      return CustodyTimeline.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'CustodyTimelineCan':
+      return CustodyTimelineCan.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'CustodyTimelinePending':
+      return CustodyTimelinePending.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
     case 'EvidenceDetail':
       return EvidenceDetail.fromJson(value as Map<String, dynamic>)
           as ReturnType;
@@ -127,6 +150,9 @@ ReturnType deserialize<ReturnType, BaseType>(
     case 'EvidenceStatus':
     case 'EvidenceSummary':
       return EvidenceSummary.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'InitiateTransferRequest':
+      return InitiateTransferRequest.fromJson(value as Map<String, dynamic>)
           as ReturnType;
     case 'IntegrityCheck':
       return IntegrityCheck.fromJson(value as Map<String, dynamic>)
@@ -152,8 +178,17 @@ ReturnType deserialize<ReturnType, BaseType>(
       return PersonRef.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'Problem':
       return Problem.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'QueuedLedgerOp':
+      return QueuedLedgerOp.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
     case 'RefreshRequest':
       return RefreshRequest.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'RejectTransferRequest':
+      return RejectTransferRequest.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'RespondTransferRequest':
+      return RespondTransferRequest.fromJson(value as Map<String, dynamic>)
           as ReturnType;
     case 'RevokeSessionsResponse':
       return RevokeSessionsResponse.fromJson(value as Map<String, dynamic>)

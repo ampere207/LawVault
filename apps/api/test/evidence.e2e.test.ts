@@ -3,6 +3,9 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { IngestService } from '../src/modules/evidence/ingest.service';
+import { LedgerService } from '../src/modules/ledger/ledger.service';
+import type { MockLedger } from '../src/modules/ledger/mock-ledger';
+import { LedgerPort } from '../src/modules/ledger/ports';
 import type { MemoryKeyService, MemoryStore } from '../src/modules/storage/memory';
 import { KeyService, PRIMARY_STORE, REPLICA_STORE } from '../src/modules/storage/ports';
 import { required, signIn, startEnv, type TestEnv } from './support/env';
@@ -86,6 +89,7 @@ async function upload(
     expect(p2.statusCode, p2.body).toBe(204);
   }
   await env.app.get(IngestService).idle();
+  await env.app.get(LedgerService).drain();
   const done = await call(who, 'GET', `/uploads/${s.id}`);
   return done.json() as {
     id: string;
@@ -221,9 +225,11 @@ describe('web upload → encrypted on both backends → verified read', () => {
     const ev = (await call('meera.investigator', 'GET', `/evidence/${evidenceId}`)).json();
     expect(ev).toMatchObject({
       code: expect.stringMatching(/^LV-EV-\d{4}-\d{6}$/),
-      status: 'RECEIVED',
+      // Registered on the (mock) ledger once the RegisterEvidence outbox row committed.
+      status: 'IN_CUSTODY',
       integrity: 'VERIFIED',
-      onLedger: false,
+      onLedger: true,
+      holderOrg: 'POLICE',
       sha256: sha(bytes),
       sizeBytes: bytes.length,
       mediaType: 'IMAGE',
@@ -511,6 +517,144 @@ describe('integrity on read', () => {
       replica().down = false;
     }
     expect(await env.db.evidence.count({ where: { caseId: c.id } })).toBe(0);
+  });
+});
+
+describe('ledger registration and custody (P1.3)', () => {
+  const mock = () => env.app.get<MockLedger>(LedgerPort);
+  type Timeline = {
+    status: string;
+    holderOrg: string;
+    pending: { seq: number; toOrg: string } | null;
+    events: Array<{ seq: number; type: string; actorOrg: string; ledgerTxId: string }>;
+    queued: Array<{ state: string }>;
+    can: Record<string, boolean>;
+  };
+  const timeline = async (who: string, id: string) => {
+    const r = await call(who, 'GET', `/evidence/${id}/custody`);
+    expect(r.statusCode, r.body).toBe(200);
+    return r.json() as Timeline;
+  };
+
+  it('registers, transfers Police → FSL, and only the recipient can accept; history is ordered', async () => {
+    const c = await createCase();
+    const done = await upload('meera.investigator', c.id, randomBytes(2_000));
+    const id = required(done.evidenceId, 'evidenceId');
+    const t0 = await timeline('meera.investigator', id);
+    expect(t0).toMatchObject({ status: 'IN_CUSTODY', holderOrg: 'POLICE', pending: null });
+    expect(t0.events.map((e) => e.type)).toEqual(['REGISTERED']);
+    expect(t0.can).toMatchObject({ initiateTransfer: true, accept: false });
+
+    // FSL cannot see it before anything is sent their way.
+    expect((await call('arjun.analyst', 'GET', `/evidence/${id}`)).statusCode).toBe(403);
+
+    const arjun = await userId('arjun.analyst');
+    const tr = await call('meera.investigator', 'POST', `/evidence/${id}/custody/transfers`, {
+      toOrg: 'FSL',
+      toUserId: arjun,
+      reason: 'Send for image examination',
+    });
+    expect(tr.statusCode, tr.body).toBe(200);
+    expect(tr.json()).toMatchObject({
+      outcome: 'COMMITTED',
+      timeline: { status: 'TRANSFER_PENDING', pending: { seq: 2, toOrg: 'FSL' } },
+    });
+
+    // A second initiate while pending is refused by the ledger, not by guessing in the API.
+    const again = await call('meera.investigator', 'POST', `/evidence/${id}/custody/transfers`, {
+      toOrg: 'FSL',
+      reason: 'Duplicate click',
+    });
+    expect(again.statusCode, again.body).toBe(409);
+    expect(again.json()).toMatchObject({
+      code: 'LEDGER_REFUSED',
+      detail: expect.stringMatching(/^BAD_STATE/),
+    });
+
+    // The named recipient now sees it; the investigator cannot accept on FSL's behalf.
+    expect((await call('arjun.analyst', 'GET', `/evidence/${id}`)).statusCode).toBe(200);
+    const wrong = await call(
+      'meera.investigator',
+      'POST',
+      `/evidence/${id}/custody/transfers/2/accept`,
+      {},
+    );
+    expect(wrong.statusCode).toBe(403);
+    const stale = await call(
+      'arjun.analyst',
+      'POST',
+      `/evidence/${id}/custody/transfers/1/accept`,
+      {},
+    );
+    expect(stale.statusCode, stale.body).toBe(409);
+    expect(stale.json()).toMatchObject({ code: 'LEDGER_REFUSED' });
+
+    const acc = await call(
+      'arjun.analyst',
+      'POST',
+      `/evidence/${id}/custody/transfers/2/accept`,
+      {},
+    );
+    expect(acc.statusCode, acc.body).toBe(200);
+    const t1 = (acc.json() as { timeline: Timeline }).timeline;
+    expect(t1).toMatchObject({ status: 'IN_CUSTODY', holderOrg: 'FSL', pending: null });
+    expect(t1.events.map((e) => [e.seq, e.type, e.actorOrg])).toEqual([
+      [1, 'REGISTERED', 'POLICE'],
+      [2, 'TRANSFER_INITIATED', 'POLICE'],
+      [3, 'TRANSFER_ACCEPTED', 'FSL'],
+    ]);
+    expect(new Set(t1.events.map((e) => e.ledgerTxId)).size).toBe(3);
+    const row = await env.db.evidence.findUniqueOrThrow({ where: { id } });
+    expect(row).toMatchObject({
+      currentHolderOrg: 'FSL',
+      currentHolderUserId: arjun,
+      custodySeq: 3,
+    });
+  });
+
+  it('keeps a step queued (not applied) while the ledger is down, then commits it exactly once', async () => {
+    const c = await createCase();
+    const done = await upload('meera.investigator', c.id, randomBytes(1_000));
+    const id = required(done.evidenceId, 'evidenceId');
+    mock().down = true;
+    try {
+      const tr = await call('meera.investigator', 'POST', `/evidence/${id}/custody/transfers`, {
+        toOrg: 'FSL',
+        reason: 'Send for examination',
+      });
+      expect(tr.statusCode, tr.body).toBe(200);
+      expect(tr.json()).toMatchObject({
+        outcome: 'QUEUED',
+        timeline: { status: 'IN_CUSTODY', pending: null, queued: [{ state: 'PENDING' }] },
+      });
+      const busy = await call('meera.investigator', 'POST', `/evidence/${id}/custody/transfers`, {
+        toOrg: 'COURT',
+        reason: 'Another',
+      });
+      expect(busy.json()).toMatchObject({ code: 'LEDGER_BUSY' });
+    } finally {
+      mock().down = false;
+    }
+    await env.db.ledgerOutbox.updateMany({
+      where: { evidenceId: id },
+      data: { nextAttemptAt: new Date() },
+    });
+    await env.app.get(LedgerService).drain();
+    const t = await timeline('meera.investigator', id);
+    expect(t).toMatchObject({ status: 'TRANSFER_PENDING', queued: [] });
+    expect(t.events.map((e) => e.type)).toEqual(['REGISTERED', 'TRANSFER_INITIATED']);
+  });
+
+  it('records a holder’s manual verification on the ledger', async () => {
+    const c = await createCase();
+    const done = await upload('meera.investigator', c.id, randomBytes(1_000));
+    const id = required(done.evidenceId, 'evidenceId');
+    expect((await call('meera.investigator', 'POST', `/evidence/${id}/verify`)).statusCode).toBe(
+      200,
+    );
+    await env.app.get(LedgerService).drain();
+    const t = await timeline('meera.investigator', id);
+    expect(t.events.map((e) => e.type)).toEqual(['REGISTERED', 'INTEGRITY_VERIFIED']);
   });
 });
 

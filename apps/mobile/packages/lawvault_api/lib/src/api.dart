@@ -11,6 +11,7 @@ import 'package:lawvault_api/src/api/admin_api.dart';
 import 'package:lawvault_api/src/api/audit_api.dart';
 import 'package:lawvault_api/src/api/auth_api.dart';
 import 'package:lawvault_api/src/api/cases_api.dart';
+import 'package:lawvault_api/src/api/custody_api.dart';
 import 'package:lawvault_api/src/api/evidence_api.dart';
 
 class LawvaultApi {
@@ -158,6 +159,12 @@ class LawvaultApi {
   /// by doing that all interceptors will not be executed
   CasesApi getCasesApi() {
     return CasesApi(dio);
+  }
+
+  /// Get CustodyApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  CustodyApi getCustodyApi() {
+    return CustodyApi(dio);
   }
 
   /// Get EvidenceApi instance, base route and serializer can be overridden by a given but be careful,

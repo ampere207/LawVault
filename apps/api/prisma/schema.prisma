@@ -310,7 +310,16 @@ model Evidence {
   deviceId            String?
   uploadedById        String            @db.Uuid
   createdAt           DateTime          @default(now())
+  /// Ledger mirror (spec §9.6): set once RegisterEvidence commits; custody fields follow committed events only.
+  registeredTxId      String?
+  registeredAt        DateTime?
+  custodySeq          Int               @default(0)
+  pendingSeq          Int?
+  pendingToOrg        OrgCode?
+  pendingToUserId     String?           @db.Uuid
+  pendingKind         String?
   metadata            EvidenceMetadata?
+  custodyEvents       CustodyEvent[]
   storage             StorageObject[]
   checks              IntegrityCheck[]
 
@@ -401,4 +410,58 @@ model Upload {
   expiresAt      DateTime
 
   @@index([userId, createdAt])
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Ledger (P1.3, spec §9.6–9.7)
+
+/// Mirror of committed ledger custody events (the ledger is authoritative). Append-only (trigger).
+model CustodyEvent {
+  id          String   @id @db.Uuid
+  evidenceId  String   @db.Uuid
+  evidence    Evidence @relation(fields: [evidenceId], references: [id])
+  seq         Int
+  type        String
+  actorOrg    OrgCode
+  actorUserId String   @db.Uuid
+  actorRole   String
+  fromOrg     OrgCode?
+  toOrg       OrgCode?
+  toUserId    String?  @db.Uuid
+  reason      String?
+  refSeq      Int?
+  details     Json?
+  ledgerTxId  String
+  blockNumber BigInt?
+  occurredAt  DateTime
+
+  @@unique([evidenceId, seq])
+}
+
+enum OutboxState {
+  PENDING
+  DONE
+  FAILED
+}
+
+/// Outbox (spec §9.7): written in the same transaction as the business change; a worker submits it to the ledger.
+/// The row id is the chaincode idempotency key, so a retry after an unknown outcome is safe.
+model LedgerOutbox {
+  id            String      @id @db.Uuid
+  org           OrgCode
+  fn            String
+  evidenceId    String?     @db.Uuid
+  payload       Json
+  state         OutboxState @default(PENDING)
+  attempts      Int         @default(0)
+  nextAttemptAt DateTime    @default(now())
+  lastError     String?
+  txId          String?
+  blockNumber   BigInt?
+  createdById   String?     @db.Uuid
+  createdAt     DateTime    @default(now())
+  doneAt        DateTime?
+
+  @@index([state, nextAttemptAt])
+  @@index([evidenceId])
 }

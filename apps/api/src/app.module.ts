@@ -6,7 +6,9 @@ import { ProblemFilter } from './common/problem.filter';
 import { HealthModule } from './modules/health/health.module';
 import { InfraModule } from './infra/infra.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { CustodyModule } from './modules/custody/custody.module';
 import { EvidenceModule } from './modules/evidence/evidence.module';
+import { LedgerModule } from './modules/ledger/ledger.module';
 import { StorageModule } from './modules/storage/storage.module';
 
 @Module({
@@ -15,7 +17,9 @@ import { StorageModule } from './modules/storage/storage.module';
     InfraModule,
     AuthModule,
     StorageModule,
+    LedgerModule,
     EvidenceModule,
+    CustodyModule,
     HealthModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: ProblemFilter }],

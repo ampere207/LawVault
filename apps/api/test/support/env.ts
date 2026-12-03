@@ -51,6 +51,8 @@ export async function startEnv(): Promise<TestEnv> {
     LOG_LEVEL: 'silent',
     // Evidence storage uses the in-process fakes (Vault/IPFS/S3 adapters are smoke-tested against `make up`).
     STORAGE_MODE: 'memory',
+    // Ledger: in-process mock with the chaincode's rules (Fabric itself is exercised by `make fabric-up` + smoke).
+    LEDGER_MODE: 'mock',
     UPLOAD_DIR: uploadDir,
   });
   delete process.env['JWT_PRIVATE_KEY_PATH'];

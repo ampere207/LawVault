@@ -4,6 +4,7 @@ lib/src/api/admin_api.dart
 lib/src/api/audit_api.dart
 lib/src/api/auth_api.dart
 lib/src/api/cases_api.dart
+lib/src/api/custody_api.dart
 lib/src/api/evidence_api.dart
 lib/src/auth/api_key_auth.dart
 lib/src/auth/auth.dart
@@ -29,6 +30,11 @@ lib/src/model/case_summary.dart
 lib/src/model/create_case_request.dart
 lib/src/model/create_upload_request.dart
 lib/src/model/create_user_request.dart
+lib/src/model/custody_event.dart
+lib/src/model/custody_result.dart
+lib/src/model/custody_timeline.dart
+lib/src/model/custody_timeline_can.dart
+lib/src/model/custody_timeline_pending.dart
 lib/src/model/evidence_detail.dart
 lib/src/model/evidence_detail_can.dart
 lib/src/model/evidence_detail_metadata.dart
@@ -37,6 +43,7 @@ lib/src/model/evidence_list.dart
 lib/src/model/evidence_source.dart
 lib/src/model/evidence_status.dart
 lib/src/model/evidence_summary.dart
+lib/src/model/initiate_transfer_request.dart
 lib/src/model/integrity_check.dart
 lib/src/model/integrity_state.dart
 lib/src/model/login_request.dart
@@ -48,7 +55,10 @@ lib/src/model/mfa_verify_request.dart
 lib/src/model/org_code.dart
 lib/src/model/person_ref.dart
 lib/src/model/problem.dart
+lib/src/model/queued_ledger_op.dart
 lib/src/model/refresh_request.dart
+lib/src/model/reject_transfer_request.dart
+lib/src/model/respond_transfer_request.dart
 lib/src/model/revoke_sessions_response.dart
 lib/src/model/role.dart
 lib/src/model/sensitivity.dart

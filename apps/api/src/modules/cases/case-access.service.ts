@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { problems } from '../../common/problem';
-import type { Case, CaseMember, Org } from '../../generated/prisma/client';
+import type { Case, CaseMember, Evidence, Org } from '../../generated/prisma/client';
 import { PrismaService } from '../../infra/prisma.service';
 import { can, type Action, type Actor, type Decision, type ResourceCtx } from '../../policy/policy';
 import { AuditService } from '../audit/audit.service';
@@ -19,8 +19,8 @@ export const actorFields = (a: Actor) => ({
  * Loads a case with the caller's membership and turns it into a policy {@link ResourceCtx}. Every fine-grained
  * decision on cases and evidence goes through {@link authorize}, which audits denials (spec §11.3, §11.6).
  *
- * Until custody transfers exist (P1.4) nothing is "shared" with another org, so `sharedWithActor` is false and
- * court/FSL users see only cases they are members of through policies that accept membership.
+ * Case-level `sharedWithActor` stays false; evidence-level sharing ({@link evidenceShared}) is added by the evidence
+ * and custody services for the item at hand.
  */
 @Injectable()
 export class CaseAccess {
@@ -83,6 +83,21 @@ export class CaseAccess {
     );
     return { ...loaded, ctx };
   }
+}
+
+/**
+ * Evidence-level sharing (spec §11.3): the holder (and the named recipient of a pending custody step) may work on an
+ * item even without membership of its case — this is how FSL and Court reach evidence.
+ */
+export function evidenceShared(actor: Actor, ev: Evidence): boolean {
+  const holds = ev.currentHolderOrg === actor.org && ev.currentHolderUserId === actor.userId;
+  return holds || isRecipient(actor, ev);
+}
+
+export function isRecipient(actor: Actor, ev: Evidence): boolean {
+  return (
+    ev.pendingToOrg === actor.org && (!ev.pendingToUserId || ev.pendingToUserId === actor.userId)
+  );
 }
 
 export function caseCtx(actor: Actor, c: LoadedCase, m: CaseMember | null): ResourceCtx {

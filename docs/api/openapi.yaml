@@ -840,6 +840,221 @@ paths:
         - NOT_FOUND
         - INTEGRITY_MISMATCH
         - STORAGE_UNAVAILABLE
+  /evidence/{id}/custody:
+    get:
+      operationId: getCustody
+      summary: Custody timeline mirrored from the ledger, plus submissions still waiting for it.
+      tags:
+        - custody
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustodyTimeline"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+  /evidence/{id}/custody/transfers:
+    post:
+      operationId: initiateTransfer
+      summary: Start a custody transfer. The holder changes only when the recipient accepts; nothing changes until the ledger commits.
+      tags:
+        - custody
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InitiateTransferRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustodyResult"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, APPROVAL_REQUIRED, NOT_FOUND, VALIDATION_FAILED, UNKNOWN_RECIPIENT, LEDGER_REFUSED, LEDGER_BUSY, NOT_ON_LEDGER."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - APPROVAL_REQUIRED
+        - NOT_FOUND
+        - VALIDATION_FAILED
+        - UNKNOWN_RECIPIENT
+        - LEDGER_REFUSED
+        - LEDGER_BUSY
+        - NOT_ON_LEDGER
+  /evidence/{id}/custody/transfers/{seq}/accept:
+    post:
+      operationId: acceptTransfer
+      summary: Recipient accepts a pending transfer and becomes the holder.
+      tags:
+        - custody
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: seq
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RespondTransferRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustodyResult"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND, VALIDATION_FAILED, LEDGER_REFUSED, LEDGER_BUSY, NOT_ON_LEDGER."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+        - VALIDATION_FAILED
+        - LEDGER_REFUSED
+        - LEDGER_BUSY
+        - NOT_ON_LEDGER
+  /evidence/{id}/custody/transfers/{seq}/cancel:
+    post:
+      operationId: cancelTransfer
+      summary: Holder withdraws a pending transfer.
+      tags:
+        - custody
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: seq
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RespondTransferRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustodyResult"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND, VALIDATION_FAILED, LEDGER_REFUSED, LEDGER_BUSY, NOT_ON_LEDGER."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+        - VALIDATION_FAILED
+        - LEDGER_REFUSED
+        - LEDGER_BUSY
+        - NOT_ON_LEDGER
+  /evidence/{id}/custody/transfers/{seq}/reject:
+    post:
+      operationId: rejectTransfer
+      summary: Recipient refuses a pending transfer (reason required).
+      tags:
+        - custody
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: seq
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RejectTransferRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustodyResult"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND, VALIDATION_FAILED, LEDGER_REFUSED, LEDGER_BUSY, NOT_ON_LEDGER."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+        - VALIDATION_FAILED
+        - LEDGER_REFUSED
+        - LEDGER_BUSY
+        - NOT_ON_LEDGER
   /evidence/{id}/verify:
     post:
       operationId: verifyEvidence
@@ -1346,6 +1561,156 @@ components:
         - org
         - roles
         - password
+    CustodyEvent:
+      type: object
+      properties:
+        seq:
+          type: integer
+        type:
+          type: string
+        actorOrg:
+          $ref: "#/components/schemas/OrgCode"
+        actor:
+          anyOf:
+            - $ref: "#/components/schemas/PersonRef"
+            - type: "null"
+        actorRole:
+          type: string
+        fromOrg:
+          anyOf:
+            - $ref: "#/components/schemas/OrgCode"
+            - type: "null"
+        toOrg:
+          anyOf:
+            - $ref: "#/components/schemas/OrgCode"
+            - type: "null"
+        toUser:
+          anyOf:
+            - $ref: "#/components/schemas/PersonRef"
+            - type: "null"
+        reason:
+          type:
+            - string
+            - "null"
+        refSeq:
+          anyOf:
+            - type: integer
+            - type: "null"
+        ledgerTxId:
+          type: string
+        blockNumber:
+          description: Fabric block (decimal string); null for replayed receipts.
+          type:
+            - string
+            - "null"
+        occurredAt:
+          type: string
+          format: date-time
+          description: Ledger transaction timestamp.
+      required:
+        - seq
+        - type
+        - actorOrg
+        - actor
+        - actorRole
+        - fromOrg
+        - toOrg
+        - toUser
+        - reason
+        - refSeq
+        - ledgerTxId
+        - blockNumber
+        - occurredAt
+    CustodyResult:
+      type: object
+      properties:
+        outcome:
+          type: string
+          enum:
+            - COMMITTED
+            - QUEUED
+          description: "QUEUED: the ledger was unreachable; the step is kept and retried, not yet in effect."
+        timeline:
+          $ref: "#/components/schemas/CustodyTimeline"
+      required:
+        - outcome
+        - timeline
+    CustodyTimeline:
+      type: object
+      properties:
+        evidenceId:
+          type: string
+          format: uuid
+        status:
+          $ref: "#/components/schemas/EvidenceStatus"
+        onLedger:
+          type: boolean
+        holderOrg:
+          anyOf:
+            - $ref: "#/components/schemas/OrgCode"
+            - type: "null"
+        holder:
+          anyOf:
+            - $ref: "#/components/schemas/PersonRef"
+            - type: "null"
+        pending:
+          anyOf:
+            - type: object
+              properties:
+                seq:
+                  type: integer
+                kind:
+                  type: string
+                  enum:
+                    - TRANSFER
+                    - COURT
+                toOrg:
+                  $ref: "#/components/schemas/OrgCode"
+                toUser:
+                  anyOf:
+                    - $ref: "#/components/schemas/PersonRef"
+                    - type: "null"
+              required:
+                - seq
+                - kind
+                - toOrg
+                - toUser
+            - type: "null"
+        events:
+          type: array
+          items:
+            $ref: "#/components/schemas/CustodyEvent"
+        queued:
+          type: array
+          items:
+            $ref: "#/components/schemas/QueuedLedgerOp"
+          description: Submissions not yet committed (never shown as done).
+        can:
+          type: object
+          properties:
+            initiateTransfer:
+              type: boolean
+            accept:
+              type: boolean
+            reject:
+              type: boolean
+            cancel:
+              type: boolean
+          required:
+            - initiateTransfer
+            - accept
+            - reject
+            - cancel
+      required:
+        - evidenceId
+        - status
+        - onLedger
+        - holderOrg
+        - holder
+        - pending
+        - events
+        - queued
+        - can
     EvidenceDetail:
       type: object
       properties:
@@ -1597,6 +1962,21 @@ components:
         - holderOrg
         - uploadedBy
         - createdAt
+    InitiateTransferRequest:
+      type: object
+      properties:
+        toOrg:
+          $ref: "#/components/schemas/OrgCode"
+        toUserId:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 1000
+      required:
+        - toOrg
+        - reason
     IntegrityCheck:
       type: object
       properties:
@@ -1779,12 +2159,57 @@ components:
         - status
         - code
       description: RFC 9457 problem details with a stable `code`.
+    QueuedLedgerOp:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        fn:
+          type: string
+        state:
+          type: string
+          enum:
+            - PENDING
+            - FAILED
+        attempts:
+          type: integer
+        lastError:
+          type:
+            - string
+            - "null"
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - fn
+        - state
+        - attempts
+        - lastError
+        - createdAt
     RefreshRequest:
       type: object
       properties:
         refreshToken:
           type: string
       description: Mobile sends the refresh token in the body; web uses the cookie + X-CSRF-Token.
+    RejectTransferRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 1000
+      required:
+        - reason
+    RespondTransferRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 1000
     RevokeSessionsResponse:
       type: object
       properties:

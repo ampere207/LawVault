@@ -48,6 +48,25 @@ const Env = z.object({
     .number()
     .int()
     .default(24 * 3600),
+
+  /**
+   * Ledger (spec §9). `fabric` = Fabric Gateway, one identity per org; `mock` = in-process ledger with the same core
+   * rules (tests and dev without Fabric; refused in production).
+   */
+  LEDGER_MODE: z.enum(['fabric', 'mock']).default('fabric'),
+  /** cryptogen output from blockchain/fabric/network (peer TLS CAs and each org's app user). */
+  FABRIC_CRYPTO_DIR: z.string().default('/run/lawvault/fabric/crypto'),
+  FABRIC_CHANNEL: z.string().default('evidence-channel'),
+  FABRIC_CHAINCODE: z.string().default('lawvault'),
+  /** Peer gateway endpoints per org (host:port). */
+  FABRIC_PEER_POLICE: z.string().default('peer0.police.lawvault.local:7051'),
+  FABRIC_PEER_FSL: z.string().default('peer0.fsl.lawvault.local:7051'),
+  FABRIC_PEER_COURT: z.string().default('peer0.court.lawvault.local:7051'),
+  /**
+   * Cross-org transfers need an approved request once approvals exist (P3.1). Phase 1 transfers are single-step
+   * (spec F2), so this stays false until then.
+   */
+  CUSTODY_APPROVALS: z.enum(['true', 'false']).default('false'),
 });
 export type Config = z.infer<typeof Env>;
 
