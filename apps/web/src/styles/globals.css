@@ -1,0 +1,71 @@
+@import 'tailwindcss';
+@import '@lawvault/design-tokens/tokens.css';
+@import '@lawvault/design-tokens/theme.css';
+
+@custom-variant light (&:where([data-theme='light'], [data-theme='light'] *));
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    background: var(--lv-color-bg-base);
+    color: var(--lv-color-text-primary);
+    font-family: var(--lv-font-ui);
+    font-size: var(--lv-type-body-size);
+    line-height: var(--lv-type-body-line);
+    font-feature-settings: 'cv11', 'ss01';
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: var(--lv-focus-width) solid var(--lv-color-brand-brass);
+    outline-offset: var(--lv-focus-offset);
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--lv-color-brand-brass) 35%, transparent);
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Missing / unknown data (spec §19.4): hatched, never blank. */
+@utility hatched {
+  background-image: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--lv-color-line-strong) 70%, transparent) 0 1px,
+    transparent 1px 7px
+  );
+}
+
+/* Tonal elevation: layer colour + 1 px inner highlight, minimal shadow (spec §19.2). */
+@utility raised {
+  background: var(--lv-color-bg-raised);
+  box-shadow:
+    inset 0 1px 0 var(--lv-color-elevation-highlight),
+    0 1px 2px var(--lv-color-elevation-shadow);
+}
+@utility overlay {
+  background: var(--lv-color-bg-overlay);
+  box-shadow:
+    inset 0 1px 0 var(--lv-color-elevation-highlight),
+    0 8px 24px var(--lv-color-elevation-shadow);
+}
+
+@keyframes lv-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes lv-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}

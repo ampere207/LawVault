@@ -1,0 +1,21 @@
+include: package:very_good_analysis/analysis_options.yaml
+
+analyzer:
+  exclude:
+    - "**/*.g.dart"
+    - build/**
+    - android/**
+    - ios/**
+  errors:
+    # Generated tokens file documents itself; keep public-API docs for hand-written code.
+    public_member_api_docs: ignore
+  language:
+    strict-casts: true
+    strict-raw-types: true
+
+linter:
+  rules:
+    # CLAUDE.md §5: only design-system tokens — no raw Colors.* in feature code (enforced in review + grep test).
+    avoid_print: true
+    sort_pub_dependencies: false
+    lines_longer_than_80_chars: false

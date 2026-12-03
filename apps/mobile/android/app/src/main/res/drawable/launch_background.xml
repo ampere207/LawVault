@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pre-Android-12 launch screen: Midnight Ledger background + seal. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/lv_bg_base" />
+    <item android:gravity="center" android:drawable="@drawable/splash_seal" />
+</layer-list>

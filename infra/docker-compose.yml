@@ -1,0 +1,229 @@
+# LawVault dev stack (spec §5.1, §23.2). Profiles: core (P1.0), fabric (P1.3), ai-heavy (P2.3), observability (P4).
+# Run via `make up` / `make down`. All host ports bind to 127.0.0.1 only.
+# Memory limits are sized for a ~10 GB WSL VM on a 16 GB laptop.
+name: lawvault
+
+x-healthcheck-defaults: &hc
+  interval: 10s
+  timeout: 5s
+  retries: 12
+  start_period: 20s
+
+networks:
+  edge: {} # services the host / clients may reach
+  internal:
+    internal: true # no outbound internet; AI service and data stores
+
+volumes:
+  pgdata: {}
+  redisdata: {}
+  miniodata: {}
+  ipfs0data: {}
+  ipfs1data: {}
+  cluster0data: {}
+  cluster1data: {}
+  neo4jdata: {}
+
+services:
+  postgres:
+    profiles: [core]
+    build: ./postgres
+    image: lawvault/postgres:16-postgis-pgvector
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    ports: ['127.0.0.1:${PG_HOST_PORT:-5432}:5432']
+    networks: [internal, edge]
+    mem_limit: 512m
+    healthcheck:
+      <<: *hc
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+
+  redis:
+    profiles: [core]
+    image: redis:7.4-alpine
+    command: ['redis-server', '--appendonly', 'yes']
+    volumes: [redisdata:/data]
+    ports: ['127.0.0.1:${REDIS_HOST_PORT:-6379}:6379']
+    networks: [internal, edge]
+    mem_limit: 256m
+    healthcheck:
+      <<: *hc
+      test: ['CMD', 'redis-cli', 'ping']
+
+  minio:
+    profiles: [core]
+    image: cgr.dev/chainguard/minio:latest-dev # ADR-003
+    entrypoint: ['minio']
+    command: ['server', '/data', '--console-address', ':9001']
+    environment:
+      MINIO_ROOT_USER: ${S3_KEY}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET}
+    volumes: [miniodata:/data]
+    ports: ['127.0.0.1:9000:9000', '127.0.0.1:9001:9001']
+    networks: [internal, edge]
+    mem_limit: 512m
+    healthcheck:
+      <<: *hc
+      test:
+        [
+          'CMD-SHELL',
+          'curl -fsS http://127.0.0.1:9000/minio/health/live || wget -qO- http://127.0.0.1:9000/minio/health/live',
+        ]
+
+  vault:
+    profiles: [core]
+    image: hashicorp/vault:2.1.2
+    command: ['server', '-dev']
+    cap_add: [IPC_LOCK]
+    environment:
+      VAULT_DEV_ROOT_TOKEN_ID: ${VAULT_TOKEN}
+      VAULT_DEV_LISTEN_ADDRESS: 0.0.0.0:8200
+      VAULT_ADDR: http://127.0.0.1:8200
+    ports: ['127.0.0.1:8200:8200']
+    networks: [internal, edge]
+    mem_limit: 256m
+    healthcheck:
+      <<: *hc
+      test: ['CMD', 'vault', 'status']
+
+  ipfs0: &ipfs
+    profiles: [core]
+    image: ipfs/kubo:v0.43.2
+    environment:
+      LIBP2P_FORCE_PNET: '1'
+      IPFS_PROFILE: server
+    volumes:
+      - ipfs0data:/data/ipfs
+      - ./ipfs/init.d:/container-init.d:ro
+      - ./ipfs/swarm.key:/run/lawvault/swarm.key:ro
+    ports: ['127.0.0.1:5001:5001']
+    networks: [internal, edge]
+    mem_limit: 512m
+    healthcheck:
+      <<: *hc
+      test: ['CMD', 'ipfs', 'id']
+
+  ipfs1:
+    <<: *ipfs
+    volumes:
+      - ipfs1data:/data/ipfs
+      - ./ipfs/init.d:/container-init.d:ro
+      - ./ipfs/swarm.key:/run/lawvault/swarm.key:ro
+    ports: []
+    networks: [internal]
+
+  cluster0: &cluster
+    profiles: [core]
+    image: ipfs/ipfs-cluster:v1.1.6
+    depends_on:
+      ipfs0: { condition: service_healthy }
+    environment:
+      CLUSTER_PEERNAME: cluster0
+      CLUSTER_SECRET: ${CLUSTER_SECRET}
+      CLUSTER_IPFSHTTP_NODEMULTIADDRESS: /dns4/ipfs0/tcp/5001
+      CLUSTER_CRDT_TRUSTEDPEERS: '*'
+      CLUSTER_RESTAPI_HTTPLISTENMULTIADDRESS: /ip4/0.0.0.0/tcp/9094
+      CLUSTER_MONITORPINGINTERVAL: 2s
+      CLUSTER_REPLICATIONFACTORMIN: '2'
+      CLUSTER_REPLICATIONFACTORMAX: '2'
+    volumes: [cluster0data:/data/ipfs-cluster]
+    ports: ['127.0.0.1:9094:9094']
+    networks: [internal, edge]
+    mem_limit: 256m
+    healthcheck:
+      <<: *hc
+      test: ['CMD-SHELL', 'ipfs-cluster-ctl --host /ip4/127.0.0.1/tcp/9094 id >/dev/null']
+
+  cluster1:
+    <<: *cluster
+    # mDNS discovery does not cross the internal network: bootstrap explicitly to cluster0's peer ID.
+    entrypoint: ['/sbin/tini', '--', '/bin/sh', '-c']
+    command:
+      - >-
+        ID=$$(wget -qO- http://cluster0:9094/id | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4);
+        exec /usr/local/bin/entrypoint.sh daemon --bootstrap /dns4/cluster0/tcp/9096/p2p/$$ID
+    depends_on:
+      ipfs1: { condition: service_healthy }
+      cluster0: { condition: service_healthy }
+    environment:
+      CLUSTER_PEERNAME: cluster1
+      CLUSTER_SECRET: ${CLUSTER_SECRET}
+      CLUSTER_IPFSHTTP_NODEMULTIADDRESS: /dns4/ipfs1/tcp/5001
+      CLUSTER_CRDT_TRUSTEDPEERS: '*'
+      CLUSTER_RESTAPI_HTTPLISTENMULTIADDRESS: /ip4/0.0.0.0/tcp/9094
+      CLUSTER_MONITORPINGINTERVAL: 2s
+      CLUSTER_REPLICATIONFACTORMIN: '2'
+      CLUSTER_REPLICATIONFACTORMAX: '2'
+    volumes: [cluster1data:/data/ipfs-cluster]
+    ports: []
+    networks: [internal]
+
+  neo4j:
+    profiles: [core]
+    image: neo4j:5.26-community
+    environment:
+      NEO4J_AUTH: ${NEO4J_USER}/${NEO4J_PASSWORD}
+      NEO4J_server_memory_heap_initial__size: 256m
+      NEO4J_server_memory_heap_max__size: 512m
+      NEO4J_server_memory_pagecache_size: 256m
+      NEO4J_dbms_usage__report_enabled: 'false'
+    volumes: [neo4jdata:/data]
+    ports: ['127.0.0.1:7474:7474', '127.0.0.1:7687:7687']
+    networks: [internal, edge]
+    mem_limit: 1200m
+    healthcheck:
+      <<: *hc
+      start_period: 40s
+      test: ['CMD-SHELL', 'wget -qO /dev/null http://127.0.0.1:7474 || exit 1']
+
+  api:
+    profiles: [core]
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    image: lawvault/api:dev
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    environment:
+      NODE_ENV: development
+      PORT: '3000'
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: ${REDIS_URL}
+      VAULT_ADDR: ${VAULT_ADDR}
+      LEDGER_MODE: ${LEDGER_MODE}
+      AI_SERVICE_URL: http://ai:8000
+    ports: ['127.0.0.1:${API_PORT:-3000}:3000']
+    networks: [internal, edge]
+    mem_limit: 384m
+    healthcheck:
+      <<: *hc
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+
+  ai:
+    profiles: [core]
+    build: ../services/ai
+    image: lawvault/ai:dev
+    environment:
+      REDIS_URL: ${REDIS_URL}
+    # Internal only (spec §6.2): no host ports, internal network only.
+    networks: [internal]
+    mem_limit: 384m
+    healthcheck:
+      <<: *hc
+      test:
+        [
+          'CMD',
+          'python',
+          '-c',
+          "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health').status==200 else 1)",
+        ]

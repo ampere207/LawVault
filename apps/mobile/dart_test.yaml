@@ -1,0 +1,3 @@
+tags:
+  golden:
+    description: Pixel goldens. Generated and compared on Windows (ADR-002) — run via `make mobile-goldens`.

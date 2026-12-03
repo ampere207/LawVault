@@ -1,0 +1,58 @@
+# --- secrets & key material (never commit) ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+!**/test-vectors/**/*.key
+*.p12
+*.jks
+*.keystore
+key.properties
+swarm.key
+**/wallet/
+**/wallets/
+**/crypto-config/
+**/organizations/
+*totp*
+*.secret
+# --- model weights / datasets / real evidence ---
+*.pt
+*.onnx
+*.safetensors
+*.gguf
+services/ai/models/weights/
+eval/datasets/**/raw/
+evidence/
+# --- node / web ---
+node_modules/
+dist/
+build/
+coverage/
+storybook-static/
+playwright-report/
+test-results/
+*.tsbuildinfo
+.vite/
+.turbo/
+# --- python ---
+__pycache__/
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+# --- flutter / android ---
+apps/mobile/.dart_tool/
+apps/mobile/build/
+apps/mobile/.flutter-plugins*
+apps/mobile/android/.gradle/
+apps/mobile/android/local.properties
+apps/mobile/**/failures/
+# --- infra runtime data ---
+infra/.data/
+# --- OS / editor ---
+.DS_Store
+*:Zone.Identifier
+.idea/
+.vscode/*
+!.vscode/extensions.json

@@ -1,0 +1,29 @@
+import 'reflect-metadata';
+import type { IncomingMessage } from 'node:http';
+import { NestFactory } from '@nestjs/core';
+import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
+import { Logger } from 'nestjs-pino';
+import { AppModule } from './app.module';
+import { REQUEST_ID_HEADER, requestId } from './common/logger';
+
+export const API_PREFIX = 'api/v1';
+
+export async function createApp(opts: { logger?: boolean } = {}): Promise<NestFastifyApplication> {
+  const adapter = new FastifyAdapter({
+    trustProxy: false,
+    genReqId: (req: IncomingMessage) => requestId(req),
+  });
+  // Propagate X-Request-Id (spec §11.1): echo it to the client and expose it to the pino-http logger.
+  adapter.getInstance().addHook('onRequest', (req, reply, done) => {
+    (req.raw as typeof req.raw & { id?: string }).id = req.id;
+    void reply.header(REQUEST_ID_HEADER, req.id);
+    done();
+  });
+  const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter, {
+    bufferLogs: true,
+  });
+  if (opts.logger !== false) app.useLogger(app.get(Logger));
+  app.setGlobalPrefix(API_PREFIX);
+  app.enableShutdownHooks();
+  return app;
+}

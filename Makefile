@@ -1,0 +1,155 @@
+# LawVault — one-word entry points (spec §23.2). Keep CLAUDE.md §8 in sync when targets change.
+SHELL := /bin/bash
+.DEFAULT_GOAL := help
+
+COMPOSE   := docker compose -f infra/docker-compose.yml --env-file infra/.env --profile core
+# Use the WSL Flutter explicitly: WSL also inherits the Windows Flutter on PATH (ADR-002).
+FLUTTER   ?= $(HOME)/sdk/flutter/bin/flutter
+DART      ?= $(HOME)/sdk/flutter/bin/dart
+MOBILE    := apps/mobile
+# Windows-side clone used for Android builds, `flutter run` and golden tests (ADR-002).
+WIN_DIR   ?= /mnt/d/Desktop/Dev/Flutter Dev/lawvault
+WIN_DIR_W ?= D:\\Desktop\\Dev\\Flutter Dev\\lawvault
+PWSH      ?= /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe
+LOCALBIN  := $(HOME)/.local/bin
+
+define todo
+	@echo "not yet implemented: $(1)"
+endef
+
+.PHONY: help
+help: ## List targets
+	@grep -hE '^[a-zA-Z0-9_%-]+:.*?## ' $(MAKEFILE_LIST) | sort | awk 'BEGIN{FS=":.*?## "}{printf "  \033[33m%-16s\033[0m %s\n",$$1,$$2}'
+
+# ---------------------------------------------------------------- setup
+.PHONY: bootstrap
+bootstrap: ## Install workspace deps, git hooks, local dev secrets, generate tokens
+	git config core.hooksPath .githooks
+	./scripts/install-dev-tools.sh
+	./scripts/bootstrap-env.sh
+	pnpm install
+	pnpm tokens
+	cd services/ai && uv sync
+	cd $(MOBILE) && $(FLUTTER) pub get && $(DART) run build_runner build --delete-conflicting-outputs
+
+.PHONY: tokens
+tokens: ## Regenerate design tokens (CSS, Tailwind theme, Dart, fonts)
+	pnpm tokens
+
+# ---------------------------------------------------------------- stack
+.PHONY: up
+up: ## Start the core stack and wait until every service is healthy
+	@test -f infra/.env || ./scripts/bootstrap-env.sh
+	$(COMPOSE) up -d --build --wait --wait-timeout 300
+	@$(COMPOSE) ps --format 'table {{.Service}}\t{{.Status}}'
+
+.PHONY: down
+down: ## Stop the core stack (volumes are kept)
+	$(COMPOSE) down
+
+.PHONY: ps
+ps: ## Show core stack status
+	$(COMPOSE) ps --format 'table {{.Service}}\t{{.Status}}\t{{.Ports}}'
+
+# ---------------------------------------------------------------- tests & quality
+.PHONY: test
+test: ## All unit tests (TS packages, web, api, ai, mobile analyze+widget)
+	pnpm -r --if-present test
+	cd services/ai && uv run pytest -q
+	$(MAKE) test-mobile
+
+.PHONY: test-web
+test-web: ## Web unit tests + Playwright story screenshots (dark/light) + axe
+	pnpm --filter @lawvault/web test
+	pnpm --filter @lawvault/web test:e2e
+
+.PHONY: test-mobile
+test-mobile: ## Flutter analyze + unit/widget tests in WSL (goldens run on Windows: make mobile-goldens)
+	cd $(MOBILE) && $(FLUTTER) analyze && $(FLUTTER) test --exclude-tags golden
+
+.PHONY: lint
+lint: ## Lint + typecheck + format check across stacks
+	pnpm lint
+	pnpm typecheck
+	pnpm format:check
+	cd services/ai && uv run ruff check . && uv run ruff format --check . && uv run mypy
+	cd $(MOBILE) && $(DART) format --output=none --set-exit-if-changed lib test
+
+.PHONY: format
+format: ## Format all code
+	pnpm format
+	cd services/ai && uv run ruff format .
+	cd $(MOBILE) && $(DART) format lib test
+
+# ---------------------------------------------------------------- dev servers
+.PHONY: web-dev
+web-dev: ## Vite dev server for the React workspace (http://localhost:5173)
+	pnpm --filter @lawvault/web dev
+
+.PHONY: storybook
+storybook: ## Storybook design-system gallery (http://localhost:6006)
+	pnpm --filter @lawvault/web storybook
+
+# ---------------------------------------------------------------- mobile (Windows host, ADR-002)
+.PHONY: mobile-sync
+mobile-sync: ## Mirror apps/mobile into the Windows copy (D:\Desktop\Dev\Flutter Dev\lawvault)
+	@mkdir -p "$(WIN_DIR)/apps"
+	rsync -a --delete \
+	  --exclude build/ --exclude .dart_tool/ --exclude android/.gradle/ --exclude android/local.properties \
+	  --exclude .flutter-plugins --exclude .flutter-plugins-dependencies --exclude '**/failures/' \
+	  $(MOBILE)/ "$(WIN_DIR)/apps/mobile/"
+
+.PHONY: mobile-run
+mobile-run: mobile-sync ## flutter run (dev flavour) on the phone connected to Windows
+	$(PWSH) -NoProfile -Command "cd '$(WIN_DIR_W)\\apps\\mobile'; flutter pub get; flutter run -t lib/main_dev.dart"
+
+.PHONY: mobile-goldens
+mobile-goldens: mobile-sync ## Regenerate + verify Flutter goldens on Windows, copy PNGs back
+	$(PWSH) -NoProfile -Command "cd '$(WIN_DIR_W)\\apps\\mobile'; flutter pub get; flutter test --tags golden --update-goldens; if (\$$LASTEXITCODE -ne 0) { exit 1 }; flutter test --tags golden"
+	rsync -a --include '*/' --include '*.png' --exclude '*' --exclude '**/failures/' "$(WIN_DIR)/apps/mobile/test/" $(MOBILE)/test/
+
+.PHONY: test-mobile-goldens
+test-mobile-goldens: mobile-sync ## Verify goldens on Windows without updating them
+	$(PWSH) -NoProfile -Command "cd '$(WIN_DIR_W)\\apps\\mobile'; flutter pub get; flutter test --tags golden"
+
+.PHONY: mobile-apk
+mobile-apk: mobile-sync ## Build a debug APK on Windows
+	$(PWSH) -NoProfile -Command "cd '$(WIN_DIR_W)\\apps\\mobile'; flutter build apk --debug -t lib/main_dev.dart"
+
+# ---------------------------------------------------------------- later milestones (stubs)
+.PHONY: fabric-up fabric-down fabric-reset test-cc seed demo e2e api-client anchor-now
+fabric-up: ## 3-org Fabric network + chaincode (P1.3)
+	$(call todo,P1.3 Fabric network & chaincode)
+fabric-down: ## Stop Fabric network (P1.3)
+	$(call todo,P1.3 Fabric network & chaincode)
+fabric-reset: ## Reset Fabric network (P1.3)
+	$(call todo,P1.3 Fabric network & chaincode)
+test-cc: ## Chaincode tests (P1.3)
+	$(call todo,P1.3 Fabric network & chaincode)
+seed: ## Seed orgs, personas, demo case (P1.8)
+	$(call todo,P1.8 Phase-1 demo polish)
+demo: ## Scripted end-to-end demo (P1.8)
+	$(call todo,P1.8 Phase-1 demo polish)
+e2e: ## Playwright journey tests (P1.4)
+	$(call todo,P1.4 Custody & timeline UI)
+api-client: ## OpenAPI -> Dart + TS clients (P1.1)
+	$(call todo,P1.1 Identity & RBAC)
+anchor-now: ## Anchor latest Merkle root on Amoy (P3.6)
+	$(call todo,P3.6 Public anchoring)
+
+.PHONY: sim-tamper sim-outage sim-missing sim-corrupt sim-insider
+sim-tamper: ## Tamper simulation (P1.4)
+	$(call todo,P1.4 Custody & timeline UI)
+sim-outage: ## Storage outage simulation (P3.7)
+	$(call todo,P3.7 Resilience monitor)
+sim-missing: ## Missing object simulation (P3.7)
+	$(call todo,P3.7 Resilience monitor)
+sim-corrupt: ## Corrupt replica simulation (P3.7)
+	$(call todo,P3.7 Resilience monitor)
+sim-insider: ## Insider-threat simulation (P4.2)
+	$(call todo,P4.2 Insider-threat alerts)
+
+EVALS := E1 E2 E3 E4 E5 E6 E7 E8 E9 E10
+.PHONY: $(addprefix eval-,$(EVALS))
+$(addprefix eval-,$(EVALS)): ## Evaluation experiments (E1 from P1.7/P2.4 … E10 in P3.7)
+	$(call todo,$@ — see spec §22 and §24)

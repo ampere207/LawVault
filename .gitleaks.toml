@@ -1,0 +1,11 @@
+# gitleaks config: default rules + allowlist for dev placeholders and public test vectors.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Placeholders and public test fixtures"
+paths = [
+  '''infra/\.env\.example''',
+  '''packages/contracts/test-vectors/.*''',
+  '''pnpm-lock\.yaml''',
+]

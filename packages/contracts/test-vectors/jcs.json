@@ -1,0 +1,60 @@
+{
+  "description": "RFC 8785 JSON Canonicalization Scheme. Parse `input`, canonicalize, compare bytes with `canonical`.",
+  "generator": "packages/contracts/scripts/gen_vectors.py (python rfc8785, cross-checked by TS canonicalize)",
+  "cases": [
+    {
+      "id": "key-order",
+      "input": "{\"b\":2,\"a\":1,\"c\":{\"z\":true,\"y\":null}}",
+      "canonical": "{\"a\":1,\"b\":2,\"c\":{\"y\":null,\"z\":true}}",
+      "canonicalSha256": "8de4da99ba10a81ad0712ed5ca145e6017393749463cfdafc1a6b16836ad4d1d"
+    },
+    {
+      "id": "nested-arrays-keep-order",
+      "input": "{\"list\":[3,1,2,{\"b\":1,\"a\":2}],\"empty\":{},\"none\":[]}",
+      "canonical": "{\"empty\":{},\"list\":[3,1,2,{\"a\":2,\"b\":1}],\"none\":[]}",
+      "canonicalSha256": "1e08ea827f9d48457a2e0fc63c0492f6fa0eec68083bd2f1534b901e872a5f1f"
+    },
+    {
+      "id": "utf16-key-order",
+      "input": "{\"\\u20ac\":\"euro\",\"\\r\":\"cr\",\"1\":\"one\",\"\\ud83d\\ude00\":\"emoji\",\"\\u0080\":\"ctrl\",\"\\u00f6\":\"o-umlaut\",\"\\ufb33\":\"hebrew\"}",
+      "canonical": "{\"\\r\":\"cr\",\"1\":\"one\",\"\":\"ctrl\",\"ö\":\"o-umlaut\",\"€\":\"euro\",\"😀\":\"emoji\",\"דּ\":\"hebrew\"}",
+      "canonicalSha256": "76a3a54fcec9adabcc9c99405c5178a4ece26dc40c4613fdc109f415d529842e"
+    },
+    {
+      "id": "string-escapes",
+      "input": "{\"s\":\"tab\\tnl\\nquote\\\"bs\\\\ctrl\\u000fu2028\\u2028slash/\"}",
+      "canonical": "{\"s\":\"tab\\tnl\\nquote\\\"bs\\\\ctrl\\u000fu2028 slash/\"}",
+      "canonicalSha256": "72643b5ea6194a328b2ee8c63722dbd22af9259e40d9ea2ebf6eb98ea4fb8ffa"
+    },
+    {
+      "id": "numbers-basic",
+      "input": "{\"int\":42,\"neg\":-7,\"zero\":0,\"negzero\":-0,\"frac\":4.50,\"exp\":1e3}",
+      "canonical": "{\"exp\":1000,\"frac\":4.5,\"int\":42,\"neg\":-7,\"negzero\":0,\"zero\":0}",
+      "canonicalSha256": "215efd53906093c55a6a0e32f126c60224aec69be405312fddb60d4108fa40fa"
+    },
+    {
+      "id": "numbers-es6-format",
+      "input": "{\"big\":1e21,\"below\":1e20,\"tiny\":1e-7,\"small\":0.000001,\"pi\":3.141592653589793,\"third\":0.3333333333333333}",
+      "canonical": "{\"below\":100000000000000000000,\"big\":1e+21,\"pi\":3.141592653589793,\"small\":0.000001,\"third\":0.3333333333333333,\"tiny\":1e-7}",
+      "canonicalSha256": "74ca8a92f48fe19e795605fbe8fe442e5b0581a92a791d1ac39e3cc31f76c6c8"
+    },
+    {
+      "id": "numbers-rfc-sample",
+      "input": "{\"n\":[333333333.33333329,1E30,4.50,2e-3,0.000000000000000000000000001]}",
+      "canonical": "{\"n\":[333333333.3333333,1e+30,4.5,0.002,1e-27]}",
+      "canonicalSha256": "5677d3e6cd326da8eabe1a3d94da43890cf804bfe27cd88b7d0aa177e135ac4e"
+    },
+    {
+      "id": "literals",
+      "input": "{\"t\":true,\"f\":false,\"n\":null}",
+      "canonical": "{\"f\":false,\"n\":null,\"t\":true}",
+      "canonicalSha256": "22e00dc2f7b01420f940fbdbfbdf34fa0667cc6500186495023ba37722cbd05e"
+    },
+    {
+      "id": "evidence-manifest-like",
+      "input": "{\"captureId\":\"0190f3a2-7c1e-7b11-9a3e-1c2d3e4f5a6b\",\"sha256\":\"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\",\"sizeBytes\":1048576,\"capturedAt\":{\"value\":\"2026-03-14T09:26:53+05:30\",\"source\":\"DEVICE\",\"uncertaintySec\":2},\"location\":null,\"device\":\"LV-DEV-1a2b3c4d5e6f\"}",
+      "canonical": "{\"captureId\":\"0190f3a2-7c1e-7b11-9a3e-1c2d3e4f5a6b\",\"capturedAt\":{\"source\":\"DEVICE\",\"uncertaintySec\":2,\"value\":\"2026-03-14T09:26:53+05:30\"},\"device\":\"LV-DEV-1a2b3c4d5e6f\",\"location\":null,\"sha256\":\"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\",\"sizeBytes\":1048576}",
+      "canonicalSha256": "d2ff024cbc7acf80da37f26c7812657c38164ac7b10d4209558c3180792e660e"
+    }
+  ]
+}

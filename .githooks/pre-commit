@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# LawVault pre-commit: secret scan (gitleaks) + formatting checks on staged files.
+set -euo pipefail
+export PATH="$HOME/.local/bin:$HOME/sdk/flutter/bin:$PATH"
+
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --pre-commit --staged --redact --no-banner
+else
+  echo "pre-commit: gitleaks not installed — run 'make bootstrap'" >&2
+  exit 1
+fi
+
+staged=$(git diff --cached --name-only --diff-filter=ACM)
+ts=$(echo "$staged" | grep -E '\.(ts|tsx|js|json|css|md|ya?ml)$' | grep -vE '^(apps/mobile|services|blockchain)/' || true)
+if [[ -n "$ts" ]]; then
+  echo "$ts" | xargs pnpm exec prettier --check --ignore-unknown
+fi
+dart=$(echo "$staged" | grep -E '^apps/mobile/.*\.dart$' | grep -v '\.g\.dart$' || true)
+if [[ -n "$dart" ]] && command -v dart >/dev/null 2>&1; then
+  echo "$dart" | xargs dart format --output=none --set-exit-if-changed
+fi
+py=$(echo "$staged" | grep -E '^services/ai/.*\.py$' || true)
+if [[ -n "$py" ]] && [[ -x services/ai/.venv/bin/ruff ]]; then
+  echo "$py" | sed 's|^services/ai/||' | (cd services/ai && xargs .venv/bin/ruff format --check)
+fi

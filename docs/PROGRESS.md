@@ -1,0 +1,117 @@
+# LawVault — Progress
+
+> Living checklist. Update at the end of every session: done / in progress / next / blockers / decisions.
+> Milestones and acceptance criteria: spec §24.
+
+## Current position
+
+- **Phase:** 1 — Trust core
+- **Milestone:** P1.0 Foundations — _in progress: everything verified except the APK on the phone (see Blockers)_
+- **Branch:** `phase-1/p1.0-foundations`
+
+## Phase 1 — Trust core (Months 1–2)
+
+- [ ] **P1.0 Foundations** — monorepo, Makefile, compose core, CI, lint/format, ADR-000/001, tokens (→ Dart/CSS/Tailwind), test vectors + `lv-crypto-ts`, web shell + Storybook, Flutter shell + `/dev/gallery`
+- [ ] P1.1 Identity & RBAC
+- [ ] P1.2 Cases & evidence (web upload)
+- [ ] P1.3 Fabric network & chaincode
+- [ ] P1.4 Custody & timeline UI
+- [ ] P1.5 QR verification (ledger-only)
+- [ ] P1.6 Basic Flutter mobile capture
+- [ ] P1.7 BlockFECS baseline
+- [ ] P1.8 Phase-1 demo polish
+
+## Phase 2 — Research core (Months 3–4)
+
+- [ ] P2.1 Secure Capture
+- [ ] P2.2 Offline-first sync
+- [ ] P2.3 Content intelligence
+- [ ] P2.4 Learned correlation
+- [ ] P2.5 Evidence graph
+- [ ] P2.6 Tamper screening
+
+## Phase 3 — Legal & workspace (Month 5)
+
+- [ ] P3.1 Approvals & legal hold
+- [ ] P3.2 Map & tasking
+- [ ] P3.3 Legal corpus & RAG
+- [ ] P3.4 §63 certificate & compliance checker
+- [ ] P3.5 Dossier
+- [ ] P3.6 Public anchoring
+- [ ] P3.7 Resilience monitor
+
+## Phase 4 — Copilot & validation (Months 6–7)
+
+- [ ] P4.1 Copilot
+- [ ] P4.2 Insider-threat alerts
+- [ ] P4.3 Full evaluation
+- [ ] P4.4 Hardening & polish
+- [ ] P4.5 Report & paper support
+
+---
+
+## Toolchain (verified 2026-12-03)
+
+| Tool             | Version                                                       | Where                                                        |
+| ---------------- | ------------------------------------------------------------- | ------------------------------------------------------------ |
+| Node             | 24.16.0 (LTS)                                                 | WSL (nvm)                                                    |
+| pnpm             | 10.33.0                                                       | WSL                                                          |
+| Python / uv      | 3.12.3 / 0.9.28                                               | WSL                                                          |
+| Go               | 1.27.4 (`~/sdk/go`; system 1.22 unused)                       | WSL                                                          |
+| Docker / Compose | 29.1.3 / 2.40.3 (arm64)                                       | WSL                                                          |
+| Flutter / Dart   | 3.50.1 / 3.14.0                                               | Windows (`C:\Users\aashr\flutter`) and WSL (`~/sdk/flutter`) |
+| Android SDK      | platform 37.0, build-tools 37.0.0, JDK 21 (Microsoft OpenJDK) | Windows (`D:\Android\Sdk`)                                   |
+| Test phone       | Android 12 (API 31)                                           | USB / Wi-Fi adb on Windows                                   |
+
+Key library pins: see ADR-002 and each `package.json` / `pubspec.yaml`.
+
+## Decisions log
+
+- 2026-12-02 — Dev split: everything in WSL arm64 except Android build/run and goldens (Windows Flutter). ADR-002.
+- 2026-12-03 — Node 24 LTS, TypeScript 6.0, ESLint 9 (plugin peer ranges). ADR-002.
+- 2026-12-03 — Postgres image = pgvector + PostGIS (postgis/postgis is amd64-only); MinIO via `cgr.dev/chainguard/minio`. ADR-003.
+- 2026-12-03 — Single ADR-001 (`001-react-web-flutter-mobile.md`); the alternate name `001-flutter-for-web.md` is not used.
+
+## Blockers / open items
+
+- **P1.0 acceptance not yet met on device:** the debug APK build on Windows was paused (first Gradle build is slow under
+  Defender real-time scanning + x64 emulation). Next: add Defender exclusions, `make mobile-apk`, then `make mobile-run`
+  on the Android 12 phone and compare `/dev/gallery` with Storybook.
+- Recommended `.wslconfig` (memory=8GB, swap=8GB, networkingMode=mirrored, dnsTunneling=true) — not applied yet.
+- MinIO bucket (versioning + object lock) creation moves to `S3Storage` in P1.2 (no free `mc` image). ADR-003.
+- RFC 3161 TSA container deferred to P2.1 (first use).
+- High-contrast outdoor palette (§19.2) not in P1.0 — ADR-004.
+- TypeScript 7 / ESLint 10 blocked on typescript-eslint and jsx-a11y peer ranges — ADR-002.
+- This machine runs a native Postgres (5432) and Redis (6379): local `infra/.env` maps the stack to 55432 / 56379
+  (`PG_HOST_PORT`, `REDIS_HOST_PORT`).
+
+## Session log
+
+### 2026-12-03 — P1.0 Foundations
+
+- Done: toolchain check + version research; P1.0 plan approved; repo + §7 tree; Makefile (§23.2, stubs name their
+  milestone); compose `core` (arm64 images, healthchecks, memory caps); CI skeleton; gitleaks pre-commit;
+  ADR-000…004; design tokens → CSS / Tailwind v4 / Dart / Android colours + bundled fonts; SHA-256 + JCS test
+  vectors (cross-checked by two implementations) + `lv-crypto-ts`; web shell, login, Storybook, Playwright;
+  Flutter shell, splash, `/dev/gallery`, goldens (Windows); NestJS + FastAPI health services.
+- Decisions: `material_ui` package instead of the deprecated `package:flutter/material.dart` (Flutter ≥ 3.47);
+  plain `matchesGoldenFile` + font loading instead of alchemist; freezed/json_serializable/drift/dio added when
+  first needed (P1.1/P1.6), not as unused deps.
+- Verified (2026-12-03, WSL arm64):
+  - `make up`: 11/11 core services healthy; API `/api/v1/health` ok; AI reachable only on the internal network
+    (no host port); Postgres has postgis 3.7.0 + vector 0.8.7 + pgcrypto; Vault 2.1.2 dev unsealed; MinIO live;
+    Neo4j 5.26.34; IPFS private swarm (0 bootstrap peers); 2 cluster peers; probe pinned on both and readable from
+    ipfs1, then unpinned.
+  - `make lint`: ESLint, tsc, Prettier, ruff, mypy strict, dart format — clean. `flutter analyze` — no issues.
+  - `make test`: tokens 124, lv-crypto-ts 27 (incl. JCS cross-check vs python rfc8785), web 23, api 4, ai 3,
+    mobile 14 — all pass.
+  - Playwright: 65 pass (every story in dark + light with axe 0 serious/critical; shell + login at 1024/1440/1920).
+  - Flutter goldens: 16 generated and verified on Windows (`make mobile-goldens`).
+- Fixed during verification: cluster peers did not discover each other (mDNS blocked on the internal network) —
+  cluster1 now bootstraps explicitly to cluster0; theme-animation race made light goldens identical to dark;
+  narrow-phone overflows in TimeClaimChip / EvidenceCard list; axe contrast and accessible-name issues.
+- Tools installed (user-level): Go 1.27.4 (`~/sdk/go`; fabric-contract-api-go v2 needs ≥ 1.26.7), Fabric 2.5.16 +
+  CA 1.5.22 binaries (`~/sdk/fabric/bin`), Foundry (`~/.foundry/bin`), gitleaks 8.30.1, mkcert 1.4.4; Fabric 2.5.16,
+  CA 1.5.22, ccenv/baseos 2.5.16 and CouchDB 3.5 images pulled for P1.3.
+- Windows copy of the mobile app moved to `D:\Desktop\Dev\Flutter Dev\lawvault`.
+- Next: P1.1 Identity & RBAC.

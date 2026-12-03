@@ -1,0 +1,24 @@
+{
+  "name": "@lawvault/lv-crypto-ts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "SHA-256 streaming, RFC 8785 JCS, Merkle proof verification and QR token parsing for web + verify portal.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "canonicalize": "^5.1.0",
+    "hash-wasm": "^4.13.0"
+  },
+  "devDependencies": {
+    "@lawvault/contracts": "workspace:*",
+    "@types/node": "^24.0.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

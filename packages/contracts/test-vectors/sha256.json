@@ -1,0 +1,72 @@
+{
+  "description": "SHA-256 of original bytes, lowercase hex (spec §10.1). pattern: byte[i] = i % modulus.",
+  "generator": "packages/contracts/scripts/gen_vectors.py (hashlib, cross-checked with coreutils sha256sum)",
+  "cases": [
+    {
+      "id": "empty",
+      "input": {
+        "type": "utf8",
+        "value": ""
+      },
+      "sizeBytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "abc",
+      "input": {
+        "type": "utf8",
+        "value": "abc"
+      },
+      "sizeBytes": 3,
+      "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    },
+    {
+      "id": "nist-448-bit",
+      "input": {
+        "type": "utf8",
+        "value": "abcdbcdecdefdefgefghfghighijhijkijkljklmjklmnlmnomnopnopq"
+      },
+      "sizeBytes": 57,
+      "sha256": "41cf47a5f57defd5a91a68cda493bc036916cb6947ab503af3834b657221f8d8"
+    },
+    {
+      "id": "million-a",
+      "input": {
+        "type": "repeat",
+        "value": "a",
+        "count": 1000000
+      },
+      "sizeBytes": 1000000,
+      "sha256": "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0"
+    },
+    {
+      "id": "utf8-multilingual",
+      "input": {
+        "type": "utf8",
+        "value": "LawVault — ಸಾಕ್ಷ್ಯ साक्ष्य ✓"
+      },
+      "sizeBytes": 60,
+      "sha256": "1d0acc30151199182ac86048a3f10fc2b8bd2bdf0eb4a54526607d158c21820c"
+    },
+    {
+      "id": "pattern-1MiB",
+      "input": {
+        "type": "pattern",
+        "length": 1048576,
+        "modulus": 251
+      },
+      "sizeBytes": 1048576,
+      "sha256": "631b84027d6b9e52b539c4e8373622d23032dfadc64d60af87339c9037e4f769"
+    },
+    {
+      "id": "pattern-multichunk",
+      "input": {
+        "type": "pattern",
+        "length": 9437307,
+        "modulus": 251
+      },
+      "sizeBytes": 9437307,
+      "sha256": "918b447b97259a2767661ce5ba175af2962ff549d7c42cff5b49aedf98c45fd0"
+    }
+  ]
+}

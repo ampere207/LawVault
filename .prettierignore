@@ -1,0 +1,15 @@
+pnpm-lock.yaml
+**/dist/
+**/build/
+**/coverage/
+**/storybook-static/
+**/routeTree.gen.ts
+apps/mobile/
+services/
+blockchain/
+docs/lawvault_specs.md
+CLAUDE.md
+packages/contracts/test-vectors/
+packages/design-tokens/fonts/
+packages/design-tokens/generated/
+.github/

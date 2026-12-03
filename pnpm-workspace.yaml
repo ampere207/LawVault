@@ -1,0 +1,10 @@
+packages:
+  - apps/web
+  - apps/api
+  - apps/verify-portal
+  - packages/*
+
+onlyBuiltDependencies:
+  - esbuild
+  - '@nestjs/core'
+  - '@swc/core'

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LawVault seal (same artwork as BrandMark). Colours come from generated lv_colors.xml. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="160dp"
+    android:height="160dp"
+    android:viewportWidth="160"
+    android:viewportHeight="160">
+    <group android:translateX="48" android:translateY="48">
+        <path
+            android:fillColor="@color/lv_bg_raised"
+            android:strokeColor="@color/lv_brand_brass"
+            android:strokeWidth="4"
+            android:pathData="M32,3a29,29 0 1,0 0.01,0z" />
+        <path
+            android:strokeColor="@color/lv_brand_brass"
+            android:strokeWidth="1.4"
+            android:pathData="M32,11a21,21 0 1,0 0.01,0z" />
+        <path
+            android:strokeColor="@color/lv_state_verified"
+            android:strokeWidth="5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M22,33L29,40L43,24" />
+    </group>
+</vector>

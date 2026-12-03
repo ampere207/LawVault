@@ -1,0 +1,23 @@
+{
+  "name": "@lawvault/design-tokens",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Midnight Ledger tokens (spec §19.2) → CSS variables, Tailwind v4 theme, TS constants and Dart LvTokens.",
+  "exports": {
+    "./tokens.css": "./generated/tokens.css",
+    "./theme.css": "./generated/theme.css",
+    "./tokens.json": "./tokens.json",
+    ".": "./generated/tokens.ts"
+  },
+  "scripts": {
+    "build": "node scripts/build.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}
