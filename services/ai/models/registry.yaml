@@ -1,0 +1,31 @@
+# Model registry (spec §5.1, CLAUDE.md §5): every model used by the AI service is pinned here with its source,
+# exact revision, licence and SHA-256 of the weights. Weights live in models/weights/ (git-ignored) and are
+# re-downloaded from `source` and verified against `sha256` before use.
+#
+# Status: prefetched 2026-12-03 for P2.3 (content intelligence). Final model choices are confirmed by ADR in P2.3.
+
+models:
+  - name: faster-whisper-small
+    task: speech-to-text (multilingual, incl. Hindi and Kannada)
+    framework: CTranslate2 (faster-whisper >= 1.2.1)
+    source: https://huggingface.co/Systran/faster-whisper-small
+    revision: 536b0662742c02347bc0e980a01041f333bce120
+    licence: MIT # Hugging Face model card tag `license:mit`, checked 2026-12-03
+    path: models/weights/faster-whisper-small/model.bin
+    sha256: 3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671
+    size_bytes: 483546902
+    files: [config.json, model.bin, tokenizer.json, vocabulary.txt, README.md]
+
+  - name: yolo26n
+    task: object detection (vehicles, people, scene objects)
+    framework: ultralytics >= 8.4
+    source: https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo26n.pt
+    revision: v8.4.0
+    licence: AGPL-3.0 # ultralytics repository licence; acceptable for academic use (spec §5.1)
+    path: models/weights/yolo26n.pt
+    sha256: 9b09cc8bf347f0fc8a5f7657480587f25db09b34bf33b0652110fb03a8ad4fef
+    size_bytes: 5544453
+
+# Not yet chosen (decide in P2.3, from a primary source — never from memory):
+#   - number-plate detector / recogniser (spec §13.3) — source, licence and accuracy to be verified
+#   - PaddleOCR (optional; Tesseract 5 via system packages is the first OCR engine)

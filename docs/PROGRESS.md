@@ -114,4 +114,11 @@ Key library pins: see ADR-002 and each `package.json` / `pubspec.yaml`.
   CA 1.5.22 binaries (`~/sdk/fabric/bin`), Foundry (`~/.foundry/bin`), gitleaks 8.30.1, mkcert 1.4.4; Fabric 2.5.16,
   CA 1.5.22, ccenv/baseos 2.5.16 and CouchDB 3.5 images pulled for P1.3.
 - Windows copy of the mobile app moved to `D:\Desktop\Dev\Flutter Dev\lawvault`.
+- P2.3 prefetch (2026-12-03, not wired in yet): `services/ai` optional `content` dependency group (torch 2.15.0+cpu via
+  the CPU-only index, faster-whisper 1.2.1, ultralytics 8.4.226, OpenCV 5.1.0, imagehash, pytesseract) installed with
+  `uv sync --group content`; weights faster-whisper-small (rev 536b066, MIT) + YOLO26n (v8.4.0, AGPL-3.0) pinned with
+  SHA-256 in `models/registry.yaml` and verified to load offline; system Tesseract 5.3.4 (eng/hin/kan), ffmpeg 6.1.1,
+  exiftool 12.76 installed via apt. Ultralytics analytics disabled (`yolo settings sync=False`). Number-plate model and
+  PaddleOCR still to be chosen in P2.3 from primary sources. Make targets use `uv run --inexact` so the optional group
+  is not uninstalled.
 - Next: P1.1 Identity & RBAC.

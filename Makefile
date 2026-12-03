@@ -55,7 +55,7 @@ ps: ## Show core stack status
 .PHONY: test
 test: ## All unit tests (TS packages, web, api, ai, mobile analyze+widget)
 	pnpm -r --if-present test
-	cd services/ai && uv run pytest -q
+	cd services/ai && uv run --inexact pytest -q
 	$(MAKE) test-mobile
 
 .PHONY: test-web
@@ -72,13 +72,13 @@ lint: ## Lint + typecheck + format check across stacks
 	pnpm lint
 	pnpm typecheck
 	pnpm format:check
-	cd services/ai && uv run ruff check . && uv run ruff format --check . && uv run mypy
+	cd services/ai && uv run --inexact ruff check . && uv run --inexact ruff format --check . && uv run --inexact mypy
 	cd $(MOBILE) && $(DART) format --output=none --set-exit-if-changed lib test
 
 .PHONY: format
 format: ## Format all code
 	pnpm format
-	cd services/ai && uv run ruff format .
+	cd services/ai && uv run --inexact ruff format .
 	cd $(MOBILE) && $(DART) format lib test
 
 # ---------------------------------------------------------------- dev servers

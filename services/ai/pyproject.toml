@@ -13,6 +13,32 @@ dependencies = [
 
 [dependency-groups]
 dev = ["ruff>=0.17", "mypy>=2.4", "pytest>=9.2", "httpx>=0.29"]
+# P2.3 content intelligence (spec §13.3). Installed on demand: `uv sync --group content`.
+# Not in the default image/CI until P2.3 wires it in. OCR = Tesseract first (PaddleOCR optional, decided in P2.3).
+content = [
+  "faster-whisper>=1.2.1",
+  "ultralytics>=8.4.226",  # AGPL-3.0 — acceptable for academic use (spec §5.1); record in registry.yaml
+  "torch>=2.15",
+  "torchvision>=0.29",
+  "imagehash>=4.3.2",
+  "pillow>=13.0",
+  "opencv-python-headless>=5.1",
+  "pytesseract>=0.3.13",
+  "huggingface-hub>=2.5",
+]
+
+[tool.uv]
+default-groups = ["dev"]
+
+# CPU-only PyTorch wheels: avoids multi-GB CUDA libraries on a laptop with no NVIDIA GPU.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+torchvision = { index = "pytorch-cpu" }
 
 [build-system]
 requires = ["hatchling"]
