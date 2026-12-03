@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/button';
 import { errorMessage } from '@/features/auth/errors';
 import { EVIDENCE_STATUS, SENSITIVITY, toCard } from '@/features/cases/labels';
 import { Loading, ProblemState } from '@/features/cases/states';
+import { ExtractedPanel } from '@/features/analysis/ExtractedPanel';
 import { CustodyPanel } from '@/features/custody/CustodyPanel';
 import { EvidenceViewer } from '@/features/evidence/EvidenceViewer';
 import { QrDialog } from '@/features/verification/QrDialog';
@@ -92,12 +93,7 @@ function Detail({ e }: { e: EvidenceDetail }) {
       )}
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="flex flex-col gap-6">
-          <section
-            aria-label="Content"
-            className="raised rounded-card border border-line-subtle p-4"
-          >
-            <EvidenceViewer evidence={e} />
-          </section>
+          <ContentTabs e={e} />
           <CustodyPanel evidenceId={e.id} />
         </div>
         <aside className="flex flex-col gap-4">
@@ -106,6 +102,55 @@ function Detail({ e }: { e: EvidenceDetail }) {
         </aside>
       </div>
     </>
+  );
+}
+
+type Tab = 'content' | 'extracted';
+
+/** Original content and, for originals, what analysis extracted from it (P2.3). */
+function ContentTabs({ e }: { e: EvidenceDetail }) {
+  const [tab, setTab] = useState<Tab>('content');
+  const tabs: Array<[Tab, string]> =
+    e.source === 'DERIVED'
+      ? [['content', 'Content']]
+      : [
+          ['content', 'Content'],
+          ['extracted', 'Extracted'],
+        ];
+  return (
+    <section aria-label="Content" className="raised rounded-card border border-line-subtle">
+      <div
+        role="tablist"
+        aria-label="Content views"
+        className="flex gap-1 border-b border-line-subtle px-3"
+      >
+        {tabs.map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            id={`tab-${id}`}
+            aria-selected={tab === id}
+            aria-controls={`panel-${id}`}
+            onClick={() => setTab(id)}
+            className={`-mb-px border-b-2 px-3 py-2 text-body-s ${
+              tab === id
+                ? 'border-brand-brass font-semibold text-text-primary'
+                : 'border-transparent text-text-secondary hover:text-text-primary'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="p-4">
+        {tab === 'content' ? (
+          <EvidenceViewer evidence={e} />
+        ) : (
+          <ExtractedPanel evidenceId={e.id} sha256={e.sha256} />
+        )}
+      </div>
+    </section>
   );
 }
 
