@@ -6,7 +6,7 @@
 ## Current position
 
 - **Phase:** 1 — Trust core
-- **Milestone:** P1.5 QR verification — _next_ (P1.4 done 2026-12-03; P1.0 only lacks the on-phone APK check)
+- **Milestone:** P1.6 Basic Flutter mobile capture — _next_ (P1.5 done 2026-12-03; P1.0 only lacks the on-phone APK check)
 - **Process (2026-12-03, maintainer request):** speed first — only this file is kept current; full test suites run at the end of each phase, typecheck before each commit.
 - **Branch:** `main` (no feature branches)
 - **Handoff:** see `docs/HANDOFF.md` for the detailed done/left list and known issues.
@@ -18,7 +18,7 @@
 - [x] **P1.2 Cases & evidence (web upload)** — ADR-005
 - [x] **P1.3 Fabric network & chaincode** — `make fabric-up`, `make test-cc`
 - [x] **P1.4 Custody & timeline UI** — `make sim-tamper EV=…`
-- [ ] P1.5 QR verification (ledger-only)
+- [x] **P1.5 QR verification (ledger-only)** — `make verify-dev` (http://localhost:4174)
 - [ ] P1.6 Basic Flutter mobile capture
 - [ ] P1.7 BlockFECS baseline
 - [ ] P1.8 Phase-1 demo polish
@@ -97,6 +97,24 @@ Key library pins: see ADR-002 and each `package.json` / `pubspec.yaml`.
   (`PG_HOST_PORT`, `REDIS_HOST_PORT`).
 
 ## Session log
+
+### 2026-12-03 — P1.5 QR verification (ledger-only)
+
+- Token (spec §15.3): `base64url(JCS{t,id,h,k} ‖ Ed25519 sig)` — kind, record id, first 16 hex of the SHA-256, key id;
+  no PII. Signer in the API (`QR_SIGNING_KEY_PATH`, created by `bootstrap-env.sh` at `infra/.data/keys/qr-ed25519.pem`;
+  ephemeral in dev/test if unset); parser/verifier in `lv-crypto-ts` (canonical-only, so one payload has one token).
+- API: `POST /evidence/{id}/qr` (viewMeta, item must be on the ledger, audited) → `{token, url}`. Public, no login,
+  30/min/IP: `GET /public/verify/{token}` (registered facts re-read from the ledger: CONFIRMED / DIFFERS / UNAVAILABLE;
+  custody event count, last integrity check, `anchor: null` until P3.6) and `GET /public/keys`. Public routes live under
+  `/api/v1/public/…` (the spec sketch says `/public/v1`). Fastify `maxParamLength` raised to 1500 for the token.
+- `apps/verify-portal` (Vite + TS, no framework, 11 KB gz JS): checks the signature against `/public/keys` in the
+  browser, shows the facts, hashes a dropped file locally (streamed, with progress) → Match ✓ / Mismatch ✗; offline,
+  invalid, forged, rate-limited and unreachable states. Web: "Verification QR" dialog on evidence detail; `/verify`
+  page opens a pasted link in the portal.
+- Verified live without login: original → ledger CONFIRMED, file MATCH; one-byte-altered copy → MISMATCH; the tampered
+  item (sim-tamper) shows integrity MISMATCH while its registered fingerprint is still confirmed; forged token → 404;
+  issuing without login → 401.
+- Open: dossier tokens (`t: 'dos'`) are parsed but not issued until dossiers exist (P3.5); key rotation is one active key.
 
 ### 2026-12-03 — P1.4 Custody & timeline UI
 
