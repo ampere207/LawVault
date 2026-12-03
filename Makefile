@@ -103,6 +103,24 @@ format: ## Format all code
 	cd services/ai && uv run --inexact ruff format .
 	cd $(MOBILE) && $(DART) format lib test
 
+# ---------------------------------------------------------------- API contract → clients
+OPENAPI_GEN := openapitools/openapi-generator-cli:v7.28.0
+DART_CLIENT := $(MOBILE)/packages/lawvault_api
+
+.PHONY: api-client
+api-client: ## zod contracts -> docs/api/openapi.yaml -> TS client + hooks (web) and Dart client (mobile)
+	pnpm --filter @lawvault/api build >/dev/null
+	node apps/api/dist/scripts/openapi.js docs/api/openapi.yaml
+	pnpm --filter @lawvault/api-client-ts generate
+	rm -rf $(DART_CLIENT)/lib
+	docker run --rm -u $$(id -u):$$(id -g) -v "$(CURDIR):/local" $(OPENAPI_GEN) generate \
+	  -i /local/docs/api/openapi.yaml -g dart-dio -o /local/$(DART_CLIENT) \
+	  --global-property apiTests=false,modelTests=false,apiDocs=false,modelDocs=false \
+	  --additional-properties=pubName=lawvault_api,serializationLibrary=json_serializable,dateLibrary=core \
+	  >/dev/null
+	cd $(DART_CLIENT) && $(DART) pub get >/dev/null && $(DART) run build_runner build --delete-conflicting-outputs \
+	  && $(DART) format lib >/dev/null && $(DART) analyze
+
 # ---------------------------------------------------------------- dev servers
 .PHONY: web-dev
 web-dev: ## Vite dev server for the React workspace (http://localhost:5173)
@@ -139,7 +157,7 @@ mobile-apk: mobile-sync ## Build a debug APK on Windows
 	$(PWSH) -NoProfile -Command "$(WIN_PATH) cd '$(WIN_DIR_W)\\apps\\mobile'; & '$(FLUTTER_WIN)' build apk --debug -t lib/main_dev.dart"
 
 # ---------------------------------------------------------------- later milestones (stubs)
-.PHONY: fabric-up fabric-down fabric-reset test-cc demo e2e api-client anchor-now
+.PHONY: fabric-up fabric-down fabric-reset test-cc demo e2e anchor-now
 fabric-up: ## 3-org Fabric network + chaincode (P1.3)
 	$(call todo,P1.3 Fabric network & chaincode)
 fabric-down: ## Stop Fabric network (P1.3)
@@ -152,8 +170,6 @@ demo: ## Scripted end-to-end demo (P1.8)
 	$(call todo,P1.8 Phase-1 demo polish)
 e2e: ## Playwright journey tests (P1.4)
 	$(call todo,P1.4 Custody & timeline UI)
-api-client: ## OpenAPI -> Dart + TS clients (P1.1)
-	$(call todo,P1.1 Identity & RBAC)
 anchor-now: ## Anchor latest Merkle root on Amoy (P3.6)
 	$(call todo,P3.6 Public anchoring)
 

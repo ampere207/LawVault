@@ -16,6 +16,7 @@ export default tseslint.config(
       '**/storybook-static/**',
       '**/node_modules/**',
       '**/routeTree.gen.ts',
+      'packages/api-client-ts/src/generated/**',
       '**/playwright-report/**',
       '**/test-results/**',
       'apps/mobile/**',

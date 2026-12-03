@@ -1,0 +1,101 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError, configureApi, lvFetch } from '../src/http.ts';
+
+const json = (status: number, body: unknown, type = 'application/json') =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': type } });
+
+describe('lvFetch', () => {
+  const fetchMock = vi.fn<typeof fetch>();
+  beforeEach(() => {
+    vi.stubGlobal('fetch', fetchMock);
+    configureApi({
+      baseUrl: '/api/v1',
+      getAccessToken: () => 'tok-1',
+      getCsrfToken: () => 'csrf-1',
+      onUnauthorized: async () => false,
+    });
+  });
+  afterEach(() => {
+    fetchMock.mockReset();
+    vi.unstubAllGlobals();
+  });
+
+  const sent = (i = 0) => {
+    const call = fetchMock.mock.calls[i];
+    if (!call) throw new Error(`no fetch call ${i}`);
+    return { url: call[0], init: call[1] ?? {}, headers: new Headers(call[1]?.headers) };
+  };
+
+  it('prefixes the base URL, sends the bearer token, a request id and cookies', async () => {
+    fetchMock.mockResolvedValueOnce(json(200, { ok: true }));
+    await expect(lvFetch('/auth/me')).resolves.toEqual({ ok: true });
+    const { url, init, headers } = sent();
+    expect(url).toBe('/api/v1/auth/me');
+    expect(init.credentials).toBe('include');
+    expect(headers.get('authorization')).toBe('Bearer tok-1');
+    expect(headers.get('x-request-id')).toMatch(/^[0-9a-f-]{36}$/);
+    expect(headers.has('x-csrf-token')).toBe(false); // GET: no CSRF header
+  });
+
+  it('adds the CSRF token on state-changing requests only', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    await expect(lvFetch('/auth/logout', { method: 'post' })).resolves.toBeUndefined();
+    expect(sent().headers.get('x-csrf-token')).toBe('csrf-1');
+  });
+
+  it('omits Authorization when signed out', async () => {
+    configureApi({ getAccessToken: () => null });
+    fetchMock.mockResolvedValueOnce(json(200, {}));
+    await lvFetch('/auth/login', { method: 'POST' });
+    expect(sent().headers.has('authorization')).toBe(false);
+  });
+
+  it('turns RFC 9457 problems into ApiError with the stable code', async () => {
+    fetchMock.mockResolvedValueOnce(
+      json(
+        423,
+        {
+          type: 'about:blank',
+          title: 'Locked',
+          status: 423,
+          code: 'ACCOUNT_LOCKED',
+          requestId: 'r1',
+        },
+        'application/problem+json',
+      ),
+    );
+    const err = await lvFetch('/auth/login', { method: 'POST' }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect(err).toMatchObject({ status: 423, code: 'ACCOUNT_LOCKED' });
+  });
+
+  it('falls back to a generic problem when the body is not problem JSON', async () => {
+    fetchMock.mockResolvedValueOnce(new Response('upstream down', { status: 502 }));
+    await expect(lvFetch('/auth/me')).rejects.toMatchObject({ status: 502, code: 'INTERNAL' });
+  });
+
+  it('retries once after a successful silent refresh', async () => {
+    let token = 'expired';
+    const onUnauthorized = vi.fn(async () => {
+      token = 'fresh';
+      return true;
+    });
+    configureApi({ getAccessToken: () => token, onUnauthorized });
+    fetchMock
+      .mockResolvedValueOnce(
+        json(401, { status: 401, code: 'UNAUTHENTICATED', title: 'x', type: 'x' }),
+      )
+      .mockResolvedValueOnce(json(200, { id: 'u1' }));
+    await expect(lvFetch('/auth/me')).resolves.toEqual({ id: 'u1' });
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
+    expect(sent(1).headers.get('authorization')).toBe('Bearer fresh');
+  });
+
+  it('does not retry when the refresh fails', async () => {
+    fetchMock.mockResolvedValueOnce(
+      json(401, { status: 401, code: 'UNAUTHENTICATED', title: 'x', type: 'x' }),
+    );
+    await expect(lvFetch('/auth/me')).rejects.toMatchObject({ code: 'UNAUTHENTICATED' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});

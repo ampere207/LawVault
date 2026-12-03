@@ -63,7 +63,10 @@ Done in `apps/api`:
 > `infra/.data/seed-output.txt` when redirected) are wired; `bootstrap-env.sh` generates and backfills
 > `MFA_SECRET_KEY`, `SEED_PASSWORD` and `infra/.data/keys/jwt-ed25519.pem`, and compose passes them to the api.
 > Also added `.dockerignore` files (the api build context used to ship `node_modules` and `infra/.env`) and
-> `prisma generate` inside the api image. **#4 (`make api-client`) remains** — first task of finishing P1.1.
+> `prisma generate` inside the api image. **#4 done:** `make api-client` = `apps/api/src/scripts/openapi.ts` (zod
+> registry → OpenAPI 3.1, drift-tested by `apps/api/test/openapi.test.ts`) → orval 8.51 (`packages/api-client-ts`,
+> TanStack Query hooks + `lvFetch` mutator) → openapi-generator v7.28.0 `dart-dio` (`apps/mobile/packages/lawvault_api`,
+> hand-maintained pubspec/build.yaml listed in `.openapi-generator-ignore`).
 
 1. **`apps/api/test/health.test.ts` crashes**: since P1.1 the app needs `DATABASE_URL`/`REDIS_URL`; this old test calls `createApp()` without them. Fix: make it use `startEnv()` from `test/support/env.ts` (an edit doing exactly this may or may not have been applied when work stopped — check the file). Last full run: **386/389 passed**, the 3 missing are this file.
 2. Rate-limit and other Fastify 4xx errors were returned as 500 — **fixed** in `src/common/problem.filter.ts` (uses Fastify's `statusCode`); confirm the "throttles repeated login attempts" test passes.

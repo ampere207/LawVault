@@ -13,3 +13,7 @@ packages/contracts/test-vectors/
 packages/design-tokens/fonts/
 packages/design-tokens/generated/
 .github/
+
+# generated (drift-tested against the zod contracts)
+docs/api/openapi.yaml
+packages/api-client-ts/src/generated/

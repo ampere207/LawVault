@@ -6,6 +6,8 @@ analyzer:
     - build/**
     - android/**
     - ios/**
+    # Generated API client package (analysed with its own analysis_options.yaml).
+    - packages/**
   errors:
     # Generated tokens file documents itself; keep public-API docs for hand-written code.
     public_member_api_docs: ignore
