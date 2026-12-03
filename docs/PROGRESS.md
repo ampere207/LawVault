@@ -6,7 +6,7 @@
 ## Current position
 
 - **Phase:** 2 — Research core
-- **Milestone:** P2.2 Offline-first sync done 2026-12-03 (on-phone check pending) — next P2.3 Content intelligence
+- **Milestone:** P2.3 Content intelligence done 2026-12-03 — next P2.4 Learned correlation
 - **Process (2026-12-03, maintainer request):** speed first — only this file is kept current; full test suites run at the end of each phase, typecheck before each commit.
 - **Branch:** `main` (no feature branches)
 - **Handoff:** see `docs/HANDOFF.md` for the detailed done/left list and known issues.
@@ -27,7 +27,7 @@
 
 - [x] **P2.1 Secure Capture** — `make capture-check`, `make tsa-verify EV=…`; on-phone check pending
 - [x] **P2.2 Offline-first sync** — `flutter test test/features/queue`, `make capture-check`; on-phone check pending
-- [ ] P2.3 Content intelligence
+- [x] **P2.3 Content intelligence** — `make ai-worker` + `make analysis-check`
 - [ ] P2.4 Learned correlation
 - [ ] P2.5 Evidence graph
 - [ ] P2.6 Tamper screening
@@ -100,6 +100,10 @@ Key library pins: see ADR-002 and each `package.json` / `pubspec.yaml`.
 - P2.2 open items: not yet run on a phone (airplane-mode → reconnect, kill during upload); background sync
   (workmanager) and the SQLCipher queue are only exercised by the APK build and unit tests with plain SQLite.
   iOS background task setup is in Info.plist but untested (no Mac).
+- P2.3 open items: the AI worker runs on the host (`make ai-worker`), not in the `ai` container (its 384 MB limit
+  and slim image cannot hold torch + Whisper; containerising it is open). No dedicated number-plate detector
+  (plates come from vehicle crops + OCR). Scanned PDFs are not OCR'd yet (text layer only). Whisper is only checked
+  on a tone (no speech fixture); faster-whisper's own PyAV decoding is bypassed (PyAV 19 API change).
 - `infra/.data/tsa` (dev TSA CA + key) is created root-owned by the container: deleting it needs `sudo`.
 - Windows Java needs IPv4 on this laptop: `JAVA_TOOL_OPTIONS=-Djava.net.preferIPv4Stack=true` for Gradle/sdkmanager
   (otherwise every download times out); NDK 28.2 installed with sdkmanager for the APK build.
@@ -109,6 +113,32 @@ Key library pins: see ADR-002 and each `package.json` / `pubspec.yaml`.
   (`PG_HOST_PORT`, `REDIS_HOST_PORT`).
 
 ## Session log
+
+### 2026-12-03 — P2.3 Content intelligence
+
+- Jobs (spec §13.1): ingest of every original adds an `AnalysisJob` and a message on the Redis stream `lv.jobs`
+  (on when `AI_SERVICE_TOKEN` is set). The worker (`services/ai/lawvault_ai/content`, group `ai-workers`,
+  at-least-once, pending jobs reclaimed after 15 min, 3 attempts) talks to service-token-guarded internal
+  endpoints: start → verified plaintext over a signed, expiring link (audited key release, integrity checks
+  recorded) → re-hash and refuse anything that is not the registered original → steps → derivatives → runs → finish.
+- Pipelines by media type: image = EXIF (exiftool, worker paths stripped), pHash/dHash/aHash, ELA heatmap (JPEG,
+  "screening signal"), Tesseract OCR eng+hin+kan, YOLO26n objects, plates (vehicle crops → OCR → Indian format with
+  positional O/0-style corrections flagged); video = ffprobe, scene keyframes (`gt(scene,0.3)`, ≤1/s, ≤12),
+  objects/plates on keyframes, Whisper on the audio track; audio = Whisper (VAD, segments); PDF = text layer +
+  metadata (pypdf); text = decode; all text → regex entities (phone, email, UPI, IMEI with Luhn, IP, MAC, vehicle).
+  Unknown formats → `SKIPPED_UNSUPPORTED`. A failing step is recorded FAILED with its reason; the rest still run.
+- Provenance (spec §13.2): one `AnalysisRun` per step with tool/version, model + revision + weights SHA-256 (the
+  worker refuses unpinned or mismatched weights), config + its JCS SHA-256 (checked by the API), input = original
+  SHA-256, output hashes; idempotent on (job, pipeline).
+- Derivatives (keyframes, plate crops, ELA heatmaps) are evidence of their own: LVENC1 on IPFS + S3, code
+  `LV-EV-…-Dnn`, kind DERIVATIVE / source DERIVED, `RegisterEvidence` with `parentId` under the parent's holder;
+  `DerivativeLink` keeps job/pipeline lineage. Case evidence lists show originals only.
+- API: `GET/POST /evidence/{id}/analysis` (view needs content access; re-run needs `analysis.run`). Web: Extracted
+  tab on evidence detail (suggestions tagged as such, provenance per step, derived files with ledger status).
+- Tests: AI 31 (plates/entities/provenance goldens, rendered-fixture OCR/EXIF/ELA/pHash goldens, fake-API job runs,
+  hash-mismatch refusal); API e2e `analysis.e2e.test.ts`; web 50. Live `make analysis-check` (photo, video, text
+  fixtures generated per run): 32/32 — original hash unchanged, every run tied to it, all derivatives on the
+  ledger, plate + phone read, 3/3 keyframes, pinned YOLO26n and faster-whisper-small used.
 
 ### 2026-12-03 — P2.2 Offline-first sync
 
