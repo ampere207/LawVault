@@ -19,6 +19,7 @@ import { Route as AppLegalRouteImport } from './routes/_app/legal'
 import { Route as AppVerifyRouteImport } from './routes/_app/verify'
 import { Route as AppCasesIndexRouteImport } from './routes/_app/cases/index'
 import { Route as AppCasesCaseIdRouteImport } from './routes/_app/cases/$caseId'
+import { Route as AppCustodyIndexRouteImport } from './routes/_app/custody/index'
 import { Route as AppEvidenceEvidenceIdRouteImport } from './routes/_app/evidence/$evidenceId'
 
 const AppRoute = AppRouteImport.update({
@@ -70,6 +71,11 @@ const AppCasesCaseIdRoute = AppCasesCaseIdRouteImport.update({
   path: '/cases/$caseId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppCustodyIndexRoute = AppCustodyIndexRouteImport.update({
+  id: '/custody/',
+  path: '/custody/',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppEvidenceEvidenceIdRoute = AppEvidenceEvidenceIdRouteImport.update({
   id: '/evidence/$evidenceId',
   path: '/evidence/$evidenceId',
@@ -87,6 +93,7 @@ export interface FileRoutesByFullPath {
   '/cases/$caseId': typeof AppCasesCaseIdRoute
   '/evidence/$evidenceId': typeof AppEvidenceEvidenceIdRoute
   '/cases/': typeof AppCasesIndexRoute
+  '/custody/': typeof AppCustodyIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
@@ -99,6 +106,7 @@ export interface FileRoutesByTo {
   '/cases/$caseId': typeof AppCasesCaseIdRoute
   '/evidence/$evidenceId': typeof AppEvidenceEvidenceIdRoute
   '/cases': typeof AppCasesIndexRoute
+  '/custody': typeof AppCustodyIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -113,6 +121,7 @@ export interface FileRoutesById {
   '/_app/cases/$caseId': typeof AppCasesCaseIdRoute
   '/_app/evidence/$evidenceId': typeof AppEvidenceEvidenceIdRoute
   '/_app/cases/': typeof AppCasesIndexRoute
+  '/_app/custody/': typeof AppCustodyIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -127,6 +136,7 @@ export interface FileRouteTypes {
     | '/cases/$caseId'
     | '/evidence/$evidenceId'
     | '/cases/'
+    | '/custody/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
@@ -139,6 +149,7 @@ export interface FileRouteTypes {
     | '/cases/$caseId'
     | '/evidence/$evidenceId'
     | '/cases'
+    | '/custody'
   id:
     | '__root__'
     | '/_app'
@@ -152,6 +163,7 @@ export interface FileRouteTypes {
     | '/_app/cases/$caseId'
     | '/_app/evidence/$evidenceId'
     | '/_app/cases/'
+    | '/_app/custody/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -231,6 +243,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCasesCaseIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/custody/': {
+      id: '/_app/custody/'
+      path: '/custody'
+      fullPath: '/custody/'
+      preLoaderRoute: typeof AppCustodyIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/evidence/$evidenceId': {
       id: '/_app/evidence/$evidenceId'
       path: '/evidence/$evidenceId'
@@ -251,6 +270,7 @@ interface AppRouteChildren {
   AppCasesCaseIdRoute: typeof AppCasesCaseIdRoute
   AppEvidenceEvidenceIdRoute: typeof AppEvidenceEvidenceIdRoute
   AppCasesIndexRoute: typeof AppCasesIndexRoute
+  AppCustodyIndexRoute: typeof AppCustodyIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -263,6 +283,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppCasesCaseIdRoute: AppCasesCaseIdRoute,
   AppEvidenceEvidenceIdRoute: AppEvidenceEvidenceIdRoute,
   AppCasesIndexRoute: AppCasesIndexRoute,
+  AppCustodyIndexRoute: AppCustodyIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

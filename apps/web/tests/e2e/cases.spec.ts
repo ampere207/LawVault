@@ -91,6 +91,57 @@ const EV_DETAIL = {
   can: { viewContent: true, verify: true },
 };
 
+const TX = (n: number) =>
+  `${n}`.repeat(4) + 'c024062d61b1f0e2d3c4b5a69788f7e6d5c4b3a2f1e0d9c8b7a6f5e4d3c2';
+const FSL_USER = {
+  id: '0193a1b2-0000-7000-8000-000000000005',
+  name: 'Arjun Shetty',
+  username: 'arjun.analyst',
+  org: 'FSL',
+};
+const CUSTODY = {
+  evidenceId: EV_ID,
+  status: 'TRANSFER_PENDING',
+  onLedger: true,
+  holderOrg: 'POLICE',
+  holder: lead,
+  pending: { seq: 2, kind: 'TRANSFER', toOrg: 'FSL', toUser: FSL_USER },
+  events: [
+    {
+      seq: 1,
+      type: 'REGISTERED',
+      actorOrg: 'POLICE',
+      actor: lead,
+      actorRole: 'INVESTIGATOR',
+      fromOrg: null,
+      toOrg: 'POLICE',
+      toUser: null,
+      reason: null,
+      refSeq: null,
+      ledgerTxId: TX(1),
+      blockNumber: '8',
+      occurredAt: '2026-12-03T06:00:02Z',
+    },
+    {
+      seq: 2,
+      type: 'TRANSFER_INITIATED',
+      actorOrg: 'POLICE',
+      actor: lead,
+      actorRole: 'INVESTIGATOR',
+      fromOrg: 'POLICE',
+      toOrg: 'FSL',
+      toUser: FSL_USER,
+      reason: 'Send for image examination',
+      refSeq: null,
+      ledgerTxId: TX(2),
+      blockNumber: '9',
+      occurredAt: '2026-12-03T06:10:00Z',
+    },
+  ],
+  queued: [],
+  can: { initiateTransfer: false, accept: false, reject: false, cancel: true },
+};
+
 async function signedIn(page: Page, roles = MEERA.roles) {
   await page.route('**/api/v1/auth/refresh', (r) =>
     r.fulfill({ json: { accessToken: 'e2e', expiresIn: 900, user: { ...MEERA, roles } } }),
@@ -110,6 +161,15 @@ async function signedIn(page: Page, roles = MEERA.roles) {
     }),
   );
   await page.route(`**/api/v1/evidence/${EV_ID}`, (r) => r.fulfill({ json: EV_DETAIL }));
+  await page.route(`**/api/v1/evidence/${EV_ID}/custody`, (r) => r.fulfill({ json: CUSTODY }));
+  await page.route('**/api/v1/custody/inbox', (r) =>
+    r.fulfill({
+      json: {
+        incoming: [],
+        holding: [{ evidence: EVIDENCE, caseCode: SUMMARY.code, pending: null }],
+      },
+    }),
+  );
 }
 
 test.beforeEach(async ({ page }) => {
@@ -135,6 +195,29 @@ test('evidence detail says honestly that it is not yet on the ledger', async ({ 
   await expect(page.getByText('Not yet on ledger')).toBeVisible();
   await expect(page.getByText('Primary · private IPFS')).toBeVisible();
   await expect(page.getByRole('button', { name: /View and verify/ })).toBeVisible();
+});
+
+test('custody chain shows ledger events, the pending transfer and a ledger receipt', async ({
+  page,
+}) => {
+  await signedIn(page);
+  await page.goto(`${APP}/evidence/${EV_ID}`);
+  const chain = page.getByRole('list', { name: 'Chain of custody' });
+  await expect(chain).toContainText('Registered');
+  await expect(chain).toContainText('Transfer initiated');
+  await expect(page.getByText(/waiting for the recipient to accept/)).toContainText('Arjun Shetty');
+  await expect(page.getByRole('button', { name: 'Cancel transfer' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Accept custody' })).toHaveCount(0);
+  await expect(
+    page.getByRole('figure', { name: /Ledger receipt: Transfer initiated/ }),
+  ).toContainText('9');
+});
+
+test('custody inbox lists held evidence', async ({ page }) => {
+  await signedIn(page);
+  await page.goto(`${APP}/custody`);
+  await expect(page.getByRole('heading', { name: 'Waiting for you (0)' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /CCTV still, gate 2/ })).toBeVisible();
 });
 
 test('field officers cannot open cases and admins are told why', async ({ page }) => {
@@ -184,7 +267,7 @@ for (const theme of ['dark', 'light'] as const) {
   });
 }
 
-for (const path of ['/cases', `/cases/${CASE_ID}`, `/evidence/${EV_ID}`]) {
+for (const path of ['/cases', `/cases/${CASE_ID}`, `/evidence/${EV_ID}`, '/custody']) {
   test(`axe: ${path}`, async ({ page }) => {
     await signedIn(page);
     await page.goto(`${APP}${path}`);

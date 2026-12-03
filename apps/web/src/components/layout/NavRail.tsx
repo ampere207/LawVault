@@ -1,6 +1,7 @@
 import type { Role } from '@lawvault/api-client-ts';
 import { Link } from '@tanstack/react-router';
 import {
+  ArrowRightLeft,
   Bell,
   BookOpenText,
   FolderKanban,
@@ -19,7 +20,7 @@ import { hasRole, useSession } from '@/features/auth/session';
 import { cn } from '@/lib/cn';
 
 interface NavItem {
-  to: '/' | '/cases' | '/approvals' | '/alerts' | '/verify' | '/legal' | '/admin';
+  to: '/' | '/cases' | '/custody' | '/approvals' | '/alerts' | '/verify' | '/legal' | '/admin';
   label: string;
   icon: LucideIcon;
   /** Shown only to these roles (the API enforces the same rule; hiding is a convenience, not the control). */
@@ -30,6 +31,12 @@ interface NavItem {
 const NAV: NavItem[] = [
   { to: '/', label: 'Home', icon: House },
   { to: '/cases', label: 'Cases', icon: FolderKanban },
+  {
+    to: '/custody',
+    label: 'Custody',
+    icon: ArrowRightLeft,
+    roles: ['FIELD_OFFICER', 'INVESTIGATOR', 'FORENSIC_ANALYST', 'SUPERVISOR', 'LEGAL_REVIEWER'],
+  },
   { to: '/approvals', label: 'Approvals', icon: Stamp },
   { to: '/alerts', label: 'Alerts', icon: Bell },
   { to: '/verify', label: 'Verify', icon: QrCode },
