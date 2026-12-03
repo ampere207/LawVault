@@ -228,6 +228,15 @@ analysis-check: ## P2.3 acceptance on the running stack: photo/video/text fixtur
 	cd services/ai && uv run --inexact --group content python ../../scripts/analysis-fixtures.py ../../infra/.data/analysis-fixtures
 	node apps/api/dist/scripts/analysis-check.js infra/.data/analysis-fixtures
 
+.PHONY: tamper-check eval-e3-tamper
+tamper-check: ## P2.6 acceptance on the running stack: injected metadata inconsistencies flagged for review (needs make ai-worker)
+	pnpm --filter @lawvault/api build >/dev/null
+	cd services/ai && uv run --inexact --group content python ../../scripts/tamper-fixtures.py ../../infra/.data/tamper-fixtures
+	node apps/api/dist/scripts/tamper-check.js infra/.data/tamper-fixtures
+
+eval-e3-tamper: ## E3 (tamper part): ELA false-positive / detection rates on synthetic JPEGs -> docs/evaluation/E3-tamper-screening.md
+	cd services/ai && uv run --inexact --group content python ../../eval/harness/tamper/run_e3_tamper.py
+
 .PHONY: graph-check eval-e2
 graph-check: ## P2.5 acceptance on the running stack: case graph through the API, every edge traceable (after analysis-check)
 	pnpm --filter @lawvault/api build >/dev/null

@@ -6,7 +6,7 @@
 ## Current position
 
 - **Phase:** 2 — Research core
-- **Milestone:** P2.5 Evidence graph done 2026-12-04 — next P2.6 Tamper screening
+- **Milestone:** P2.6 Tamper screening done 2026-12-04 — next: Phase-2 full test pass, then P3.1
 - **Process (2026-12-03, maintainer request):** speed first — only this file is kept current; full test suites run at the end of each phase, typecheck before each commit.
 - **Branch:** `main` (no feature branches)
 - **Handoff:** see `docs/HANDOFF.md` for the detailed done/left list and known issues.
@@ -30,7 +30,7 @@
 - [x] **P2.3 Content intelligence** — `make ai-worker` + `make analysis-check`
 - [x] **P2.4 Learned correlation** — `make eval-e1`, `make correlation-train` / `make retrain`
 - [x] **P2.5 Evidence graph** — `make eval-e2`, `make graph-check`
-- [ ] P2.6 Tamper screening
+- [x] **P2.6 Tamper screening** — `make tamper-check`, `make eval-e3-tamper`, ADR-009
 
 ## Phase 3 — Legal & workspace (Month 5)
 
@@ -100,6 +100,8 @@ Key library pins: see ADR-002 and each `package.json` / `pubspec.yaml`.
 - P2.2 open items: not yet run on a phone (airplane-mode → reconnect, kill during upload); background sync
   (workmanager) and the SQLCipher queue are only exercised by the APK build and unit tests with plain SQLite.
   iOS background task setup is in Info.plist but untested (no Mac).
+- P2.6 open items: deepfake detector (spec MAY) not built; tolerances not validated on field data (ADR-009);
+  ELA flag is weak on the synthetic benchmark (E3); flags UI not yet covered by Playwright.
 - P2.5 open items: embedding-ANN candidate block deferred until embeddings exist (ADR-008); time window is a
   parameter but there is no per-case setting in the UI yet; Neo4j case read takes ~3.2 s for a 2 000-item
   case (fine for realistic cases, query not yet optimised); graph canvas not yet covered by Playwright.
@@ -121,6 +123,30 @@ correlation-train` once per machine before `make ai-worker`.
   (`PG_HOST_PORT`, `REDIS_HOST_PORT`).
 
 ## Session log
+
+### 2026-12-04 — P2.6 Tamper screening
+
+- Rules `tamper-rules-1` (`lawvault_ai/tamper/rules.py`) run in the worker after content analysis, recorded as a
+  `tamper` provenance run with every tolerance in its config: EXIF time vs device claim (±5 min, IST assumed when
+  EXIF has no offset) and vs server receipt, EXIF GPS vs app fix (max 250 m, 3× accuracy), editing software tags,
+  PDF modified-before-created, container vs extension / declared type, video keyframe resolution changes (new
+  `video_segments` step), ELA region score. Screening errors never fail or block the job.
+- ELA score `ela-block-1`: block resave error ÷ edge energy; threshold 0.80 = clean FPR ≤ 5 % on the
+  calibration split. E3 (`make eval-e3-tamper`): held-out clean FPR 0.027, splice detection
+  0.020, ROC-AUC 0.669 — reported as weak, kept as an examiner aid.
+- API: `Anomaly` (Prisma, migration `20261208090000_anomalies`), worker endpoint
+  `POST /internal/analysis/jobs/:id/anomalies` (OPEN flags replaced per rule; reviewed ones kept),
+  `GET /cases/:id/anomalies` (open / reviewed / all, per evidence), `POST /anomalies/:id/review`
+  (dismiss / escalate / confirm, note required, final states 409). Policy `analysis.run`; audited. Job start
+  payload now carries the capture/location/receipt claims.
+- Web: "Screening flags" tab on the case page and evidence detail — "Flagged for review" with engine, rule, version,
+  what was compared and limitations; reviews without optimistic updates.
+- Tests: AI 51 (rules fire on injected inconsistencies and stay quiet on clean data, JCS-stable config),
+  `anomalies.e2e` (flags, review states, re-run keeps reviewed flags, audit); `make tamper-check` live: edited
+  photo → editing-software + exif-after-receipt, renamed JPEG → container-vs-extension, clean photo → none,
+  edited item stays registered, escalation recorded.
+- Fixed on the way: Python wrote integral floats (250.0) in run configs, which the API's RFC 8785 hash writes as
+  250 → configSha256 mismatch (422); configs now keep integers integral, with a regression test.
 
 ### 2026-12-04 — P2.5 Evidence graph
 
