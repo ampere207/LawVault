@@ -6,7 +6,7 @@
 ## Current position
 
 - **Phase:** 1 — Trust core
-- **Milestone:** P1.7 BlockFECS baseline — _next_ (P1.6 done 2026-12-03 except the on-phone check; P1.0 only lacks the on-phone APK check)
+- **Milestone:** P1.8 Phase-1 demo polish — _next_ (P1.7 done 2026-12-03; P1.6 and P1.0 lack only on-phone checks)
 - **Process (2026-12-03, maintainer request):** speed first — only this file is kept current; full test suites run at the end of each phase, typecheck before each commit.
 - **Branch:** `main` (no feature branches)
 - **Handoff:** see `docs/HANDOFF.md` for the detailed done/left list and known issues.
@@ -20,7 +20,7 @@
 - [x] **P1.4 Custody & timeline UI** — `make sim-tamper EV=…`
 - [x] **P1.5 QR verification (ledger-only)** — `make verify-dev` (http://localhost:4174)
 - [x] **P1.6 Basic Flutter mobile capture** — on-phone check pending (`make mobile-run`)
-- [ ] P1.7 BlockFECS baseline
+- [x] **P1.7 BlockFECS baseline** — `make eval-baseline`, ADR-006
 - [ ] P1.8 Phase-1 demo polish
 
 ## Phase 2 — Research core (Months 3–4)
@@ -97,6 +97,18 @@ Key library pins: see ADR-002 and each `package.json` / `pubspec.yaml`.
   (`PG_HOST_PORT`, `REDIS_HOST_PORT`).
 
 ## Session log
+
+### 2026-12-03 — P1.7 BlockFECS baseline
+
+- Rule values read from the paper (MathJax source of Algorithm 1, §2.3.2, Table 2) into
+  `services/ai/config/baseline_blockfecs.yaml` with citations: weights 0.40/0.30/0.15/0.10 + hash 1.00, Δt 3 min,
+  Δm 30 m with simLoc = max(0, 1 − d/30), Duplicate on hash, Related ≥ 0.70, Supplementary ≥ 0.40. Gaps (missing
+  fields score 0, Earth radius) in ADR-006. `lawvault_ai/correlation/baseline_blockfecs.py` + 7 unit tests.
+- Synthetic generator v1 (`eval/datasets/synth`): three Indian templates, labels from generation (case, phase,
+  source), `clean` and `paper` (§3.1.1 stress tests) noise profiles; outputs git-ignored, deterministic by seed.
+- `make eval-baseline` → `docs/evaluation/E1-baseline-blockfecs.md` + `eval/results/e1_baseline_seed7.json`.
+  Clean: Supplementary P/R 1.00/0.16 (paper reports 0.90/0.17), macro-F1 0.76. Noisy: Supplementary 0.48/0.10,
+  macro-F1 0.62.
 
 ### 2026-12-03 — P1.6 Basic Flutter mobile capture
 
