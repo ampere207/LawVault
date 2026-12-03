@@ -1287,7 +1287,7 @@ Synopsis activities: literature survey, requirements, 3-org Fabric network, evid
 ## 25. Engineering conventions & ADRs
 - **ADRs** in `docs/adr/NNN-title.md` (Context · Decision · Consequences · Status). Required for: any deviation from this spec, technology swaps, threshold/target choices, `[VERIFY]` resolutions with assumptions.
 - **Commits:** Conventional Commits (`feat(api): …`, `fix(cc): …`, `test(client): …`); small, focused; scopes: `mobile, web, api, ai, cc, anchor, portal, infra, docs, eval`.
-- **Branches:** `phase-<n>/<milestone>-<slug>`; PR description lists acceptance criteria and evidence (test output, screenshots).
+- **Branches:** none — work is committed and pushed directly to `main` (changed 2026-12-03 at the team's request). Each milestone's commit message lists its acceptance evidence.
 - **Code quality:** TS `strict`, ESLint + Prettier; React: typescript-eslint + react-hooks + jsx-a11y; Dart `flutter_lints` + very_good_analysis style, `dart format`; Python `ruff` + `mypy --strict` (core modules) ; Go `gofmt`, `golangci-lint`.
 - **Docs:** each package README (purpose, run, test); public functions documented; OpenAPI descriptions for every endpoint.
 - **Spec sync:** when implementation reveals the spec is wrong, update the spec in the same PR + ADR.

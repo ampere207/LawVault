@@ -1,0 +1,98 @@
+// Spins up real Postgres (the project's PostGIS + pgvector image) and Redis with testcontainers, applies the
+// committed migrations, and seeds orgs + personas. Shared by the API e2e suites.
+import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
+import { RedisContainer, type StartedRedisContainer } from '@testcontainers/redis';
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { randomBytes } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { Client } from 'pg';
+import { generate } from 'otplib';
+import { createApp } from '../../src/bootstrap';
+import { resetConfig } from '../../src/common/config';
+import { PrismaClient } from '../../src/generated/prisma/client';
+import { seedCore } from '../../src/scripts/seed-core';
+
+export const PASSWORD = 'Correct-Horse-Battery-9';
+
+export interface TestEnv {
+  app: NestFastifyApplication;
+  db: PrismaClient;
+  secrets: Record<string, string>;
+  stop: () => Promise<void>;
+}
+
+async function migrate(url: string) {
+  const dir = join(__dirname, '../../prisma/migrations');
+  const client = new Client({ connectionString: url });
+  await client.connect();
+  for (const m of readdirSync(dir).filter((d) => /^\d+_/.test(d)).sort())
+    await client.query(readFileSync(join(dir, m, 'migration.sql'), 'utf8'));
+  await client.end();
+}
+
+export async function startEnv(): Promise<TestEnv> {
+  const [pg, redis]: [StartedPostgreSqlContainer, StartedRedisContainer] = await Promise.all([
+    new PostgreSqlContainer('lawvault/postgres:16-postgis-pgvector').start(),
+    new RedisContainer('redis:7.4-alpine').start(),
+  ]);
+  const mfaKey = randomBytes(32);
+  Object.assign(process.env, {
+    NODE_ENV: 'test',
+    DATABASE_URL: pg.getConnectionUri(),
+    REDIS_URL: redis.getConnectionUrl(),
+    MFA_SECRET_KEY: mfaKey.toString('base64'),
+    COOKIE_SECURE: 'false',
+    LOG_LEVEL: 'silent',
+  });
+  delete process.env['JWT_PRIVATE_KEY_PATH'];
+  resetConfig();
+  await migrate(pg.getConnectionUri());
+
+  const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: pg.getConnectionUri() }) });
+  const { created } = await seedCore(db, { password: PASSWORD, mfaKey, enrollMfa: true });
+  const secrets = Object.fromEntries(created.map((c) => [c.username, c.totpSecret ?? '']));
+
+  const app = await createApp({ logger: false });
+  await app.init();
+  await app.getHttpAdapter().getInstance().ready();
+
+  return {
+    app,
+    db,
+    secrets,
+    stop: async () => {
+      await app.close();
+      await db.$disconnect();
+      await Promise.all([pg.stop(), redis.stop()]);
+    },
+  };
+}
+
+/** Distinct X-Forwarded-For-free client IPs per test keep the per-IP auth rate limit out of the way. */
+let ipCounter = 10;
+export const nextIp = () => `10.0.0.${ipCounter++}`;
+
+/** Full sign-in (password + TOTP). Waits for a fresh TOTP step if the current one was already used. */
+export async function signIn(env: TestEnv, username: string, client: 'web' | 'mobile' = 'mobile') {
+  const ip = nextIp();
+  const login = await env.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { username, password: PASSWORD }, remoteAddress: ip });
+  if (login.statusCode !== 200) throw new Error(`login failed ${login.statusCode} ${login.body}`);
+  const { mfaToken } = login.json() as { mfaToken: string };
+  const secret = env.secrets[username]!;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const code = await generate({ secret });
+    const r = await env.app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/mfa/verify',
+      payload: { mfaToken, code },
+      headers: client === 'mobile' ? { 'x-client': 'mobile' } : {},
+      remoteAddress: ip,
+    });
+    if (r.statusCode === 200) return { ...(r.json() as { accessToken: string; refreshToken?: string }), response: r };
+    // Code from this 30 s step already used by an earlier sign-in of the same persona: wait for the next step.
+    await new Promise((res) => setTimeout(res, 31_000 - (Date.now() % 30_000)));
+  }
+  throw new Error('could not complete MFA');
+}

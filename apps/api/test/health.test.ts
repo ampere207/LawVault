@@ -1,17 +1,17 @@
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createApp } from '../src/bootstrap';
+import { startEnv, type TestEnv } from './support/env';
 
 describe('GET /api/v1/health', () => {
   let app: NestFastifyApplication;
+  let env: TestEnv;
 
   beforeAll(async () => {
-    app = await createApp({ logger: false });
-    await app.init();
-    await app.getHttpAdapter().getInstance().ready();
-  });
-  afterAll(async () => app.close());
+    env = await startEnv();
+    app = env.app;
+  }, 240_000);
+  afterAll(async () => env?.stop());
 
   it('reports the API as up', async () => {
     const res = await request(app.getHttpServer()).get('/api/v1/health').expect(200);

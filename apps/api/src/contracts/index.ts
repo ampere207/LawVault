@@ -1,0 +1,6 @@
+// Importing this module registers every route contract.
+export * from './registry';
+export * from './common';
+export * from './auth';
+export * from './users';
+export * from './audit';

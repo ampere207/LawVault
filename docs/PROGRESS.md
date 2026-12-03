@@ -7,12 +7,13 @@
 
 - **Phase:** 1 — Trust core
 - **Milestone:** P1.0 Foundations — _in progress: everything verified except the APK on the phone (see Blockers)_
-- **Branch:** `phase-1/p1.0-foundations`
+- **Branch:** `main` (no feature branches)
+- **Handoff:** see `docs/HANDOFF.md` for the detailed done/left list and known issues.
 
 ## Phase 1 — Trust core (Months 1–2)
 
 - [ ] **P1.0 Foundations** — monorepo, Makefile, compose core, CI, lint/format, ADR-000/001, tokens (→ Dart/CSS/Tailwind), test vectors + `lv-crypto-ts`, web shell + Storybook, Flutter shell + `/dev/gallery`
-- [ ] P1.1 Identity & RBAC
+- [ ] P1.1 Identity & RBAC — _in progress: backend mostly done, clients not started (see HANDOFF.md)_
 - [ ] P1.2 Cases & evidence (web upload)
 - [ ] P1.3 Fabric network & chaincode
 - [ ] P1.4 Custody & timeline UI

@@ -3,6 +3,8 @@ import type { IncomingMessage } from 'node:http';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { Logger } from 'nestjs-pino';
+import fastifyCookie from '@fastify/cookie';
+import fastifyRateLimit from '@fastify/rate-limit';
 import { AppModule } from './app.module';
 import { REQUEST_ID_HEADER, requestId } from './common/logger';
 
@@ -22,6 +24,9 @@ export async function createApp(opts: { logger?: boolean } = {}): Promise<NestFa
   const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter, {
     bufferLogs: true,
   });
+  await app.register(fastifyCookie);
+  // Global rate limit off; auth routes opt in with a strict per-route limit (spec §11.1).
+  await app.register(fastifyRateLimit, { global: false });
   if (opts.logger !== false) app.useLogger(app.get(Logger));
   app.setGlobalPrefix(API_PREFIX);
   app.enableShutdownHooks();
