@@ -158,14 +158,14 @@ mobile-apk: mobile-sync ## Build a debug APK on Windows
 
 # ---------------------------------------------------------------- later milestones (stubs)
 .PHONY: fabric-up fabric-down fabric-reset test-cc demo e2e anchor-now
-fabric-up: ## 3-org Fabric network + chaincode (P1.3)
-	$(call todo,P1.3 Fabric network & chaincode)
-fabric-down: ## Stop Fabric network (P1.3)
-	$(call todo,P1.3 Fabric network & chaincode)
-fabric-reset: ## Reset Fabric network (P1.3)
-	$(call todo,P1.3 Fabric network & chaincode)
-test-cc: ## Chaincode tests (P1.3)
-	$(call todo,P1.3 Fabric network & chaincode)
+fabric-up: ## 3-org Fabric network + chaincode (needs `make up`); redeploys when the chaincode changed
+	blockchain/fabric/network/network.sh up
+fabric-down: ## Stop the Fabric network (keeps ledgers)
+	blockchain/fabric/network/network.sh down
+fabric-reset: ## Remove the Fabric network, ledgers and generated identities
+	blockchain/fabric/network/network.sh reset
+test-cc: ## Chaincode tests (Go)
+	cd blockchain/fabric/chaincode/lawvault && go vet ./... && go test -cover ./...
 demo: ## Scripted end-to-end demo (P1.8)
 	$(call todo,P1.8 Phase-1 demo polish)
 e2e: ## Playwright journey tests (P1.4)

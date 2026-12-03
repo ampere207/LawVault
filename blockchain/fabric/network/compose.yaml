@@ -1,0 +1,169 @@
+# LawVault dev Fabric network (spec §9.1). Started by network.sh, which sets FABRIC_DATA (generated crypto, git-ignored
+# under infra/.data/fabric) and COUCHDB_PASSWORD. Joins the core stack's networks so the API reaches the peers.
+name: lawvault-fabric
+
+x-peer: &peer
+  image: hyperledger/fabric-peer:2.5.16
+  restart: unless-stopped
+  command: peer node start
+  networks: [internal, edge]
+  mem_limit: 384m
+
+x-peer-env: &peer-env
+  FABRIC_LOGGING_SPEC: INFO
+  CORE_PEER_TLS_ENABLED: 'true'
+  CORE_PEER_PROFILE_ENABLED: 'false'
+  CORE_PEER_TLS_CERT_FILE: /etc/hyperledger/fabric/tls/server.crt
+  CORE_PEER_TLS_KEY_FILE: /etc/hyperledger/fabric/tls/server.key
+  CORE_PEER_TLS_ROOTCERT_FILE: /etc/hyperledger/fabric/tls/ca.crt
+  CORE_PEER_MSPCONFIGPATH: /etc/hyperledger/fabric/msp
+  CORE_PEER_LISTENADDRESS: 0.0.0.0:7051
+  CORE_PEER_CHAINCODELISTENADDRESS: 0.0.0.0:7052
+  CORE_OPERATIONS_LISTENADDRESS: 0.0.0.0:9443
+  CORE_LEDGER_STATE_STATEDATABASE: CouchDB
+  CORE_LEDGER_STATE_COUCHDBCONFIG_USERNAME: admin
+  CORE_LEDGER_STATE_COUCHDBCONFIG_PASSWORD: ${COUCHDB_PASSWORD:?run network.sh}
+  CORE_PEER_GATEWAY_ENABLED: 'true'
+
+x-couch: &couch
+  image: couchdb:3.4
+  restart: unless-stopped
+  environment:
+    COUCHDB_USER: admin
+    COUCHDB_PASSWORD: ${COUCHDB_PASSWORD:?run network.sh}
+  networks: [internal]
+  mem_limit: 256m
+  healthcheck:
+    test: ['CMD-SHELL', 'curl -fs http://127.0.0.1:5984/_up >/dev/null']
+    interval: 5s
+    timeout: 3s
+    retries: 30
+
+services:
+  orderer:
+    image: hyperledger/fabric-orderer:2.5.16
+    restart: unless-stopped
+    hostname: orderer.orderer.lawvault.local
+    networks:
+      internal: { aliases: [orderer.orderer.lawvault.local] }
+    environment:
+      FABRIC_LOGGING_SPEC: INFO
+      ORDERER_GENERAL_LISTENADDRESS: 0.0.0.0
+      ORDERER_GENERAL_LISTENPORT: '7050'
+      ORDERER_GENERAL_LOCALMSPID: OrdererMSP
+      ORDERER_GENERAL_LOCALMSPDIR: /var/hyperledger/orderer/msp
+      ORDERER_GENERAL_TLS_ENABLED: 'true'
+      ORDERER_GENERAL_TLS_PRIVATEKEY: /var/hyperledger/orderer/tls/server.key
+      ORDERER_GENERAL_TLS_CERTIFICATE: /var/hyperledger/orderer/tls/server.crt
+      ORDERER_GENERAL_TLS_ROOTCAS: '[/var/hyperledger/orderer/tls/ca.crt]'
+      ORDERER_GENERAL_CLUSTER_CLIENTCERTIFICATE: /var/hyperledger/orderer/tls/server.crt
+      ORDERER_GENERAL_CLUSTER_CLIENTPRIVATEKEY: /var/hyperledger/orderer/tls/server.key
+      ORDERER_GENERAL_CLUSTER_ROOTCAS: '[/var/hyperledger/orderer/tls/ca.crt]'
+      ORDERER_GENERAL_BOOTSTRAPMETHOD: none
+      ORDERER_CHANNELPARTICIPATION_ENABLED: 'true'
+      ORDERER_ADMIN_TLS_ENABLED: 'true'
+      ORDERER_ADMIN_TLS_CERTIFICATE: /var/hyperledger/orderer/tls/server.crt
+      ORDERER_ADMIN_TLS_PRIVATEKEY: /var/hyperledger/orderer/tls/server.key
+      ORDERER_ADMIN_TLS_ROOTCAS: '[/var/hyperledger/orderer/tls/ca.crt]'
+      ORDERER_ADMIN_TLS_CLIENTROOTCAS: '[/var/hyperledger/orderer/tls/ca.crt]'
+      ORDERER_ADMIN_LISTENADDRESS: 0.0.0.0:7053
+      ORDERER_OPERATIONS_LISTENADDRESS: 0.0.0.0:9443
+    volumes:
+      - ${FABRIC_DATA}/crypto/ordererOrganizations/orderer.lawvault.local/orderers/orderer.orderer.lawvault.local/msp:/var/hyperledger/orderer/msp:ro
+      - ${FABRIC_DATA}/crypto/ordererOrganizations/orderer.lawvault.local/orderers/orderer.orderer.lawvault.local/tls:/var/hyperledger/orderer/tls:ro
+      - orderer:/var/hyperledger/production/orderer
+    mem_limit: 256m
+
+  couch-police: *couch
+  couch-fsl: *couch
+  couch-court: *couch
+
+  peer-police:
+    <<: *peer
+    hostname: peer0.police.lawvault.local
+    networks:
+      internal: { aliases: [peer0.police.lawvault.local] }
+      edge: {}
+    environment:
+      <<: *peer-env
+      CORE_PEER_ID: peer0.police.lawvault.local
+      CORE_PEER_LOCALMSPID: PoliceMSP
+      CORE_PEER_ADDRESS: peer0.police.lawvault.local:7051
+      CORE_PEER_CHAINCODEADDRESS: peer0.police.lawvault.local:7052
+      CORE_PEER_GOSSIP_BOOTSTRAP: peer0.police.lawvault.local:7051
+      CORE_PEER_GOSSIP_EXTERNALENDPOINT: peer0.police.lawvault.local:7051
+      CORE_LEDGER_STATE_COUCHDBCONFIG_COUCHDBADDRESS: couch-police:5984
+    depends_on: { couch-police: { condition: service_healthy } }
+    ports: ['127.0.0.1:7051:7051']
+    volumes:
+      - ${FABRIC_DATA}/crypto/peerOrganizations/police.lawvault.local/peers/peer0.police.lawvault.local/msp:/etc/hyperledger/fabric/msp:ro
+      - ${FABRIC_DATA}/crypto/peerOrganizations/police.lawvault.local/peers/peer0.police.lawvault.local/tls:/etc/hyperledger/fabric/tls:ro
+      - police:/var/hyperledger/production
+
+  peer-fsl:
+    <<: *peer
+    hostname: peer0.fsl.lawvault.local
+    networks:
+      internal: { aliases: [peer0.fsl.lawvault.local] }
+      edge: {}
+    environment:
+      <<: *peer-env
+      CORE_PEER_ID: peer0.fsl.lawvault.local
+      CORE_PEER_LOCALMSPID: FSLMSP
+      CORE_PEER_ADDRESS: peer0.fsl.lawvault.local:7051
+      CORE_PEER_CHAINCODEADDRESS: peer0.fsl.lawvault.local:7052
+      CORE_PEER_GOSSIP_BOOTSTRAP: peer0.fsl.lawvault.local:7051
+      CORE_PEER_GOSSIP_EXTERNALENDPOINT: peer0.fsl.lawvault.local:7051
+      CORE_LEDGER_STATE_COUCHDBCONFIG_COUCHDBADDRESS: couch-fsl:5984
+    depends_on: { couch-fsl: { condition: service_healthy } }
+    ports: ['127.0.0.1:9051:7051']
+    volumes:
+      - ${FABRIC_DATA}/crypto/peerOrganizations/fsl.lawvault.local/peers/peer0.fsl.lawvault.local/msp:/etc/hyperledger/fabric/msp:ro
+      - ${FABRIC_DATA}/crypto/peerOrganizations/fsl.lawvault.local/peers/peer0.fsl.lawvault.local/tls:/etc/hyperledger/fabric/tls:ro
+      - fsl:/var/hyperledger/production
+
+  peer-court:
+    <<: *peer
+    hostname: peer0.court.lawvault.local
+    networks:
+      internal: { aliases: [peer0.court.lawvault.local] }
+      edge: {}
+    environment:
+      <<: *peer-env
+      CORE_PEER_ID: peer0.court.lawvault.local
+      CORE_PEER_LOCALMSPID: CourtMSP
+      CORE_PEER_ADDRESS: peer0.court.lawvault.local:7051
+      CORE_PEER_CHAINCODEADDRESS: peer0.court.lawvault.local:7052
+      CORE_PEER_GOSSIP_BOOTSTRAP: peer0.court.lawvault.local:7051
+      CORE_PEER_GOSSIP_EXTERNALENDPOINT: peer0.court.lawvault.local:7051
+      CORE_LEDGER_STATE_COUCHDBCONFIG_COUCHDBADDRESS: couch-court:5984
+    depends_on: { couch-court: { condition: service_healthy } }
+    ports: ['127.0.0.1:11051:7051']
+    volumes:
+      - ${FABRIC_DATA}/crypto/peerOrganizations/court.lawvault.local/peers/peer0.court.lawvault.local/msp:/etc/hyperledger/fabric/msp:ro
+      - ${FABRIC_DATA}/crypto/peerOrganizations/court.lawvault.local/peers/peer0.court.lawvault.local/tls:/etc/hyperledger/fabric/tls:ro
+      - court:/var/hyperledger/production
+
+  # Chaincode-as-a-service: one server shared by all three peers (same package id).
+  chaincode:
+    profiles: [cc]
+    build: { context: ../chaincode/lawvault }
+    image: lawvault/chaincode:dev
+    restart: unless-stopped
+    hostname: chaincode.lawvault.local
+    networks:
+      internal: { aliases: [chaincode.lawvault.local] }
+    environment:
+      CHAINCODE_SERVER_ADDRESS: 0.0.0.0:9999
+      CHAINCODE_ID: ${CHAINCODE_ID:-unset}
+    mem_limit: 128m
+
+networks:
+  internal: { external: true, name: lawvault_internal }
+  edge: { external: true, name: lawvault_edge }
+
+volumes:
+  orderer: {}
+  police: {}
+  fsl: {}
+  court: {}

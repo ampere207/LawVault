@@ -1,0 +1,24 @@
+# Dev identities via cryptogen (one peer + one app user per org). Production would run a Fabric CA per org (spec §9.1).
+OrdererOrgs:
+  - Name: Orderer
+    Domain: orderer.lawvault.local
+    EnableNodeOUs: true
+    Specs:
+      - Hostname: orderer
+        SANS: [localhost, 127.0.0.1]
+PeerOrgs:
+  - Name: Police
+    Domain: police.lawvault.local
+    EnableNodeOUs: true
+    Template: { Count: 1, SANS: [localhost, 127.0.0.1] }
+    Users: { Count: 1 }
+  - Name: FSL
+    Domain: fsl.lawvault.local
+    EnableNodeOUs: true
+    Template: { Count: 1, SANS: [localhost, 127.0.0.1] }
+    Users: { Count: 1 }
+  - Name: Court
+    Domain: court.lawvault.local
+    EnableNodeOUs: true
+    Template: { Count: 1, SANS: [localhost, 127.0.0.1] }
+    Users: { Count: 1 }

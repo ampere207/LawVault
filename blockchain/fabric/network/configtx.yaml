@@ -1,0 +1,99 @@
+# evidence-channel: Police, FSL, Court + one Raft orderer (spec §9.1). Paths are relative to this file's directory as
+# mounted in the tools container (/work), with generated crypto under /work/crypto.
+Organizations:
+  - &OrdererOrg
+    Name: OrdererOrg
+    ID: OrdererMSP
+    MSPDir: crypto/ordererOrganizations/orderer.lawvault.local/msp
+    Policies:
+      Readers: { Type: Signature, Rule: "OR('OrdererMSP.member')" }
+      Writers: { Type: Signature, Rule: "OR('OrdererMSP.member')" }
+      Admins: { Type: Signature, Rule: "OR('OrdererMSP.admin')" }
+    OrdererEndpoints: [orderer.orderer.lawvault.local:7050]
+
+  - &Police
+    Name: PoliceMSP
+    ID: PoliceMSP
+    MSPDir: crypto/peerOrganizations/police.lawvault.local/msp
+    Policies: &PolicePolicies
+      Readers: { Type: Signature, Rule: "OR('PoliceMSP.admin', 'PoliceMSP.peer', 'PoliceMSP.client')" }
+      Writers: { Type: Signature, Rule: "OR('PoliceMSP.admin', 'PoliceMSP.client')" }
+      Admins: { Type: Signature, Rule: "OR('PoliceMSP.admin')" }
+      Endorsement: { Type: Signature, Rule: "OR('PoliceMSP.peer')" }
+    AnchorPeers: [{ Host: peer0.police.lawvault.local, Port: 7051 }]
+
+  - &FSL
+    Name: FSLMSP
+    ID: FSLMSP
+    MSPDir: crypto/peerOrganizations/fsl.lawvault.local/msp
+    Policies:
+      Readers: { Type: Signature, Rule: "OR('FSLMSP.admin', 'FSLMSP.peer', 'FSLMSP.client')" }
+      Writers: { Type: Signature, Rule: "OR('FSLMSP.admin', 'FSLMSP.client')" }
+      Admins: { Type: Signature, Rule: "OR('FSLMSP.admin')" }
+      Endorsement: { Type: Signature, Rule: "OR('FSLMSP.peer')" }
+    AnchorPeers: [{ Host: peer0.fsl.lawvault.local, Port: 7051 }]
+
+  - &Court
+    Name: CourtMSP
+    ID: CourtMSP
+    MSPDir: crypto/peerOrganizations/court.lawvault.local/msp
+    Policies:
+      Readers: { Type: Signature, Rule: "OR('CourtMSP.admin', 'CourtMSP.peer', 'CourtMSP.client')" }
+      Writers: { Type: Signature, Rule: "OR('CourtMSP.admin', 'CourtMSP.client')" }
+      Admins: { Type: Signature, Rule: "OR('CourtMSP.admin')" }
+      Endorsement: { Type: Signature, Rule: "OR('CourtMSP.peer')" }
+    AnchorPeers: [{ Host: peer0.court.lawvault.local, Port: 7051 }]
+
+Capabilities:
+  Channel: &ChannelCapabilities { V2_0: true }
+  Orderer: &OrdererCapabilities { V2_0: true }
+  Application: &ApplicationCapabilities { V2_5: true }
+
+Application: &ApplicationDefaults
+  Organizations:
+  Policies:
+    Readers: { Type: ImplicitMeta, Rule: 'ANY Readers' }
+    Writers: { Type: ImplicitMeta, Rule: 'ANY Writers' }
+    Admins: { Type: ImplicitMeta, Rule: 'MAJORITY Admins' }
+    LifecycleEndorsement: { Type: ImplicitMeta, Rule: 'MAJORITY Endorsement' }
+    Endorsement: { Type: ImplicitMeta, Rule: 'MAJORITY Endorsement' }
+  Capabilities: *ApplicationCapabilities
+
+Orderer: &OrdererDefaults
+  OrdererType: etcdraft
+  EtcdRaft:
+    Consenters:
+      - Host: orderer.orderer.lawvault.local
+        Port: 7050
+        ClientTLSCert: crypto/ordererOrganizations/orderer.lawvault.local/orderers/orderer.orderer.lawvault.local/tls/server.crt
+        ServerTLSCert: crypto/ordererOrganizations/orderer.lawvault.local/orderers/orderer.orderer.lawvault.local/tls/server.crt
+  BatchTimeout: 500ms
+  BatchSize:
+    MaxMessageCount: 10
+    AbsoluteMaxBytes: 99 MB
+    PreferredMaxBytes: 512 KB
+  Organizations:
+  Policies:
+    Readers: { Type: ImplicitMeta, Rule: 'ANY Readers' }
+    Writers: { Type: ImplicitMeta, Rule: 'ANY Writers' }
+    Admins: { Type: ImplicitMeta, Rule: 'MAJORITY Admins' }
+    BlockValidation: { Type: ImplicitMeta, Rule: 'ANY Writers' }
+
+Channel: &ChannelDefaults
+  Policies:
+    Readers: { Type: ImplicitMeta, Rule: 'ANY Readers' }
+    Writers: { Type: ImplicitMeta, Rule: 'ANY Writers' }
+    Admins: { Type: ImplicitMeta, Rule: 'MAJORITY Admins' }
+  Capabilities: *ChannelCapabilities
+
+Profiles:
+  EvidenceChannel:
+    <<: *ChannelDefaults
+    Orderer:
+      <<: *OrdererDefaults
+      Organizations: [*OrdererOrg]
+      Capabilities: *OrdererCapabilities
+    Application:
+      <<: *ApplicationDefaults
+      Organizations: [*Police, *FSL, *Court]
+      Capabilities: *ApplicationCapabilities

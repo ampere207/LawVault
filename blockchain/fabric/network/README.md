@@ -1,5 +1,14 @@
 # Fabric network
 
-Hyperledger Fabric v2.5 LTS network: Police, FSL and Court orgs + Raft orderer, CouchDB, channel `evidence-channel`, Private Data Collections. Compose files, configtx and CA configs live here. Spec §9.1–9.4.
+Hyperledger Fabric 2.5.16 dev network: Police, FSL and Court peers (CouchDB) + one Raft orderer, channel
+`evidence-channel`, chaincode `lawvault` run as a service. Spec §9.1–9.4.
 
-**Status:** empty — built in P1.3.
+```
+make up          # core stack first (provides the Docker networks)
+make fabric-up   # identities, channel, chaincode (re-run after chaincode changes: new sequence)
+make fabric-down # stop, keep ledgers
+make fabric-reset
+```
+
+Generated identities and the genesis block live in `infra/.data/fabric` (git-ignored). Dev uses `cryptogen`;
+production would run a Fabric CA per org.
