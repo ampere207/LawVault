@@ -22,6 +22,13 @@ import 'package:lawvault_api/src/model/case_member_candidate_list.dart';
 import 'package:lawvault_api/src/model/case_member_candidate_list_items_inner.dart';
 import 'package:lawvault_api/src/model/case_member_list.dart';
 import 'package:lawvault_api/src/model/case_summary.dart';
+import 'package:lawvault_api/src/model/correlation_item.dart';
+import 'package:lawvault_api/src/model/correlation_list.dart';
+import 'package:lawvault_api/src/model/correlation_list_counts.dart';
+import 'package:lawvault_api/src/model/correlation_reason.dart';
+import 'package:lawvault_api/src/model/correlation_rescore.dart';
+import 'package:lawvault_api/src/model/correlation_review.dart';
+import 'package:lawvault_api/src/model/correlation_suggestion.dart';
 import 'package:lawvault_api/src/model/create_capture_request.dart';
 import 'package:lawvault_api/src/model/create_case_request.dart';
 import 'package:lawvault_api/src/model/create_upload_request.dart';
@@ -176,6 +183,29 @@ ReturnType deserialize<ReturnType, BaseType>(
     case 'CaseStatus':
     case 'CaseSummary':
       return CaseSummary.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'CorrelationItem':
+      return CorrelationItem.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'CorrelationList':
+      return CorrelationList.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'CorrelationListCounts':
+      return CorrelationListCounts.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'CorrelationQueue':
+    case 'CorrelationReason':
+      return CorrelationReason.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'CorrelationRelation':
+    case 'CorrelationRescore':
+      return CorrelationRescore.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'CorrelationReview':
+      return CorrelationReview.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'CorrelationSuggestion':
+      return CorrelationSuggestion.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
     case 'CreateCaptureRequest':
       return CreateCaptureRequest.fromJson(value as Map<String, dynamic>)
           as ReturnType;
@@ -326,6 +356,7 @@ ReturnType deserialize<ReturnType, BaseType>(
     case 'Sensitivity':
     case 'StorageCopy':
       return StorageCopy.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'SuggestionStatus':
     case 'TimeClaim':
       return TimeClaim.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'TokenResponse':

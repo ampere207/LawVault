@@ -6,6 +6,7 @@ lib/src/api/audit_api.dart
 lib/src/api/auth_api.dart
 lib/src/api/captures_api.dart
 lib/src/api/cases_api.dart
+lib/src/api/correlation_api.dart
 lib/src/api/custody_api.dart
 lib/src/api/devices_api.dart
 lib/src/api/evidence_api.dart
@@ -45,6 +46,15 @@ lib/src/model/case_member_list.dart
 lib/src/model/case_role.dart
 lib/src/model/case_status.dart
 lib/src/model/case_summary.dart
+lib/src/model/correlation_item.dart
+lib/src/model/correlation_list.dart
+lib/src/model/correlation_list_counts.dart
+lib/src/model/correlation_queue.dart
+lib/src/model/correlation_reason.dart
+lib/src/model/correlation_relation.dart
+lib/src/model/correlation_rescore.dart
+lib/src/model/correlation_review.dart
+lib/src/model/correlation_suggestion.dart
 lib/src/model/create_capture_request.dart
 lib/src/model/create_case_request.dart
 lib/src/model/create_upload_request.dart
@@ -105,6 +115,7 @@ lib/src/model/revoke_sessions_response.dart
 lib/src/model/role.dart
 lib/src/model/sensitivity.dart
 lib/src/model/storage_copy.dart
+lib/src/model/suggestion_status.dart
 lib/src/model/time_claim.dart
 lib/src/model/token_response.dart
 lib/src/model/tsa_check.dart

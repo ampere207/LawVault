@@ -4,6 +4,7 @@ export * from './audit/audit.ts';
 export * from './auth/auth.ts';
 export * from './captures/captures.ts';
 export * from './cases/cases.ts';
+export * from './correlation/correlation.ts';
 export * from './custody/custody.ts';
 export * from './devices/devices.ts';
 export * from './evidence/evidence.ts';

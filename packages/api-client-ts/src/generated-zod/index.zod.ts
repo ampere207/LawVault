@@ -4,6 +4,7 @@ export * from './audit/audit.zod.ts';
 export * from './auth/auth.zod.ts';
 export * from './captures/captures.zod.ts';
 export * from './cases/cases.zod.ts';
+export * from './correlation/correlation.zod.ts';
 export * from './custody/custody.zod.ts';
 export * from './devices/devices.zod.ts';
 export * from './evidence/evidence.zod.ts';

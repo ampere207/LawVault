@@ -13,6 +13,7 @@ import 'package:lawvault_api/src/api/audit_api.dart';
 import 'package:lawvault_api/src/api/auth_api.dart';
 import 'package:lawvault_api/src/api/captures_api.dart';
 import 'package:lawvault_api/src/api/cases_api.dart';
+import 'package:lawvault_api/src/api/correlation_api.dart';
 import 'package:lawvault_api/src/api/custody_api.dart';
 import 'package:lawvault_api/src/api/devices_api.dart';
 import 'package:lawvault_api/src/api/evidence_api.dart';
@@ -177,6 +178,12 @@ class LawvaultApi {
   /// by doing that all interceptors will not be executed
   CasesApi getCasesApi() {
     return CasesApi(dio);
+  }
+
+  /// Get CorrelationApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  CorrelationApi getCorrelationApi() {
+    return CorrelationApi(dio);
   }
 
   /// Get CustodyApi instance, base route and serializer can be overridden by a given but be careful,

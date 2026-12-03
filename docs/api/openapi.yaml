@@ -582,6 +582,83 @@ paths:
         - MFA_REQUIRED
         - NOT_FOUND
         - VALIDATION_FAILED
+  /cases/{id}/correlations:
+    get:
+      operationId: listCaseCorrelations
+      summary: 'Correlation suggestions for a case: suggested links, the "Help the model" queue, or reviewed pairs.'
+      tags:
+        - correlation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: queue
+          in: query
+          required: false
+          description: "Default: suggested."
+          schema:
+            $ref: "#/components/schemas/CorrelationQueue"
+        - name: limit
+          in: query
+          required: false
+          schema:
+            default: 50
+            type: integer
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CorrelationList"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+  /cases/{id}/correlations/run:
+    post:
+      operationId: rescoreCaseCorrelations
+      summary: Ask the AI worker to score every evidence pair in the case again with the current model.
+      tags:
+        - correlation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "202":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CorrelationRescore"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND, ANALYSIS_UNAVAILABLE."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+        - ANALYSIS_UNAVAILABLE
   /cases/{id}/evidence:
     get:
       operationId: listCaseEvidence
@@ -842,6 +919,44 @@ paths:
         - CASE_CLOSED
         - UPLOAD_TOO_LARGE
         - IDEMPOTENCY_KEY_REQUIRED
+  /correlations/{id}/review:
+    post:
+      operationId: reviewCorrelation
+      summary: Confirm, reject or mark inconclusive; the decision becomes an investigator label.
+      tags:
+        - correlation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CorrelationReview"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CorrelationSuggestion"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND, VALIDATION_FAILED."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+        - VALIDATION_FAILED
   /custody/inbox:
     get:
       operationId: getCustodyInbox
@@ -2230,6 +2345,211 @@ components:
         - evidenceCount
         - createdAt
         - updatedAt
+    CorrelationItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        title:
+          type: string
+        mediaType:
+          type: string
+        capturedAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+        lat:
+          type:
+            - number
+            - "null"
+        lon:
+          type:
+            - number
+            - "null"
+        deviceId:
+          type:
+            - string
+            - "null"
+        collector:
+          type:
+            - string
+            - "null"
+        sha256:
+          type: string
+      required:
+        - id
+        - code
+        - title
+        - mediaType
+        - capturedAt
+        - lat
+        - lon
+        - deviceId
+        - collector
+        - sha256
+    CorrelationList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CorrelationSuggestion"
+        modelVersion:
+          type:
+            - string
+            - "null"
+        counts:
+          type: object
+          properties:
+            suggested:
+              type: integer
+            uncertain:
+              type: integer
+            reviewed:
+              type: integer
+          required:
+            - suggested
+            - uncertain
+            - reviewed
+      required:
+        - items
+        - modelVersion
+        - counts
+    CorrelationQueue:
+      type: string
+      enum:
+        - suggested
+        - uncertain
+        - reviewed
+      description: 'suggested: open links the model proposes (not Unrelated), most confident first; uncertain: "Help the model" — open pairs the model is least sure about (uncertainty sampling); reviewed: decided pairs.'
+    CorrelationReason:
+      type: object
+      properties:
+        feature:
+          type: string
+        text:
+          type: string
+          description: Plain wording, e.g. "Δt = 4 min" or "No GPS on one item (missing)".
+        weight:
+          type: number
+          description: Signed TreeSHAP contribution toward the suggested relation (log-odds).
+        label:
+          type: string
+          description: text + weight, e.g. "Δt = 4 min (+0.21 toward Supplementary)".
+      required:
+        - feature
+        - text
+        - weight
+        - label
+    CorrelationRelation:
+      type: string
+      enum:
+        - DUPLICATE
+        - RELATED
+        - SUPPLEMENTARY
+        - UNRELATED
+    CorrelationRescore:
+      type: object
+      properties:
+        queued:
+          type: boolean
+      required:
+        - queued
+    CorrelationReview:
+      type: object
+      properties:
+        decision:
+          type: string
+          enum:
+            - CONFIRM
+            - REJECT
+            - INCONCLUSIVE
+        correctedRelation:
+          description: "On REJECT: the relation the reviewer believes instead (default UNRELATED)."
+          $ref: "#/components/schemas/CorrelationRelation"
+        note:
+          type: string
+          maxLength: 1000
+      required:
+        - decision
+    CorrelationSuggestion:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        caseId:
+          type: string
+          format: uuid
+        a:
+          $ref: "#/components/schemas/CorrelationItem"
+        b:
+          $ref: "#/components/schemas/CorrelationItem"
+        relation:
+          description: Suggested relation — a suggestion to review, never proof.
+          $ref: "#/components/schemas/CorrelationRelation"
+        confidence:
+          type: number
+        probs:
+          type: object
+          propertyNames:
+            type: string
+          additionalProperties:
+            type: number
+        uncertainty:
+          type: number
+        reasons:
+          type: array
+          items:
+            $ref: "#/components/schemas/CorrelationReason"
+        engine:
+          type: string
+        modelVersion:
+          type: string
+        status:
+          $ref: "#/components/schemas/SuggestionStatus"
+        reviewLabel:
+          anyOf:
+            - $ref: "#/components/schemas/CorrelationRelation"
+            - type: "null"
+        reviewNote:
+          type:
+            - string
+            - "null"
+        reviewedBy:
+          type:
+            - string
+            - "null"
+        reviewedAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - caseId
+        - a
+        - b
+        - relation
+        - confidence
+        - probs
+        - uncertainty
+        - reasons
+        - engine
+        - modelVersion
+        - status
+        - reviewLabel
+        - reviewNote
+        - reviewedBy
+        - reviewedAt
+        - createdAt
     CreateCaptureRequest:
       type: object
       properties:
@@ -3543,6 +3863,13 @@ components:
         - ciphertextSha256
         - state
         - lastVerifiedAt
+    SuggestionStatus:
+      type: string
+      enum:
+        - SUGGESTED
+        - CONFIRMED
+        - REJECTED
+        - INCONCLUSIVE
     TimeClaim:
       type: object
       properties:

@@ -12,3 +12,5 @@ export * from './ledger';
 export * from './capture';
 export { analysisRoutes } from './analysis';
 export * from './analysis';
+export { correlationRoutes } from './correlation';
+export * from './correlation';

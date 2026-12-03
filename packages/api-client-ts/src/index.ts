@@ -13,4 +13,5 @@ export * from './generated/ledger/ledger';
 export * from './generated/devices/devices';
 export * from './generated/captures/captures';
 export * from './generated/analysis/analysis';
+export * from './generated/correlation/correlation';
 export * from './generated/model';
