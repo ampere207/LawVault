@@ -1,6 +1,8 @@
 """Redis Streams consumer for `lv.jobs` (spec §13.1): group `ai-workers`, at-least-once delivery; jobs
-left pending
-by a crashed worker are reclaimed after 15 minutes. Run: `make ai-worker`."""
+left pending by a crashed worker are reclaimed after 15 minutes. Run: `make ai-worker`.
+
+Two message kinds: `job` (content analysis of one original, then a correlation re-score of its case) and
+`correlate` (re-score a case with the current correlation model, P2.4)."""
 
 from __future__ import annotations
 
@@ -68,10 +70,10 @@ def main() -> None:
         socket_timeout=30,
         health_check_interval=30,
     )
-    api = ContentApi(
-        os.environ.get("LV_API_URL", "http://127.0.0.1:3000/api/v1"),
-        _setting("AI_SERVICE_TOKEN", env),
-    )
+    base = os.environ.get("LV_API_URL", "http://127.0.0.1:3000/api/v1")
+    api = ContentApi(base, _setting("AI_SERVICE_TOKEN", env))
+    global _corr_base, _corr_token
+    _corr_base, _corr_token = base, _setting("AI_SERVICE_TOKEN", env)
     consumer = f"{socket.gethostname()}-{os.getpid()}"
     try:
         r.xgroup_create(STREAM, GROUP, id="0", mkstream=True)
@@ -102,7 +104,32 @@ def main() -> None:
                 handle(r, api, msg_id, fields)
 
 
+_corr_base = ""
+_corr_token = ""
+
+
+def correlate(case_id: str | None) -> None:
+    """Re-score a case; never fails the content job (the correlation extra may not be installed)."""
+    if not case_id:
+        return
+    try:
+        from lawvault_ai.correlation.service import CorrelationApi, correlate_case
+
+        correlate_case(CorrelationApi(_corr_base, _corr_token), case_id)
+    except ImportError as e:
+        log.warning("correlation not installed (uv --group correlation)", error=str(e))
+    except Exception as e:
+        log.warning("correlation failed", case=case_id, error=f"{type(e).__name__}: {e}")
+
+
 def handle(r: redis.Redis, api: ContentApi, msg_id: str, fields: dict[str, str]) -> None:
+    if "correlate" in fields:
+        try:
+            correlate(str(json.loads(fields["correlate"])["caseId"]))
+        except (KeyError, ValueError):
+            log.error("malformed correlate message", id=msg_id)
+        r.xack(STREAM, GROUP, msg_id)
+        return
     try:
         job = json.loads(fields["job"])
         job_id = str(job["jobId"])
@@ -113,6 +140,7 @@ def handle(r: redis.Redis, api: ContentApi, msg_id: str, fields: dict[str, str])
     try:
         process_job(api, job_id)
         r.xack(STREAM, GROUP, msg_id)
+        correlate(job.get("caseId"))
     except httpx.HTTPStatusError as e:
         code = e.response.status_code
         # 404 (job gone) / 409 (already finished): nothing left to do for this message.

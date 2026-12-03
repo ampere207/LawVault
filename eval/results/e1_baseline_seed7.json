@@ -56,7 +56,7 @@
         "UNRELATED": 5636
       }
     },
-    "latency_us_per_pair": 2.9800725633806313
+    "latency_us_per_pair": 4.1139385747876975
   },
   "paper": {
     "items": 155,
@@ -115,6 +115,6 @@
         "UNRELATED": 11204
       }
     },
-    "latency_us_per_pair": 2.5685029745258094
+    "latency_us_per_pair": 2.945390280578921
   }
 }

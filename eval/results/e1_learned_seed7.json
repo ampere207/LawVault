@@ -1,0 +1,794 @@
+{
+  "seed": 7,
+  "items": 379,
+  "cases": 30,
+  "pairs_scored": 14233,
+  "class_balance": {
+    "DUPLICATE": 33,
+    "RELATED": 102,
+    "SUPPLEMENTARY": 1490,
+    "UNRELATED": 12608
+  },
+  "precision_floor": 0.75,
+  "feature_us_per_pair": 42.38225814243473,
+  "predict_us_per_pair": 6.457950452136088,
+  "variants": {
+    "baseline": {
+      "per_class": {
+        "DUPLICATE": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 33
+        },
+        "RELATED": {
+          "precision": 0.3448275862068966,
+          "recall": 0.09803921568627451,
+          "f1": 0.15267175572519084,
+          "support": 102
+        },
+        "SUPPLEMENTARY": {
+          "precision": 0.45964912280701753,
+          "recall": 0.08791946308724832,
+          "f1": 0.1476056338028169,
+          "support": 1490
+        },
+        "UNRELATED": {
+          "precision": 0.8983148494886937,
+          "recall": 0.9893718274111675,
+          "f1": 0.9416471653959387,
+          "support": 12608
+        }
+      },
+      "macro_f1": 0.5604811387309866,
+      "accuracy": 0.8886390781985527,
+      "confusion": {
+        "DUPLICATE": {
+          "DUPLICATE": 33,
+          "RELATED": 0,
+          "SUPPLEMENTARY": 0,
+          "UNRELATED": 0
+        },
+        "RELATED": {
+          "DUPLICATE": 0,
+          "RELATED": 10,
+          "SUPPLEMENTARY": 25,
+          "UNRELATED": 67
+        },
+        "SUPPLEMENTARY": {
+          "DUPLICATE": 0,
+          "RELATED": 14,
+          "SUPPLEMENTARY": 131,
+          "UNRELATED": 1345
+        },
+        "UNRELATED": {
+          "DUPLICATE": 0,
+          "RELATED": 5,
+          "SUPPLEMENTARY": 129,
+          "UNRELATED": 12474
+        }
+      },
+      "pairs": 14233
+    },
+    "learned-metadata": {
+      "per_class": {
+        "DUPLICATE": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 33
+        },
+        "RELATED": {
+          "precision": 0.4470588235294118,
+          "recall": 0.7450980392156863,
+          "f1": 0.5588235294117647,
+          "support": 102
+        },
+        "SUPPLEMENTARY": {
+          "precision": 0.710172744721689,
+          "recall": 0.2483221476510067,
+          "f1": 0.36797613127797113,
+          "support": 1490
+        },
+        "UNRELATED": {
+          "precision": 0.9196831741801762,
+          "recall": 0.9854060913705583,
+          "f1": 0.9514109583795995,
+          "support": 12608
+        }
+      },
+      "macro_f1": 0.7195526547673339,
+      "accuracy": 0.9065551886461041,
+      "confusion": {
+        "DUPLICATE": {
+          "DUPLICATE": 33,
+          "RELATED": 0,
+          "SUPPLEMENTARY": 0,
+          "UNRELATED": 0
+        },
+        "RELATED": {
+          "DUPLICATE": 0,
+          "RELATED": 76,
+          "SUPPLEMENTARY": 4,
+          "UNRELATED": 22
+        },
+        "SUPPLEMENTARY": {
+          "DUPLICATE": 0,
+          "RELATED": 57,
+          "SUPPLEMENTARY": 370,
+          "UNRELATED": 1063
+        },
+        "UNRELATED": {
+          "DUPLICATE": 0,
+          "RELATED": 37,
+          "SUPPLEMENTARY": 147,
+          "UNRELATED": 12424
+        }
+      },
+      "pairs": 14233,
+      "ece": 0.006874430108400133,
+      "reliability": [
+        [
+          0.3640247865674288,
+          0.2916666666666667,
+          24
+        ],
+        [
+          0.46493598903737116,
+          0.45901639344262296,
+          122
+        ],
+        [
+          0.5436256871602327,
+          0.48517520215633425,
+          742
+        ],
+        [
+          0.6467926990425694,
+          0.6574923547400612,
+          327
+        ],
+        [
+          0.7412149355425369,
+          0.7347242921013413,
+          671
+        ],
+        [
+          0.8673470171977283,
+          0.8752488387524884,
+          3014
+        ],
+        [
+          0.9935009770697117,
+          0.991321118611379,
+          9333
+        ]
+      ],
+      "operating_points": [
+        {
+          "duplicate_min": 0.5,
+          "related_min": 0.3,
+          "supplementary_min": 0.725,
+          "supplementary_precision_floor": 0.75,
+          "floor_met": true,
+          "params": {
+            "objective": "multi:softprob",
+            "num_class": 4,
+            "eval_metric": "mlogloss",
+            "tree_method": "hist",
+            "eta": 0.08,
+            "subsample": 0.85,
+            "colsample_bytree": 0.85,
+            "min_child_weight": 2,
+            "lambda": 1.0,
+            "nthread": 4,
+            "seed": 7,
+            "max_depth": 3,
+            "rounds": 250
+          }
+        },
+        {
+          "duplicate_min": 0.5,
+          "related_min": 0.325,
+          "supplementary_min": 0.65,
+          "supplementary_precision_floor": 0.75,
+          "floor_met": true,
+          "params": {
+            "objective": "multi:softprob",
+            "num_class": 4,
+            "eval_metric": "mlogloss",
+            "tree_method": "hist",
+            "eta": 0.08,
+            "subsample": 0.85,
+            "colsample_bytree": 0.85,
+            "min_child_weight": 2,
+            "lambda": 1.0,
+            "nthread": 4,
+            "seed": 7,
+            "max_depth": 3,
+            "rounds": 250
+          }
+        },
+        {
+          "duplicate_min": 0.5,
+          "related_min": 0.35,
+          "supplementary_min": 0.7,
+          "supplementary_precision_floor": 0.75,
+          "floor_met": true,
+          "params": {
+            "objective": "multi:softprob",
+            "num_class": 4,
+            "eval_metric": "mlogloss",
+            "tree_method": "hist",
+            "eta": 0.08,
+            "subsample": 0.85,
+            "colsample_bytree": 0.85,
+            "min_child_weight": 2,
+            "lambda": 1.0,
+            "nthread": 4,
+            "seed": 7,
+            "max_depth": 3,
+            "rounds": 250
+          }
+        },
+        {
+          "duplicate_min": 0.5,
+          "related_min": 0.3,
+          "supplementary_min": 0.675,
+          "supplementary_precision_floor": 0.75,
+          "floor_met": true,
+          "params": {
+            "objective": "multi:softprob",
+            "num_class": 4,
+            "eval_metric": "mlogloss",
+            "tree_method": "hist",
+            "eta": 0.08,
+            "subsample": 0.85,
+            "colsample_bytree": 0.85,
+            "min_child_weight": 2,
+            "lambda": 1.0,
+            "nthread": 4,
+            "seed": 7,
+            "max_depth": 3,
+            "rounds": 250
+          }
+        },
+        {
+          "duplicate_min": 0.5,
+          "related_min": 0.225,
+          "supplementary_min": 0.725,
+          "supplementary_precision_floor": 0.75,
+          "floor_met": true,
+          "params": {
+            "objective": "multi:softprob",
+            "num_class": 4,
+            "eval_metric": "mlogloss",
+            "tree_method": "hist",
+            "eta": 0.08,
+            "subsample": 0.85,
+            "colsample_bytree": 0.85,
+            "min_child_weight": 2,
+            "lambda": 1.0,
+            "nthread": 4,
+            "seed": 7,
+            "max_depth": 3,
+            "rounds": 250
+          }
+        }
+      ]
+    },
+    "learned-full": {
+      "per_class": {
+        "DUPLICATE": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 33
+        },
+        "RELATED": {
+          "precision": 0.5123456790123457,
+          "recall": 0.8137254901960784,
+          "f1": 0.6287878787878788,
+          "support": 102
+        },
+        "SUPPLEMENTARY": {
+          "precision": 0.7496402877697842,
+          "recall": 0.3496644295302013,
+          "f1": 0.4768878718535469,
+          "support": 1490
+        },
+        "UNRELATED": {
+          "precision": 0.9310499887581504,
+          "recall": 0.9853267766497462,
+          "f1": 0.9574197526106893,
+          "support": 12608
+        }
+      },
+      "macro_f1": 0.7657738758130288,
+      "accuracy": 0.9175858919412633,
+      "confusion": {
+        "DUPLICATE": {
+          "DUPLICATE": 33,
+          "RELATED": 0,
+          "SUPPLEMENTARY": 0,
+          "UNRELATED": 0
+        },
+        "RELATED": {
+          "DUPLICATE": 0,
+          "RELATED": 83,
+          "SUPPLEMENTARY": 8,
+          "UNRELATED": 11
+        },
+        "SUPPLEMENTARY": {
+          "DUPLICATE": 0,
+          "RELATED": 60,
+          "SUPPLEMENTARY": 521,
+          "UNRELATED": 909
+        },
+        "UNRELATED": {
+          "DUPLICATE": 0,
+          "RELATED": 19,
+          "SUPPLEMENTARY": 166,
+          "UNRELATED": 12423
+        }
+      },
+      "pairs": 14233,
+      "ece": 0.005629438438994806,
+      "reliability": [
+        [
+          0.36535053770929027,
+          0.35,
+          20
+        ],
+        [
+          0.4532434603694458,
+          0.5652173913043478,
+          46
+        ],
+        [
+          0.5555305924995376,
+          0.5186781609195402,
+          696
+        ],
+        [
+          0.6397317282143226,
+          0.615979381443299,
+          776
+        ],
+        [
+          0.7555689335700874,
+          0.750285062713797,
+          877
+        ],
+        [
+          0.8411654269387011,
+          0.8076152304609219,
+          499
+        ],
+        [
+          0.9938342052714596,
+          0.9930205848573196,
+          11319
+        ]
+      ],
+      "operating_points": [
+        {
+          "duplicate_min": 0.5,
+          "related_min": 0.25,
+          "supplementary_min": 0.675,
+          "supplementary_precision_floor": 0.75,
+          "floor_met": true,
+          "params": {
+            "objective": "multi:softprob",
+            "num_class": 4,
+            "eval_metric": "mlogloss",
+            "tree_method": "hist",
+            "eta": 0.08,
+            "subsample": 0.85,
+            "colsample_bytree": 0.85,
+            "min_child_weight": 2,
+            "lambda": 1.0,
+            "nthread": 4,
+            "seed": 7,
+            "max_depth": 3,
+            "rounds": 250
+          }
+        },
+        {
+          "duplicate_min": 0.5,
+          "related_min": 0.35,
+          "supplementary_min": 0.6,
+          "supplementary_precision_floor": 0.75,
+          "floor_met": true,
+          "params": {
+            "objective": "multi:softprob",
+            "num_class": 4,
+            "eval_metric": "mlogloss",
+            "tree_method": "hist",
+            "eta": 0.08,
+            "subsample": 0.85,
+            "colsample_bytree": 0.85,
+            "min_child_weight": 2,
+            "lambda": 1.0,
+            "nthread": 4,
+            "seed": 7,
+            "max_depth": 3,
+            "rounds": 250
+          }
+        },
+        {
+          "duplicate_min": 0.5,
+          "related_min": 0.35,
+          "supplementary_min": 0.6,
+          "supplementary_precision_floor": 0.75,
+          "floor_met": true,
+          "params": {
+            "objective": "multi:softprob",
+            "num_class": 4,
+            "eval_metric": "mlogloss",
+            "tree_method": "hist",
+            "eta": 0.08,
+            "subsample": 0.85,
+            "colsample_bytree": 0.85,
+            "min_child_weight": 2,
+            "lambda": 1.0,
+            "nthread": 4,
+            "seed": 7,
+            "max_depth": 3,
+            "rounds": 250
+          }
+        },
+        {
+          "duplicate_min": 0.5,
+          "related_min": 0.25,
+          "supplementary_min": 0.675,
+          "supplementary_precision_floor": 0.75,
+          "floor_met": true,
+          "params": {
+            "objective": "multi:softprob",
+            "num_class": 4,
+            "eval_metric": "mlogloss",
+            "tree_method": "hist",
+            "eta": 0.08,
+            "subsample": 0.85,
+            "colsample_bytree": 0.85,
+            "min_child_weight": 2,
+            "lambda": 1.0,
+            "nthread": 4,
+            "seed": 7,
+            "max_depth": 3,
+            "rounds": 250
+          }
+        },
+        {
+          "duplicate_min": 0.5,
+          "related_min": 0.3,
+          "supplementary_min": 0.575,
+          "supplementary_precision_floor": 0.75,
+          "floor_met": true,
+          "params": {
+            "objective": "multi:softprob",
+            "num_class": 4,
+            "eval_metric": "mlogloss",
+            "tree_method": "hist",
+            "eta": 0.08,
+            "subsample": 0.85,
+            "colsample_bytree": 0.85,
+            "min_child_weight": 2,
+            "lambda": 1.0,
+            "nthread": 4,
+            "seed": 7,
+            "max_depth": 3,
+            "rounds": 250
+          }
+        }
+      ],
+      "ece_uncalibrated": 0.024218549275192184
+    },
+    "ablation-no-missing-flags": {
+      "per_class": {
+        "DUPLICATE": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 33
+        },
+        "RELATED": {
+          "precision": 0.5,
+          "recall": 0.6764705882352942,
+          "f1": 0.5750000000000001,
+          "support": 102
+        },
+        "SUPPLEMENTARY": {
+          "precision": 0.7653239929947461,
+          "recall": 0.29328859060402684,
+          "f1": 0.4240659873847647,
+          "support": 1490
+        },
+        "UNRELATED": {
+          "precision": 0.9233563116151509,
+          "recall": 0.9880234771573604,
+          "f1": 0.9545959615310932,
+          "support": 12608
+        }
+      },
+      "macro_f1": 0.7384154872289646,
+      "accuracy": 0.9130892995152111,
+      "confusion": {
+        "DUPLICATE": {
+          "DUPLICATE": 33,
+          "RELATED": 0,
+          "SUPPLEMENTARY": 0,
+          "UNRELATED": 0
+        },
+        "RELATED": {
+          "DUPLICATE": 0,
+          "RELATED": 69,
+          "SUPPLEMENTARY": 5,
+          "UNRELATED": 28
+        },
+        "SUPPLEMENTARY": {
+          "DUPLICATE": 0,
+          "RELATED": 47,
+          "SUPPLEMENTARY": 437,
+          "UNRELATED": 1006
+        },
+        "UNRELATED": {
+          "DUPLICATE": 0,
+          "RELATED": 22,
+          "SUPPLEMENTARY": 129,
+          "UNRELATED": 12457
+        }
+      },
+      "pairs": 14233,
+      "ece": 0.007240621429183703,
+      "reliability": [
+        [
+          0.36997183745049195,
+          0.5,
+          16
+        ],
+        [
+          0.4646491039899337,
+          0.45263157894736844,
+          95
+        ],
+        [
+          0.5365202116754556,
+          0.5466101694915254,
+          708
+        ],
+        [
+          0.6470321564833708,
+          0.59875,
+          800
+        ],
+        [
+          0.7596394746462368,
+          0.7842669845053635,
+          839
+        ],
+        [
+          0.8436095653761282,
+          0.7891440501043842,
+          479
+        ],
+        [
+          0.9939193317470156,
+          0.9932719546742209,
+          11296
+        ]
+      ],
+      "operating_points": [
+        {
+          "duplicate_min": 0.5,
+          "related_min": 0.425,
+          "supplementary_min": 0.675,
+          "supplementary_precision_floor": 0.75,
+          "floor_met": true,
+          "params": {
+            "objective": "multi:softprob",
+            "num_class": 4,
+            "eval_metric": "mlogloss",
+            "tree_method": "hist",
+            "eta": 0.08,
+            "subsample": 0.85,
+            "colsample_bytree": 0.85,
+            "min_child_weight": 2,
+            "lambda": 1.0,
+            "nthread": 4,
+            "seed": 7,
+            "max_depth": 3,
+            "rounds": 250
+          }
+        },
+        {
+          "duplicate_min": 0.5,
+          "related_min": 0.35,
+          "supplementary_min": 0.65,
+          "supplementary_precision_floor": 0.75,
+          "floor_met": true,
+          "params": {
+            "objective": "multi:softprob",
+            "num_class": 4,
+            "eval_metric": "mlogloss",
+            "tree_method": "hist",
+            "eta": 0.08,
+            "subsample": 0.85,
+            "colsample_bytree": 0.85,
+            "min_child_weight": 2,
+            "lambda": 1.0,
+            "nthread": 4,
+            "seed": 7,
+            "max_depth": 3,
+            "rounds": 250
+          }
+        },
+        {
+          "duplicate_min": 0.5,
+          "related_min": 0.325,
+          "supplementary_min": 0.65,
+          "supplementary_precision_floor": 0.75,
+          "floor_met": true,
+          "params": {
+            "objective": "multi:softprob",
+            "num_class": 4,
+            "eval_metric": "mlogloss",
+            "tree_method": "hist",
+            "eta": 0.08,
+            "subsample": 0.85,
+            "colsample_bytree": 0.85,
+            "min_child_weight": 2,
+            "lambda": 1.0,
+            "nthread": 4,
+            "seed": 7,
+            "max_depth": 3,
+            "rounds": 250
+          }
+        },
+        {
+          "duplicate_min": 0.5,
+          "related_min": 0.3,
+          "supplementary_min": 0.675,
+          "supplementary_precision_floor": 0.75,
+          "floor_met": true,
+          "params": {
+            "objective": "multi:softprob",
+            "num_class": 4,
+            "eval_metric": "mlogloss",
+            "tree_method": "hist",
+            "eta": 0.08,
+            "subsample": 0.85,
+            "colsample_bytree": 0.85,
+            "min_child_weight": 2,
+            "lambda": 1.0,
+            "nthread": 4,
+            "seed": 7,
+            "max_depth": 3,
+            "rounds": 250
+          }
+        },
+        {
+          "duplicate_min": 0.5,
+          "related_min": 0.3,
+          "supplementary_min": 0.65,
+          "supplementary_precision_floor": 0.75,
+          "floor_met": true,
+          "params": {
+            "objective": "multi:softprob",
+            "num_class": 4,
+            "eval_metric": "mlogloss",
+            "tree_method": "hist",
+            "eta": 0.08,
+            "subsample": 0.85,
+            "colsample_bytree": 0.85,
+            "min_child_weight": 2,
+            "lambda": 1.0,
+            "nthread": 4,
+            "seed": 7,
+            "max_depth": 3,
+            "rounds": 250
+          }
+        }
+      ]
+    }
+  },
+  "false_positive_examples": [
+    {
+      "fold": 5,
+      "a": "EV-0230",
+      "b": "EV-0231",
+      "truth": "SUPPLEMENTARY",
+      "predicted": "RELATED",
+      "confidence": 0.9792186201163758,
+      "why_wrong": "CASE-301/phase-0/CASE-301-phase-0 vs CASE-301/phase-0/CASE-301-phase-0",
+      "reasons": [
+        "Same collector (+2.52 toward Related)",
+        "Media pair document+document (+1.46 toward Related)",
+        "2 shared extracted entities (+0.77 toward Related)",
+        "2 shared phones/UPI ids/IMEIs (+0.41 toward Related)"
+      ]
+    },
+    {
+      "fold": 3,
+      "a": "EV-0190",
+      "b": "EV-0200",
+      "truth": "UNRELATED",
+      "predicted": "RELATED",
+      "confidence": 0.9708333333333333,
+      "why_wrong": "CASE-208/core/CASE-208-core-0 vs DECOY-CASE-208-0/decoy/decoy-CASE-208-0",
+      "reasons": [
+        "Image similarity: pHash distance 8/64 (+2.55 toward Related)",
+        "Distance 19 m (+0.79 toward Related)",
+        "Media pair video+video (+0.62 toward Related)",
+        "Detected objects overlap 0.00 (+0.24 toward Related)"
+      ]
+    },
+    {
+      "fold": 2,
+      "a": "EV-0105",
+      "b": "EV-0357",
+      "truth": "UNRELATED",
+      "predicted": "SUPPLEMENTARY",
+      "confidence": 0.9641602248770204,
+      "why_wrong": "DECOY-CASE-109-1/decoy/decoy-CASE-109-1 vs CASE-109/phase-2/CASE-109-phase-2",
+      "reasons": [
+        "\u0394t = 63 min (+1.42 toward Supplementary)",
+        "Distance 1.2 km (+0.36 toward Supplementary)",
+        "Media pair image+video (+0.13 toward Supplementary)",
+        "Text overlap 0.37 (+0.09 toward Supplementary)"
+      ]
+    },
+    {
+      "fold": 2,
+      "a": "EV-0152",
+      "b": "EV-0157",
+      "truth": "UNRELATED",
+      "predicted": "SUPPLEMENTARY",
+      "confidence": 0.9496402877697842,
+      "why_wrong": "CASE-204/phase-0/CASE-204-phase-0 vs DECOY-CASE-204-0/decoy/decoy-CASE-204-0",
+      "reasons": [
+        "\u0394t = 7 min (+1.37 toward Supplementary)",
+        "Distance 1.1 km (+0.35 toward Supplementary)",
+        "Image similarity: pHash distance 33/64 (+0.27 toward Supplementary)",
+        "Media pair image+video (+0.13 toward Supplementary)"
+      ]
+    },
+    {
+      "fold": 5,
+      "a": "EV-0123",
+      "b": "EV-0124",
+      "truth": "SUPPLEMENTARY",
+      "predicted": "RELATED",
+      "confidence": 0.94914317302377,
+      "why_wrong": "CASE-201/phase-0/CASE-201-phase-0 vs CASE-201/phase-0/CASE-201-phase-0",
+      "reasons": [
+        "Image similarity: pHash distance 5/64 (+1.63 toward Related)",
+        "Same collector (+1.15 toward Related)",
+        "Same device (+0.65 toward Related)",
+        "Media pair video+video (+0.54 toward Related)"
+      ]
+    },
+    {
+      "fold": 5,
+      "a": "EV-0289",
+      "b": "EV-0290",
+      "truth": "SUPPLEMENTARY",
+      "predicted": "RELATED",
+      "confidence": 0.94914317302377,
+      "why_wrong": "CASE-306/phase-0/CASE-306-phase-0 vs CASE-306/phase-0/CASE-306-phase-0",
+      "reasons": [
+        "Image similarity: pHash distance 8/64 (+1.76 toward Related)",
+        "Same device (+1.10 toward Related)",
+        "1 shared phone/UPI/IMEI (+0.72 toward Related)",
+        "Distance 11 m (+0.60 toward Related)"
+      ]
+    }
+  ],
+  "success": {
+    "supplementary_recall_above_baseline": true,
+    "supplementary_precision_at_floor": false,
+    "no_duplicate_regression": true,
+    "no_related_regression": true
+  }
+}

@@ -12,6 +12,7 @@ dependencies = [
   "pyyaml>=6.0.2",
   "redis>=6.4",
   "httpx>=0.29",
+  "neo4j>=5.28",
 ]
 
 [dependency-groups]
@@ -35,6 +36,13 @@ content = [
   "pytesseract>=0.3.13",
   "huggingface-hub>=2.5",
   "pypdf>=6.0",
+]
+correlation = [
+    "matplotlib>=3.10",
+    "networkx>=3.5",
+    "numpy>=2.2",
+    "scikit-learn>=1.7",
+    "xgboost-cpu>=3.0",
 ]
 
 [tool.uv]
@@ -76,7 +84,7 @@ plugins = ["pydantic.mypy"]
 
 # ML / imaging libraries without type information (P2.3 content group).
 [[tool.mypy.overrides]]
-module = ["pytesseract", "imagehash", "ultralytics", "faster_whisper", "pypdf", "PIL", "PIL.*", "cv2"]
+module = ["pytesseract", "imagehash", "ultralytics", "faster_whisper", "pypdf", "PIL", "PIL.*", "cv2", "sklearn.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

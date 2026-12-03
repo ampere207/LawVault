@@ -126,9 +126,18 @@ api-client: ## zod contracts -> docs/api/openapi.yaml -> TS client + hooks (web)
 web-dev: ## Vite dev server for the React workspace (http://localhost:5173)
 	pnpm --filter @lawvault/web dev
 
+.PHONY: eval-e1
+eval-e1: ## E1: BlockFECS baseline vs learned correlation (grouped CV) -> docs/evaluation/E1-learned-correlation.md
+	cd services/ai && uv run --inexact --group correlation python ../../eval/harness/correlation/run_learned.py
+
+.PHONY: correlation-train retrain
+correlation-train: ## Train + register a correlation model version (synthetic labels; adds investigator labels if the API is up)
+	cd services/ai && uv run --inexact --group correlation python ../../eval/harness/correlation/train_model.py
+retrain: correlation-train ## Manual, versioned retrain with investigator review labels (spec §13.4 C)
+
 .PHONY: eval-baseline
 eval-baseline: ## E1 baseline: synthetic pairs -> BlockFECS rule -> docs/evaluation/E1-baseline-blockfecs.md
-	cd services/ai && uv run python ../../eval/harness/correlation/run_baseline.py
+	cd services/ai && uv run --inexact python ../../eval/harness/correlation/run_baseline.py
 
 .PHONY: verify-dev
 verify-dev: ## Public verify portal (http://localhost:4174)
@@ -211,7 +220,7 @@ $(addprefix eval-,$(EVALS)): ## Evaluation experiments (E1 from P1.7/P2.4 … E1
 
 .PHONY: ai-worker
 ai-worker: ## P2.3 content-analysis worker on the host (Tesseract, ffmpeg, exiftool and the pinned weights live here)
-	cd services/ai && uv run --inexact --group content python -m lawvault_ai.content.worker
+	cd services/ai && uv run --inexact --group content --group correlation python -m lawvault_ai.content.worker
 
 .PHONY: analysis-check
 analysis-check: ## P2.3 acceptance on the running stack: photo/video/text fixtures through content analysis (needs make ai-worker)
