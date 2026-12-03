@@ -1,5 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { generateKeyPairSync, createPrivateKey, createPublicKey, randomBytes, type KeyObject } from 'node:crypto';
+import {
+  generateKeyPairSync,
+  createPrivateKey,
+  createPublicKey,
+  randomBytes,
+  type KeyObject,
+} from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { config } from '../../common/config';
 
@@ -16,7 +22,8 @@ export class KeysService {
     if (c.JWT_PRIVATE_KEY_PATH) {
       this.jwtPrivate = createPrivateKey(readFileSync(c.JWT_PRIVATE_KEY_PATH));
     } else {
-      if (c.NODE_ENV === 'production') throw new Error('JWT_PRIVATE_KEY_PATH is required in production');
+      if (c.NODE_ENV === 'production')
+        throw new Error('JWT_PRIVATE_KEY_PATH is required in production');
       this.log.warn('JWT_PRIVATE_KEY_PATH not set: using an ephemeral Ed25519 key (dev/test only)');
       this.jwtPrivate = generateKeyPairSync('ed25519').privateKey;
     }
@@ -27,7 +34,9 @@ export class KeysService {
       if (this.mfaKey.length !== 32) throw new Error('MFA_SECRET_KEY must be 32 bytes (base64)');
     } else {
       if (c.NODE_ENV === 'production') throw new Error('MFA_SECRET_KEY is required in production');
-      this.log.warn('MFA_SECRET_KEY not set: using an ephemeral key (dev/test only; enrolments will not survive restart)');
+      this.log.warn(
+        'MFA_SECRET_KEY not set: using an ephemeral key (dev/test only; enrolments will not survive restart)',
+      );
       this.mfaKey = randomBytes(32);
     }
   }

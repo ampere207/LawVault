@@ -1,0 +1,5 @@
+# Per-machine Makefile overrides. Copy to `local.mk` (git-ignored) and adjust.
+# Windows-side copy of the repo used for Android builds, `flutter run` and goldens (ADR-002).
+WIN_DIR = /mnt/c/Users/<you>/dev/lawvault
+# Windows Flutter 3.50.1 (full path, so the Windows PATH does not need changing).
+FLUTTER_WIN = C:\Users\<you>\sdk\flutter\bin\flutter.bat

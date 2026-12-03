@@ -14,7 +14,15 @@ import { TokensService } from './tokens.service';
 @Global()
 @Module({
   controllers: [AuthController, UsersController, AuditController],
-  providers: [KeysService, TokensService, AuthService, AuditService, UsersService, IdempotencyService, { provide: APP_GUARD, useClass: AuthGuard }],
+  providers: [
+    KeysService,
+    TokensService,
+    AuthService,
+    AuditService,
+    UsersService,
+    IdempotencyService,
+    { provide: APP_GUARD, useClass: AuthGuard },
+  ],
   exports: [TokensService, AuditService, IdempotencyService],
 })
 export class AuthModule {}

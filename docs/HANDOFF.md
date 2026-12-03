@@ -2,25 +2,28 @@
 
 > Written 2026-12-03 when the original developer handed the project to a new maintainer. It is the detailed
 > "what is done / what is left" record. `docs/PROGRESS.md` is the milestone checklist; keep both updated.
-> Source of truth for *what* to build: `docs/lawvault_specs.md`. *How* to work: `CLAUDE.md`.
+> Source of truth for _what_ to build: `docs/lawvault_specs.md`. _How_ to work: `CLAUDE.md`.
 
 ## Working rules (agreed)
+
 - **Commit and push straight to `main`.** No feature branches (CLAUDE.md §9 and spec §25 updated).
 - Follow CLAUDE.md: short plan per milestone → implement → tests green → update PROGRESS.md + this file → commit → push.
 - Goal for the new maintainer: **finish Phase 1 (P1.1–P1.8), then Phase 2 (P2.1–P2.6)**.
 
 ## Status at handoff
-| Milestone | State |
-|---|---|
-| P1.0 Foundations | ✅ Done (device check of the APK on a phone still pending) |
-| P1.1 Identity & RBAC | 🟡 **Backend mostly done, clients not started; tests not fully green — see "Known issues"** |
-| P1.2 – P1.8 | ⏳ Not started |
-| P2.3 prerequisites | ✅ Prefetched (packages + weights), not wired in |
-| P2.1, P2.2, P2.4–P2.6 | ⏳ Not started |
+
+| Milestone             | State                                                                                       |
+| --------------------- | ------------------------------------------------------------------------------------------- |
+| P1.0 Foundations      | ✅ Done (device check of the APK on a phone still pending)                                  |
+| P1.1 Identity & RBAC  | 🟡 **Backend mostly done, clients not started; tests not fully green — see "Known issues"** |
+| P1.2 – P1.8           | ⏳ Not started                                                                              |
+| P2.3 prerequisites    | ✅ Prefetched (packages + weights), not wired in                                            |
+| P2.1, P2.2, P2.4–P2.6 | ⏳ Not started                                                                              |
 
 ## What is done
 
 ### P1.0 Foundations (commit df3e062)
+
 - Monorepo per spec §7 (pnpm workspace): `apps/{web,mobile,api,verify-portal}`, `services/ai`, `packages/{design-tokens,contracts,lv-crypto-ts,api-client-ts}`, `blockchain/`, `infra/`, `eval/`, `scripts/`.
 - `Makefile` with every §23.2 target; unimplemented ones print `not yet implemented: <milestone>`.
 - `infra/docker-compose.yml` profile `core`: postgres (custom image: pgvector + PostGIS, ADR-003), redis, MinIO (`cgr.dev/chainguard/minio:latest-dev`, ADR-003), Vault dev, 2× IPFS Kubo (private swarm) + 2× IPFS Cluster (cluster1 bootstraps to cluster0 explicitly), Neo4j 5.26, api, ai. All healthchecked; `make up` waits for healthy.
@@ -33,13 +36,16 @@
 - Behaviour spec for signature components: `docs/design-system.md`.
 
 ### P2.3 prefetch (commit 23e8313)
+
 - `services/ai` optional dependency group `content` (`uv sync --group content`): torch CPU, faster-whisper, ultralytics, OpenCV, imagehash, pytesseract.
 - `services/ai/models/registry.yaml`: faster-whisper-small (MIT) and YOLO26n (AGPL-3.0) pinned with SHA-256. **Weights are git-ignored** — re-download from the URLs in the registry and verify the hashes.
 - System packages needed on the dev host: `sudo apt-get install -y tesseract-ocr tesseract-ocr-eng tesseract-ocr-hin tesseract-ocr-kan ffmpeg libimage-exiftool-perl`.
 - Still to decide in P2.3 (from primary sources, never from memory): number-plate model, PaddleOCR yes/no.
 
 ### P1.1 Identity & RBAC (this commit — partial)
+
 Done in `apps/api`:
+
 - Prisma 7.10.1 (`prisma.config.ts`, `prisma-client` generator → `src/generated/prisma`, cjs, `@prisma/adapter-pg`). Run `prisma generate` after cloning (generated client is git-ignored).
 - Migration `prisma/migrations/20261203090000_identity_rbac`: Org, User (argon2id hash, AES-GCM-sealed TOTP secret, lockout fields, `mfaLastStep` for TOTP replay protection), Session, RefreshToken, AuditEvent. **AuditEvent is append-only via trigger** (UPDATE/DELETE/TRUNCATE rejected; only a one-time `batchId` attach is allowed).
 - `src/policy/policy.ts`: full spec §11.3 matrix as a pure `can(actor, action, ctx)`; `policy.test.ts` — 366 table-driven tests, all passing.
@@ -50,6 +56,15 @@ Done in `apps/api`:
 - `test/auth.e2e.test.ts` + `test/support/env.ts`: testcontainers (Postgres project image + Redis), applies migrations, seeds; covers login, TOTP, replay, enrolment, lockout, forged tokens, refresh rotation/reuse, web cookie + CSRF, logout, admin authz denials (audited), idempotency, validation, suspension ⇒ denied on next request, audit fields/no secrets, chain verify, append-only, audit scopes, rate limiting.
 
 ## Known issues at handoff (fix these first)
+
+> **Status 2026-12-03 (new maintainer, x64 machine):** #1, #2, #3, #5 and #6 are fixed — full API suite 389/389 green
+> (incl. health + "throttles repeated login attempts"), `pnpm lint` / `typecheck` / `format:check` clean, pre-commit hook
+> active with gitleaks 8.30.1. `make migrate` (also run by `make up`) and `make seed` (secrets → git-ignored
+> `infra/.data/seed-output.txt` when redirected) are wired; `bootstrap-env.sh` generates and backfills
+> `MFA_SECRET_KEY`, `SEED_PASSWORD` and `infra/.data/keys/jwt-ed25519.pem`, and compose passes them to the api.
+> Also added `.dockerignore` files (the api build context used to ship `node_modules` and `infra/.env`) and
+> `prisma generate` inside the api image. **#4 (`make api-client`) remains** — first task of finishing P1.1.
+
 1. **`apps/api/test/health.test.ts` crashes**: since P1.1 the app needs `DATABASE_URL`/`REDIS_URL`; this old test calls `createApp()` without them. Fix: make it use `startEnv()` from `test/support/env.ts` (an edit doing exactly this may or may not have been applied when work stopped — check the file). Last full run: **386/389 passed**, the 3 missing are this file.
 2. Rate-limit and other Fastify 4xx errors were returned as 500 — **fixed** in `src/common/problem.filter.ts` (uses Fastify's `statusCode`); confirm the "throttles repeated login attempts" test passes.
 3. Run `pnpm lint` and `pnpm format:check` — new P1.1 files have not been linted/formatted yet. The pre-commit hook (gitleaks + prettier check) was **bypassed for the handoff commit** because of this; run it normally from now on (`git config core.hooksPath .githooks`).
@@ -58,17 +73,35 @@ Done in `apps/api`:
 6. `infra/.env` needs `MFA_SECRET_KEY` (32 bytes base64), `JWT_PRIVATE_KEY_PATH` (Ed25519 PEM) and `SEED_PASSWORD` — add them to `.env.example` + `scripts/bootstrap-env.sh`, and pass them to the api container.
 
 ## What is left
+
 ### Finish P1.1
+
 - Fix the known issues above; OpenAPI generation + both clients (`make api-client`).
 - Web: real login + MFA (TOTP enrol shows QR) wired to generated hooks, access token in memory only, silent refresh via cookie + `X-CSRF-Token`, `_app` route guard, admin users page (TanStack Table + react-hook-form).
 - Mobile: login + MFA screens, refresh token in `flutter_secure_storage`, go_router guard, generated dio client.
 - Wire `make seed`; update PROGRESS.md; commit + push.
 
 ### P1.2 – P1.8 and Phase 2
+
 See spec §24 for build + acceptance of each: P1.2 cases & encrypted web upload (tus, LVENC1, Vault transit, IPFS + MinIO replica — create the MinIO bucket with versioning + object lock from `S3Storage`, ADR-003), P1.3 Fabric (3 orgs, Raft, CouchDB, Go chaincode, MockLedger with identical rules, outbox), P1.4 custody & timeline UI + `make sim-tamper`, P1.5 QR verify portal, P1.6 mobile capture, P1.7 BlockFECS baseline (**read the paper, doi 10.3390/forensicsci6030059 — spec marks the rule `[VERIFY]`; never invent thresholds, use an ADR for assumptions**), P1.8 demo; then P2.1–P2.6.
 
 ## Environment notes (original machine — yours may differ)
+
 - Original dev box: Windows 11 on ARM + WSL2 Ubuntu **arm64**. Android builds ran from Flutter on Windows (`make mobile-*` targets use `powershell.exe` and `WIN_DIR` = `D:\Desktop\Dev\Flutter Dev\lawvault`). **On a normal x64 Linux/macOS machine just run Flutter directly** and override/ignore `WIN_DIR`; goldens were generated on Windows (CI golden job runs on `windows-latest`) — regenerate them if you generate on another OS.
 - `infra/.env` is git-ignored: run `./scripts/bootstrap-env.sh` (creates dev secrets + IPFS `swarm.key`). If ports 5432/6379 are taken locally, set `PG_HOST_PORT` / `REDIS_HOST_PORT` in `infra/.env`.
 - Toolchain used: Node 24, pnpm 10.33, Python 3.12 + uv, Go ≥ 1.26.7 (needed by fabric-contract-api-go v2), Flutter 3.50.1, Docker + Compose v2, Fabric 2.5.16 binaries + images, Foundry, gitleaks, mkcert.
+- Per-machine mobile settings live in the git-ignored `local.mk` (copy `local.mk.example`): `WIN_DIR` (Windows-side
+  mirror of the repo) and `FLUTTER_WIN` (full path to the Windows `flutter.bat`); `WIN_DIR_W` is derived with `wslpath`.
+
+### Second dev machine (2026-12-03): Windows 11 **x64** (Ryzen 5 5600H, 15 GB RAM)
+
+- Same split as the original: WSL2 **Ubuntu 26.04 x86_64** for everything (repo at `~/LawVault` — cloning into a deep
+  Windows path fails with "Filename too long"), Windows Flutter only for Android builds / `flutter run` / goldens.
+- WSL had to be updated (2.3.26 → 3.0.5) before any distro would start. Docker Engine 29.10 + Compose v5.8 run
+  inside WSL (no Docker Desktop). WSL gets 7 GB RAM by default.
+- WSL toolchain: Node 24 (nvm) + pnpm 10.33, uv 0.13 + Python 3.12.16, Go 1.27.4 (`~/sdk/go`), Flutter 3.50.1
+  (`~/sdk/flutter`), Fabric 2.5.16 / CA 1.5.22 binaries (`~/sdk/fabric/bin`), Foundry, gitleaks 8.30.1, mkcert 1.4.4,
+  tesseract (eng/hin/kan), ffmpeg, exiftool, gh. Windows: Flutter 3.50.1 at `C:\Users\rishi\sdk\flutter`, Android SDK
+  at `%LOCALAPPDATA%\Android\Sdk`, JDK 21 (Temurin).
+- Editing WSL files through `\\wsl.localhost` drops the executable bit on scripts — check `git diff --summary`.
 - Ultralytics telemetry was disabled with `yolo settings sync=False` — do the same on your machine.

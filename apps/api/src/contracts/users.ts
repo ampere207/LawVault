@@ -21,7 +21,9 @@ export const UpdateUserRequest = z
   .refine((v) => v.roles !== undefined || v.status !== undefined, 'nothing to update')
   .meta({ id: 'UpdateUserRequest' });
 
-export const RevokeSessionsResponse = z.object({ revoked: z.number().int() }).meta({ id: 'RevokeSessionsResponse' });
+export const RevokeSessionsResponse = z
+  .object({ revoked: z.number().int() })
+  .meta({ id: 'RevokeSessionsResponse' });
 
 const ADMIN_ERRORS = ['UNAUTHENTICATED', 'FORBIDDEN', 'MFA_REQUIRED'];
 

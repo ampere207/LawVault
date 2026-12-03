@@ -1,0 +1,13 @@
+# Keep build contexts small and free of secrets / host-specific artefacts.
+.git
+**/node_modules
+**/.venv
+**/dist
+**/.dart_tool
+**/build
+apps/mobile
+apps/api/src/generated
+infra/.env
+infra/.data
+infra/ipfs/swarm.key
+local.mk

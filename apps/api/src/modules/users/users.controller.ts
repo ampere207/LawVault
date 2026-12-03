@@ -26,12 +26,19 @@ export class UsersController {
   @Can('users.manage', 'User')
   create(@Body() body: unknown, @CurrentActor() actor: Actor, @Req() req: FastifyRequest) {
     const input = parse(userRoutes.create.body, body);
-    return this.idem.run(req, actor.userId, 'users.create', () => this.users.create(actor, input, reqMeta(req)));
+    return this.idem.run(req, actor.userId, 'users.create', () =>
+      this.users.create(actor, input, reqMeta(req)),
+    );
   }
 
   @Patch(':id')
   @Can('users.manage', 'User')
-  update(@Param() params: unknown, @Body() body: unknown, @CurrentActor() actor: Actor, @Req() req: FastifyRequest) {
+  update(
+    @Param() params: unknown,
+    @Body() body: unknown,
+    @CurrentActor() actor: Actor,
+    @Req() req: FastifyRequest,
+  ) {
     const { id } = parse(userRoutes.update.params, params);
     return this.users.update(actor, id, parse(userRoutes.update.body, body), reqMeta(req));
   }

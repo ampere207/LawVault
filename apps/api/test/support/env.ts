@@ -27,7 +27,9 @@ async function migrate(url: string) {
   const dir = join(__dirname, '../../prisma/migrations');
   const client = new Client({ connectionString: url });
   await client.connect();
-  for (const m of readdirSync(dir).filter((d) => /^\d+_/.test(d)).sort())
+  for (const m of readdirSync(dir)
+    .filter((d) => /^\d+_/.test(d))
+    .sort())
     await client.query(readFileSync(join(dir, m, 'migration.sql'), 'utf8'));
   await client.end();
 }
@@ -50,7 +52,9 @@ export async function startEnv(): Promise<TestEnv> {
   resetConfig();
   await migrate(pg.getConnectionUri());
 
-  const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: pg.getConnectionUri() }) });
+  const db = new PrismaClient({
+    adapter: new PrismaPg({ connectionString: pg.getConnectionUri() }),
+  });
   const { created } = await seedCore(db, { password: PASSWORD, mfaKey, enrollMfa: true });
   const secrets = Object.fromEntries(created.map((c) => [c.username, c.totpSecret ?? '']));
 
@@ -70,6 +74,12 @@ export async function startEnv(): Promise<TestEnv> {
   };
 }
 
+/** Test-only narrowing: fails loudly instead of using a non-null assertion. */
+export function required<T>(value: T | null | undefined, what: string): T {
+  if (value === null || value === undefined) throw new Error(`expected ${what}`);
+  return value;
+}
+
 /** Distinct X-Forwarded-For-free client IPs per test keep the per-IP auth rate limit out of the way. */
 let ipCounter = 10;
 export const nextIp = () => `10.0.0.${ipCounter++}`;
@@ -77,10 +87,15 @@ export const nextIp = () => `10.0.0.${ipCounter++}`;
 /** Full sign-in (password + TOTP). Waits for a fresh TOTP step if the current one was already used. */
 export async function signIn(env: TestEnv, username: string, client: 'web' | 'mobile' = 'mobile') {
   const ip = nextIp();
-  const login = await env.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { username, password: PASSWORD }, remoteAddress: ip });
+  const login = await env.app.inject({
+    method: 'POST',
+    url: '/api/v1/auth/login',
+    payload: { username, password: PASSWORD },
+    remoteAddress: ip,
+  });
   if (login.statusCode !== 200) throw new Error(`login failed ${login.statusCode} ${login.body}`);
   const { mfaToken } = login.json() as { mfaToken: string };
-  const secret = env.secrets[username]!;
+  const secret = required(env.secrets[username], `TOTP secret for ${username}`);
   for (let attempt = 0; attempt < 3; attempt++) {
     const code = await generate({ secret });
     const r = await env.app.inject({
@@ -90,7 +105,8 @@ export async function signIn(env: TestEnv, username: string, client: 'web' | 'mo
       headers: client === 'mobile' ? { 'x-client': 'mobile' } : {},
       remoteAddress: ip,
     });
-    if (r.statusCode === 200) return { ...(r.json() as { accessToken: string; refreshToken?: string }), response: r };
+    if (r.statusCode === 200)
+      return { ...(r.json() as { accessToken: string; refreshToken?: string }), response: r };
     // Code from this 30 s step already used by an earlier sign-in of the same persona: wait for the next step.
     await new Promise((res) => setTimeout(res, 31_000 - (Date.now() % 30_000)));
   }

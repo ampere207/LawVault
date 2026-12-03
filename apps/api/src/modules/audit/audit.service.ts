@@ -44,7 +44,10 @@ function hashedFields(e: { id: string; at: Date } & AuditInput) {
 
 /** eventHash = SHA-256( JCS(fields) || prevHash ) — spec §11.6. */
 export function chainHash(fields: ReturnType<typeof hashedFields>, prevHash: string): string {
-  return createHash('sha256').update(canonicalize(fields) ?? '').update(prevHash).digest('hex');
+  return createHash('sha256')
+    .update(canonicalize(fields) ?? '')
+    .update(prevHash)
+    .digest('hex');
 }
 
 @Injectable()
@@ -55,7 +58,10 @@ export class AuditService {
   async record(input: AuditInput, tx?: Prisma.TransactionClient): Promise<void> {
     const run = async (t: Prisma.TransactionClient) => {
       await t.$executeRaw`SELECT pg_advisory_xact_lock(7001)`;
-      const last = await t.auditEvent.findFirst({ orderBy: { seq: 'desc' }, select: { eventHash: true } });
+      const last = await t.auditEvent.findFirst({
+        orderBy: { seq: 'desc' },
+        select: { eventHash: true },
+      });
       const prevHash = last?.eventHash ?? GENESIS_HASH;
       const base = { ...input, id: uuidv7(), at: new Date(Math.floor(Date.now())) };
       await t.auditEvent.create({
@@ -94,17 +100,23 @@ export class AuditService {
         orderBy: { seq: 'asc' },
         take: 1000,
       });
-      if (page.length === 0) break;
+      const last = page.at(-1);
+      if (!last) break;
       for (const e of page) {
         const expected = chainHash(
-          hashedFields({ ...e, actorOrg: e.actorOrg as OrgCode | null, actorRoles: e.actorRoles as Role[] }),
+          hashedFields({
+            ...e,
+            actorOrg: e.actorOrg as OrgCode | null,
+            actorRoles: e.actorRoles as Role[],
+          }),
           prev,
         );
-        if (e.prevHash !== prev || e.eventHash !== expected) return { checked, valid: false, firstBrokenSeq: e.seq.toString() };
+        if (e.prevHash !== prev || e.eventHash !== expected)
+          return { checked, valid: false, firstBrokenSeq: e.seq.toString() };
         prev = e.eventHash;
         checked++;
       }
-      cursor = page[page.length - 1]!.seq;
+      cursor = last.seq;
     }
     return { checked, valid: true, firstBrokenSeq: null };
   }

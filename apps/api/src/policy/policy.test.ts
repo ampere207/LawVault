@@ -1,7 +1,15 @@
 // Exhaustive role × action × relation matrix for the spec §11.3 policy. Expectations are written out by hand
 // from the spec table (not derived from the implementation). A = allow, D = deny, R = requires approval.
 import { describe, expect, it } from 'vitest';
-import { ACTIONS, ROLES, can, type Action, type Actor, type ResourceCtx, type Role } from './policy';
+import {
+  ACTIONS,
+  ROLES,
+  can,
+  type Action,
+  type Actor,
+  type ResourceCtx,
+  type Role,
+} from './policy';
 
 type Out = 'A' | 'D' | 'R';
 //                       FO   INV  FA   SUP  LR   ADMIN
@@ -25,8 +33,16 @@ const MATRIX: Record<Action, Row[]> = {
   'evidence.upload': [
     ['assigned FO', { isAssigned: true }, ['A', 'D', 'D', 'D', 'D', 'D']],
     ['member', { isCaseMember: true }, ['D', 'A', 'D', 'A', 'D', 'D']],
-    ['shared, FSL origin', { sharedWithActor: true, originOrg: 'FSL' }, ['D', 'D', 'A', 'D', 'D', 'D']],
-    ['shared, POLICE origin', { sharedWithActor: true, originOrg: 'POLICE' }, ['D', 'D', 'D', 'D', 'D', 'D']],
+    [
+      'shared, FSL origin',
+      { sharedWithActor: true, originOrg: 'FSL' },
+      ['D', 'D', 'A', 'D', 'D', 'D'],
+    ],
+    [
+      'shared, POLICE origin',
+      { sharedWithActor: true, originOrg: 'POLICE' },
+      ['D', 'D', 'D', 'D', 'D', 'D'],
+    ],
     ['unrelated', {}, ['D', 'D', 'D', 'D', 'D', 'D']],
   ],
   'evidence.viewMeta': [
@@ -36,30 +52,104 @@ const MATRIX: Record<Action, Row[]> = {
     ['shared', { sharedWithActor: true }, ['D', 'D', 'A', 'D', 'A', 'D']],
   ],
   'evidence.viewContent': [
-    ['NORMAL own capture', { sensitivity: 'NORMAL', isOwnCapture: true }, ['A', 'D', 'D', 'D', 'D', 'D']],
-    ['NORMAL member', { sensitivity: 'NORMAL', isCaseMember: true }, ['D', 'A', 'D', 'A', 'D', 'D']],
-    ['NORMAL shared', { sensitivity: 'NORMAL', sharedWithActor: true }, ['D', 'D', 'A', 'D', 'A', 'D']],
-    ['SEALED member, no approval', { sensitivity: 'SEALED', isCaseMember: true, isOwnCapture: true }, ['D', 'R', 'D', 'R', 'D', 'D']],
-    ['SEALED shared, no approval', { sensitivity: 'SEALED', sharedWithActor: true }, ['D', 'D', 'R', 'D', 'R', 'D']],
-    ['SEALED member, approved', { sensitivity: 'SEALED', isCaseMember: true, approvalGranted: true }, ['D', 'A', 'D', 'A', 'D', 'D']],
-    ['admin even if "member"', { sensitivity: 'NORMAL', isCaseMember: true, sharedWithActor: true }, ['D', 'A', 'A', 'A', 'A', 'D']],
+    [
+      'NORMAL own capture',
+      { sensitivity: 'NORMAL', isOwnCapture: true },
+      ['A', 'D', 'D', 'D', 'D', 'D'],
+    ],
+    [
+      'NORMAL member',
+      { sensitivity: 'NORMAL', isCaseMember: true },
+      ['D', 'A', 'D', 'A', 'D', 'D'],
+    ],
+    [
+      'NORMAL shared',
+      { sensitivity: 'NORMAL', sharedWithActor: true },
+      ['D', 'D', 'A', 'D', 'A', 'D'],
+    ],
+    [
+      'SEALED member, no approval',
+      { sensitivity: 'SEALED', isCaseMember: true, isOwnCapture: true },
+      ['D', 'R', 'D', 'R', 'D', 'D'],
+    ],
+    [
+      'SEALED shared, no approval',
+      { sensitivity: 'SEALED', sharedWithActor: true },
+      ['D', 'D', 'R', 'D', 'R', 'D'],
+    ],
+    [
+      'SEALED member, approved',
+      { sensitivity: 'SEALED', isCaseMember: true, approvalGranted: true },
+      ['D', 'A', 'D', 'A', 'D', 'D'],
+    ],
+    [
+      'admin even if "member"',
+      { sensitivity: 'NORMAL', isCaseMember: true, sharedWithActor: true },
+      ['D', 'A', 'A', 'A', 'A', 'D'],
+    ],
   ],
   'evidence.download': [
-    ['NORMAL member + reason', { sensitivity: 'NORMAL', isCaseMember: true, reason: 'FSL examination' }, ['D', 'A', 'D', 'A', 'D', 'D']],
-    ['NORMAL member, no reason', { sensitivity: 'NORMAL', isCaseMember: true }, ['D', 'D', 'D', 'D', 'D', 'D']],
-    ['NORMAL shared + reason', { sensitivity: 'NORMAL', sharedWithActor: true, reason: 'court review' }, ['D', 'D', 'A', 'D', 'A', 'D']],
-    ['NORMAL shared, no reason', { sensitivity: 'NORMAL', sharedWithActor: true }, ['D', 'D', 'D', 'D', 'A', 'D']],
-    ['RESTRICTED member + reason', { sensitivity: 'RESTRICTED', isCaseMember: true, reason: 'export to FSL' }, ['D', 'R', 'D', 'R', 'D', 'D']],
-    ['RESTRICTED approved', { sensitivity: 'RESTRICTED', isCaseMember: true, sharedWithActor: true, approvalGranted: true, reason: 'approved export' }, ['D', 'A', 'A', 'A', 'A', 'D']],
-    ['SEALED shared + reason', { sensitivity: 'SEALED', sharedWithActor: true, reason: 'court review' }, ['D', 'D', 'R', 'D', 'R', 'D']],
+    [
+      'NORMAL member + reason',
+      { sensitivity: 'NORMAL', isCaseMember: true, reason: 'FSL examination' },
+      ['D', 'A', 'D', 'A', 'D', 'D'],
+    ],
+    [
+      'NORMAL member, no reason',
+      { sensitivity: 'NORMAL', isCaseMember: true },
+      ['D', 'D', 'D', 'D', 'D', 'D'],
+    ],
+    [
+      'NORMAL shared + reason',
+      { sensitivity: 'NORMAL', sharedWithActor: true, reason: 'court review' },
+      ['D', 'D', 'A', 'D', 'A', 'D'],
+    ],
+    [
+      'NORMAL shared, no reason',
+      { sensitivity: 'NORMAL', sharedWithActor: true },
+      ['D', 'D', 'D', 'D', 'A', 'D'],
+    ],
+    [
+      'RESTRICTED member + reason',
+      { sensitivity: 'RESTRICTED', isCaseMember: true, reason: 'export to FSL' },
+      ['D', 'R', 'D', 'R', 'D', 'D'],
+    ],
+    [
+      'RESTRICTED approved',
+      {
+        sensitivity: 'RESTRICTED',
+        isCaseMember: true,
+        sharedWithActor: true,
+        approvalGranted: true,
+        reason: 'approved export',
+      },
+      ['D', 'A', 'A', 'A', 'A', 'D'],
+    ],
+    [
+      'SEALED shared + reason',
+      { sensitivity: 'SEALED', sharedWithActor: true, reason: 'court review' },
+      ['D', 'D', 'R', 'D', 'R', 'D'],
+    ],
   ],
   'custody.initiateTransfer': [
     ['member, same org', { isCaseMember: true, toOrg: 'POLICE' }, ['D', 'A', 'D', 'A', 'D', 'D']],
     ['member, cross-org', { isCaseMember: true, toOrg: 'FSL' }, ['D', 'R', 'D', 'A', 'D', 'D']],
-    ['member, cross-org approved', { isCaseMember: true, toOrg: 'FSL', approvalGranted: true }, ['D', 'A', 'D', 'A', 'D', 'D']],
-    ['shared, back to police', { sharedWithActor: true, toOrg: 'POLICE' }, ['D', 'D', 'A', 'D', 'D', 'D']],
+    [
+      'member, cross-org approved',
+      { isCaseMember: true, toOrg: 'FSL', approvalGranted: true },
+      ['D', 'A', 'D', 'A', 'D', 'D'],
+    ],
+    [
+      'shared, back to police',
+      { sharedWithActor: true, toOrg: 'POLICE' },
+      ['D', 'D', 'A', 'D', 'D', 'D'],
+    ],
     ['shared, to court', { sharedWithActor: true, toOrg: 'COURT' }, ['D', 'D', 'D', 'D', 'D', 'D']],
-    ['org case (supervisor)', { caseInActorOrg: true, toOrg: 'FSL' }, ['D', 'D', 'D', 'A', 'D', 'D']],
+    [
+      'org case (supervisor)',
+      { caseInActorOrg: true, toOrg: 'FSL' },
+      ['D', 'D', 'D', 'A', 'D', 'D'],
+    ],
   ],
   'custody.accept': [
     ['recipient', { isRecipient: true }, ['A', 'A', 'A', 'A', 'A', 'D']],
@@ -74,8 +164,16 @@ const MATRIX: Record<Action, Row[]> = {
     ['unrelated', {}, ['D', 'D', 'D', 'D', 'D', 'D']],
   ],
   'legalHold.release': [
-    ['org case, no approval', { caseInActorOrg: true, isCaseMember: true }, ['D', 'D', 'D', 'R', 'D', 'D']],
-    ['org case, approved', { caseInActorOrg: true, approvalGranted: true }, ['D', 'D', 'D', 'A', 'D', 'D']],
+    [
+      'org case, no approval',
+      { caseInActorOrg: true, isCaseMember: true },
+      ['D', 'D', 'D', 'R', 'D', 'D'],
+    ],
+    [
+      'org case, approved',
+      { caseInActorOrg: true, approvalGranted: true },
+      ['D', 'D', 'D', 'A', 'D', 'D'],
+    ],
   ],
   'analysis.run': [
     ['member', { isCaseMember: true }, ['D', 'A', 'D', 'A', 'D', 'D']],
@@ -97,7 +195,9 @@ const MATRIX: Record<Action, Row[]> = {
     ['member', { isCaseMember: true }, ['D', 'A', 'D', 'A', 'D', 'D']],
     ['shared', { sharedWithActor: true }, ['D', 'D', 'A', 'D', 'A', 'D']],
   ],
-  'users.manage': [['any', { isCaseMember: true, caseInActorOrg: true }, ['D', 'D', 'D', 'D', 'D', 'A']]],
+  'users.manage': [
+    ['any', { isCaseMember: true, caseInActorOrg: true }, ['D', 'D', 'D', 'D', 'D', 'A']],
+  ],
   'devices.manage': [['any', {}, ['D', 'D', 'D', 'D', 'D', 'A']]],
   'audit.view': [
     ['own', { auditScope: 'own' }, ['A', 'D', 'D', 'D', 'D', 'D']],
@@ -116,7 +216,8 @@ const actor = (role: Role, over: Partial<Actor> = {}): Actor => ({
   ...over,
 });
 
-const outcome = (allowFlag: boolean, requires?: string): Out => (allowFlag ? 'A' : requires === 'APPROVAL' ? 'R' : 'D');
+const outcome = (allowFlag: boolean, requires?: string): Out =>
+  allowFlag ? 'A' : requires === 'APPROVAL' ? 'R' : 'D';
 
 describe('policy matrix (spec §11.3)', () => {
   it('covers every action', () => {
@@ -140,7 +241,9 @@ describe('global rules', () => {
   it('denies every action for suspended or revoked accounts, whatever the role', () => {
     for (const status of ['SUSPENDED', 'REVOKED'] as const)
       for (const action of ACTIONS)
-        expect(can(actor('SUPERVISOR', { status, roles: [...ROLES] }), action, { isCaseMember: true })).toMatchObject({
+        expect(
+          can(actor('SUPERVISOR', { status, roles: [...ROLES] }), action, { isCaseMember: true }),
+        ).toMatchObject({
           allow: false,
           reason: 'ACCOUNT_INACTIVE',
         });
@@ -148,7 +251,9 @@ describe('global rules', () => {
 
   it('requires MFA for every action', () => {
     for (const action of ACTIONS)
-      expect(can(actor('INVESTIGATOR', { mfa: false }), action, { isCaseMember: true })).toMatchObject({
+      expect(
+        can(actor('INVESTIGATOR', { mfa: false }), action, { isCaseMember: true }),
+      ).toMatchObject({
         allow: false,
         requires: 'MFA_STEP_UP',
       });
@@ -163,19 +268,30 @@ describe('global rules', () => {
       sensitivity: 'NORMAL',
       reason: 'just looking',
     };
-    for (const action of ['evidence.viewContent', 'evidence.download', 'evidence.viewMeta', 'case.view'] as const)
+    for (const action of [
+      'evidence.viewContent',
+      'evidence.download',
+      'evidence.viewMeta',
+      'case.view',
+    ] as const)
       expect(can(actor('SYSTEM_ADMIN'), action, godCtx).allow).toBe(false);
   });
 
   it('multiple roles: the most permissive outcome wins', () => {
     const both = actor('INVESTIGATOR', { roles: ['INVESTIGATOR', 'SUPERVISOR'] });
-    expect(can(both, 'custody.initiateTransfer', { isCaseMember: true, toOrg: 'FSL' }).allow).toBe(true);
+    expect(can(both, 'custody.initiateTransfer', { isCaseMember: true, toOrg: 'FSL' }).allow).toBe(
+      true,
+    );
     const viewer = actor('FIELD_OFFICER', { roles: ['FIELD_OFFICER', 'INVESTIGATOR'] });
-    expect(can(viewer, 'evidence.viewContent', { sensitivity: 'SEALED', isCaseMember: true }).requires).toBe('APPROVAL');
+    expect(
+      can(viewer, 'evidence.viewContent', { sensitivity: 'SEALED', isCaseMember: true }).requires,
+    ).toBe('APPROVAL');
   });
 
   it('a supervisor can never approve their own request, even holding other roles', () => {
-    const d = can(actor('SUPERVISOR', { roles: [...ROLES] }), 'approval.decide', { requesterId: ME });
+    const d = can(actor('SUPERVISOR', { roles: [...ROLES] }), 'approval.decide', {
+      requesterId: ME,
+    });
     expect(d).toMatchObject({ allow: false, reason: 'SELF_APPROVAL_FORBIDDEN' });
   });
 });

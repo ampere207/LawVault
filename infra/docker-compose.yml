@@ -196,6 +196,12 @@ services:
       VAULT_ADDR: ${VAULT_ADDR}
       LEDGER_MODE: ${LEDGER_MODE}
       AI_SERVICE_URL: http://ai:8000
+      MFA_SECRET_KEY: ${MFA_SECRET_KEY}
+      JWT_PRIVATE_KEY_PATH: /run/lawvault/keys/jwt-ed25519.pem
+      # Dev runs over http://localhost; production keeps the default (Secure cookies).
+      COOKIE_SECURE: 'false'
+    # Keys created by scripts/bootstrap-env.sh (owned by the host user; the image runs as uid 1000 `node`).
+    volumes: ['./.data/keys:/run/lawvault/keys:ro']
     ports: ['127.0.0.1:${API_PORT:-3000}:3000']
     networks: [internal, edge]
     mem_limit: 384m

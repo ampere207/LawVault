@@ -91,7 +91,11 @@ export interface Decision {
 
 const allow = (reason = 'ALLOWED'): Decision => ({ allow: true, reason });
 const deny = (reason: string): Decision => ({ allow: false, reason });
-const needs = (requires: Requirement, reason: string): Decision => ({ allow: false, reason, requires });
+const needs = (requires: Requirement, reason: string): Decision => ({
+  allow: false,
+  reason,
+  requires,
+});
 
 const memberOrShared = (c: ResourceCtx) => !!(c.isCaseMember || c.sharedWithActor);
 const hasReason = (c: ResourceCtx) => typeof c.reason === 'string' && c.reason.trim().length >= 5;
@@ -105,7 +109,9 @@ function decideForRole(role: Role, action: Action, actor: Actor, c: ResourceCtx)
       case 'devices.manage':
         return allow();
       case 'audit.view':
-        return c.auditScope === 'system' ? allow('ALLOWED_SYSTEM_AUDIT_NO_CONTENT') : deny('AUDIT_SCOPE');
+        return c.auditScope === 'system'
+          ? allow('ALLOWED_SYSTEM_AUDIT_NO_CONTENT')
+          : deny('AUDIT_SCOPE');
       default:
         return null;
     }
@@ -129,7 +135,8 @@ function decideForRole(role: Role, action: Action, actor: Actor, c: ResourceCtx)
 
     case 'evidence.upload':
       if (role === 'FIELD_OFFICER') return c.isAssigned ? allow() : deny('NOT_ASSIGNED');
-      if (role === 'INVESTIGATOR' || role === 'SUPERVISOR') return c.isCaseMember ? allow() : deny('NOT_CASE_MEMBER');
+      if (role === 'INVESTIGATOR' || role === 'SUPERVISOR')
+        return c.isCaseMember ? allow() : deny('NOT_CASE_MEMBER');
       if (role === 'FORENSIC_ANALYST') {
         if (!memberOrShared(c)) return deny('NOT_SHARED');
         return c.originOrg === 'FSL' ? allow() : deny('FSL_ORIGIN_ONLY');
@@ -137,8 +144,10 @@ function decideForRole(role: Role, action: Action, actor: Actor, c: ResourceCtx)
       return null;
 
     case 'evidence.viewMeta':
-      if (role === 'FIELD_OFFICER') return c.isOwnCapture || c.isAssigned ? allow() : deny('NOT_ASSIGNED');
-      if (role === 'INVESTIGATOR' || role === 'SUPERVISOR') return c.isCaseMember ? allow() : deny('NOT_CASE_MEMBER');
+      if (role === 'FIELD_OFFICER')
+        return c.isOwnCapture || c.isAssigned ? allow() : deny('NOT_ASSIGNED');
+      if (role === 'INVESTIGATOR' || role === 'SUPERVISOR')
+        return c.isCaseMember ? allow() : deny('NOT_CASE_MEMBER');
       if (role === 'FORENSIC_ANALYST' || role === 'LEGAL_REVIEWER')
         return c.sharedWithActor ? allow() : deny('NOT_SHARED');
       return null;
@@ -151,7 +160,10 @@ function decideForRole(role: Role, action: Action, actor: Actor, c: ResourceCtx)
       }
       const related =
         role === 'INVESTIGATOR' || role === 'SUPERVISOR' ? !!c.isCaseMember : !!c.sharedWithActor;
-      if (!related) return deny(role === 'INVESTIGATOR' || role === 'SUPERVISOR' ? 'NOT_CASE_MEMBER' : 'NOT_SHARED');
+      if (!related)
+        return deny(
+          role === 'INVESTIGATOR' || role === 'SUPERVISOR' ? 'NOT_CASE_MEMBER' : 'NOT_SHARED',
+        );
       if (sealed && !c.approvalGranted) return needs('APPROVAL', 'SEALED_NEEDS_APPROVAL');
       return allow();
     }
@@ -160,7 +172,10 @@ function decideForRole(role: Role, action: Action, actor: Actor, c: ResourceCtx)
       if (role === 'FIELD_OFFICER') return deny('ROLE_CANNOT_DOWNLOAD');
       const related =
         role === 'INVESTIGATOR' || role === 'SUPERVISOR' ? !!c.isCaseMember : !!c.sharedWithActor;
-      if (!related) return deny(role === 'INVESTIGATOR' || role === 'SUPERVISOR' ? 'NOT_CASE_MEMBER' : 'NOT_SHARED');
+      if (!related)
+        return deny(
+          role === 'INVESTIGATOR' || role === 'SUPERVISOR' ? 'NOT_CASE_MEMBER' : 'NOT_SHARED',
+        );
       if (c.sensitivity === 'RESTRICTED' || c.sensitivity === 'SEALED')
         if (!c.approvalGranted) return needs('APPROVAL', `${c.sensitivity}_NEEDS_APPROVAL`);
       // Originals need a stated reason, except for court reviewers working on shared items.
@@ -179,11 +194,18 @@ function decideForRole(role: Role, action: Action, actor: Actor, c: ResourceCtx)
         if (!c.sharedWithActor) return deny('NOT_SHARED');
         return c.toOrg === 'POLICE' ? allow() : deny('FSL_RETURNS_TO_POLICE_ONLY');
       }
-      if (role === 'SUPERVISOR') return c.caseInActorOrg || c.isCaseMember ? allow() : deny('NOT_ORG_CASE');
+      if (role === 'SUPERVISOR')
+        return c.caseInActorOrg || c.isCaseMember ? allow() : deny('NOT_ORG_CASE');
       return null;
 
     case 'custody.accept':
-      if (role === 'FIELD_OFFICER' || role === 'INVESTIGATOR' || role === 'FORENSIC_ANALYST' || role === 'SUPERVISOR' || role === 'LEGAL_REVIEWER')
+      if (
+        role === 'FIELD_OFFICER' ||
+        role === 'INVESTIGATOR' ||
+        role === 'FORENSIC_ANALYST' ||
+        role === 'SUPERVISOR' ||
+        role === 'LEGAL_REVIEWER'
+      )
         return c.isRecipient ? allow() : deny('NOT_RECIPIENT');
       return null;
 
@@ -193,9 +215,12 @@ function decideForRole(role: Role, action: Action, actor: Actor, c: ResourceCtx)
       return c.requesterId === actor.userId ? deny('SELF_APPROVAL_FORBIDDEN') : allow();
 
     case 'legalHold.set':
-      if (role === 'SUPERVISOR') return c.caseInActorOrg || c.isCaseMember ? allow() : deny('NOT_ORG_CASE');
+      if (role === 'SUPERVISOR')
+        return c.caseInActorOrg || c.isCaseMember ? allow() : deny('NOT_ORG_CASE');
       if (role === 'INVESTIGATOR')
-        return c.isCaseMember ? needs('APPROVAL', 'INVESTIGATOR_REQUESTS_HOLD') : deny('NOT_CASE_MEMBER');
+        return c.isCaseMember
+          ? needs('APPROVAL', 'INVESTIGATOR_REQUESTS_HOLD')
+          : deny('NOT_CASE_MEMBER');
       return null;
 
     case 'legalHold.release':
@@ -205,22 +230,27 @@ function decideForRole(role: Role, action: Action, actor: Actor, c: ResourceCtx)
 
     case 'analysis.run':
     case 'correlation.review':
-      if (role === 'INVESTIGATOR' || role === 'SUPERVISOR') return c.isCaseMember ? allow() : deny('NOT_CASE_MEMBER');
+      if (role === 'INVESTIGATOR' || role === 'SUPERVISOR')
+        return c.isCaseMember ? allow() : deny('NOT_CASE_MEMBER');
       if (role === 'FORENSIC_ANALYST') return c.sharedWithActor ? allow() : deny('NOT_SHARED');
       return null;
 
     case 'dossier.generate':
-      if (role === 'INVESTIGATOR' || role === 'SUPERVISOR') return c.isCaseMember ? allow() : deny('NOT_CASE_MEMBER');
+      if (role === 'INVESTIGATOR' || role === 'SUPERVISOR')
+        return c.isCaseMember ? allow() : deny('NOT_CASE_MEMBER');
       return null;
 
     case 'dossier.view':
-      if (role === 'INVESTIGATOR' || role === 'SUPERVISOR') return c.isCaseMember ? allow() : deny('NOT_CASE_MEMBER');
+      if (role === 'INVESTIGATOR' || role === 'SUPERVISOR')
+        return c.isCaseMember ? allow() : deny('NOT_CASE_MEMBER');
       if (role === 'LEGAL_REVIEWER') return c.sharedWithActor ? allow() : deny('NOT_SHARED');
       return null;
 
     case 'copilot.query':
-      if (role === 'INVESTIGATOR' || role === 'SUPERVISOR') return c.isCaseMember ? allow() : deny('NOT_CASE_MEMBER');
-      if (role === 'FORENSIC_ANALYST' || role === 'LEGAL_REVIEWER') return c.sharedWithActor ? allow() : deny('NOT_SHARED');
+      if (role === 'INVESTIGATOR' || role === 'SUPERVISOR')
+        return c.isCaseMember ? allow() : deny('NOT_CASE_MEMBER');
+      if (role === 'FORENSIC_ANALYST' || role === 'LEGAL_REVIEWER')
+        return c.sharedWithActor ? allow() : deny('NOT_SHARED');
       return null;
 
     case 'users.manage':
@@ -231,7 +261,8 @@ function decideForRole(role: Role, action: Action, actor: Actor, c: ResourceCtx)
       if (role === 'FIELD_OFFICER') return c.auditScope === 'own' ? allow() : deny('AUDIT_SCOPE');
       if (role === 'INVESTIGATOR' || role === 'FORENSIC_ANALYST')
         return c.auditScope === 'case' && memberOrShared(c) ? allow() : deny('AUDIT_SCOPE');
-      if (role === 'SUPERVISOR') return c.auditScope === 'case' || c.auditScope === 'org' ? allow() : deny('AUDIT_SCOPE');
+      if (role === 'SUPERVISOR')
+        return c.auditScope === 'case' || c.auditScope === 'org' ? allow() : deny('AUDIT_SCOPE');
       return null;
   }
 }

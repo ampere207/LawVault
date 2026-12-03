@@ -7,7 +7,9 @@ COPY pnpm-workspace.yaml package.json pnpm-lock.yaml tsconfig.base.json ./
 COPY apps/api/package.json apps/api/
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile --filter @lawvault/api...
 COPY apps/api apps/api
-RUN pnpm --filter @lawvault/api build \
+# The Prisma client is generated (git-ignored, excluded by .dockerignore), so generate it here.
+RUN pnpm --filter @lawvault/api exec prisma generate \
+ && pnpm --filter @lawvault/api build \
  && pnpm --filter @lawvault/api deploy --prod --legacy /out
 
 FROM node:24-slim

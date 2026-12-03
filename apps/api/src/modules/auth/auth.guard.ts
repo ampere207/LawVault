@@ -33,16 +33,29 @@ export class AuthGuard implements CanActivate {
     await this.tokens.assertSessionActive(claims.sid);
 
     // Status and roles are read fresh so suspensions and role changes apply on the next request.
-    const user = await this.db.user.findUnique({ where: { id: claims.sub }, include: { org: true } });
+    const user = await this.db.user.findUnique({
+      where: { id: claims.sub },
+      include: { org: true },
+    });
     if (!user) throw problems.unauthenticated('SESSION_REVOKED');
-    req.actor = { userId: user.id, org: user.org.code, roles: user.roles, status: user.status, mfa: claims.mfa };
+    req.actor = {
+      userId: user.id,
+      org: user.org.code,
+      roles: user.roles,
+      status: user.status,
+      mfa: claims.mfa,
+    };
     (req as AuthedRequest & { sid?: string }).sid = claims.sid;
 
     const meta = this.reflector.getAllAndOverride<CanMeta | undefined>(CAN, targets);
-    const decision = meta ? can(req.actor, meta.action) : can(req.actor, 'audit.view', { auditScope: 'own' });
+    const decision = meta
+      ? can(req.actor, meta.action)
+      : can(req.actor, 'audit.view', { auditScope: 'own' });
     // Without @Can, still reject inactive accounts / missing MFA (the policy's global rules).
     if (!meta && (decision.reason === 'ACCOUNT_INACTIVE' || decision.requires === 'MFA_STEP_UP')) {
-      throw decision.reason === 'ACCOUNT_INACTIVE' ? problems.unauthenticated('ACCOUNT_INACTIVE') : problems.forbidden(decision.reason, decision.requires);
+      throw decision.reason === 'ACCOUNT_INACTIVE'
+        ? problems.unauthenticated('ACCOUNT_INACTIVE')
+        : problems.forbidden(decision.reason, decision.requires);
     }
     if (meta && !decision.allow) {
       await this.audit.record({

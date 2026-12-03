@@ -47,9 +47,17 @@ export class TokensService {
         algorithms: ['EdDSA'],
         typ: 'at+jwt',
       });
-      return { sub: String(payload.sub), org: payload['org'] as OrgCode, roles: payload['roles'] as Role[], sid: String(payload['sid']), mfa: payload['mfa'] === true };
+      return {
+        sub: String(payload.sub),
+        org: payload['org'] as OrgCode,
+        roles: payload['roles'] as Role[],
+        sid: String(payload['sid']),
+        mfa: payload['mfa'] === true,
+      };
     } catch (e) {
-      throw problems.unauthenticated(e instanceof joseErrors.JWTExpired ? 'TOKEN_EXPIRED' : 'TOKEN_INVALID');
+      throw problems.unauthenticated(
+        e instanceof joseErrors.JWTExpired ? 'TOKEN_EXPIRED' : 'TOKEN_INVALID',
+      );
     }
   }
 
@@ -67,7 +75,12 @@ export class TokensService {
 
   async verifyMfa(token: string): Promise<string> {
     try {
-      const { payload } = await jwtVerify(token, this.keys.jwtPublic, { issuer: ISSUER, audience: 'lawvault-mfa', algorithms: ['EdDSA'], typ: 'mfa+jwt' });
+      const { payload } = await jwtVerify(token, this.keys.jwtPublic, {
+        issuer: ISSUER,
+        audience: 'lawvault-mfa',
+        algorithms: ['EdDSA'],
+        typ: 'mfa+jwt',
+      });
       return String(payload.sub);
     } catch {
       throw problems.unauthenticated('MFA_TOKEN_INVALID', 'Sign in again with your password.');
@@ -75,7 +88,12 @@ export class TokensService {
   }
 
   /** New session + first refresh token. */
-  async openSession(userId: string, clientType: 'web' | 'mobile', ip?: string, deviceInfo?: string) {
+  async openSession(
+    userId: string,
+    clientType: 'web' | 'mobile',
+    ip?: string,
+    deviceInfo?: string,
+  ) {
     const sid = uuidv7();
     const refresh = randomToken();
     const expiresAt = new Date(Date.now() + config().REFRESH_TOKEN_TTL_SEC * 1000);
@@ -99,21 +117,33 @@ export class TokensService {
    * is revoked (spec §11.2 reuse detection).
    */
   async rotate(refresh: string) {
-    const row = await this.db.refreshToken.findUnique({ where: { tokenHash: sha256Hex(refresh) }, include: { session: true } });
+    const row = await this.db.refreshToken.findUnique({
+      where: { tokenHash: sha256Hex(refresh) },
+      include: { session: true },
+    });
     if (!row) throw problems.unauthenticated('REFRESH_INVALID');
     const s = row.session;
     if (s.revokedAt) throw problems.unauthenticated('SESSION_REVOKED');
-    if (s.expiresAt.getTime() < Date.now()) throw problems.unauthenticated('REFRESH_INVALID', 'Session expired.');
+    if (s.expiresAt.getTime() < Date.now())
+      throw problems.unauthenticated('REFRESH_INVALID', 'Session expired.');
     if (row.usedAt) {
       await this.revokeSession(s.id, 'REFRESH_REUSE_DETECTED');
-      throw problems.unauthenticated('REFRESH_REUSED', 'This sign-in was revoked for your safety. Sign in again.');
+      throw problems.unauthenticated(
+        'REFRESH_REUSED',
+        'This sign-in was revoked for your safety. Sign in again.',
+      );
     }
     const next = randomToken();
     // Mark-used and insert in one transaction; the conditional update guards against concurrent reuse.
     const used = await this.db.$transaction(async (tx) => {
-      const u = await tx.refreshToken.updateMany({ where: { id: row.id, usedAt: null }, data: { usedAt: new Date() } });
+      const u = await tx.refreshToken.updateMany({
+        where: { id: row.id, usedAt: null },
+        data: { usedAt: new Date() },
+      });
       if (u.count !== 1) return false;
-      await tx.refreshToken.create({ data: { id: uuidv7(), sessionId: s.id, tokenHash: sha256Hex(next) } });
+      await tx.refreshToken.create({
+        data: { id: uuidv7(), sessionId: s.id, tokenHash: sha256Hex(next) },
+      });
       return true;
     });
     if (!used) {
@@ -124,12 +154,18 @@ export class TokensService {
   }
 
   async revokeSession(sid: string, reason: string): Promise<void> {
-    await this.db.session.updateMany({ where: { id: sid, revokedAt: null }, data: { revokedAt: new Date(), revokeReason: reason } });
+    await this.db.session.updateMany({
+      where: { id: sid, revokedAt: null },
+      data: { revokedAt: new Date(), revokeReason: reason },
+    });
     await this.redis.set(SESSION_KEY(sid), 'revoked', 'EX', config().REFRESH_TOKEN_TTL_SEC);
   }
 
   async revokeAllForUser(userId: string, reason: string): Promise<number> {
-    const live = await this.db.session.findMany({ where: { userId, revokedAt: null }, select: { id: true } });
+    const live = await this.db.session.findMany({
+      where: { userId, revokedAt: null },
+      select: { id: true },
+    });
     for (const s of live) await this.revokeSession(s.id, reason);
     return live.length;
   }
@@ -139,7 +175,10 @@ export class TokensService {
     const cached = await this.redis.get(SESSION_KEY(sid));
     if (cached === 'active') return;
     if (cached === 'revoked') throw problems.unauthenticated('SESSION_REVOKED');
-    const s = await this.db.session.findUnique({ where: { id: sid }, select: { revokedAt: true, expiresAt: true } });
+    const s = await this.db.session.findUnique({
+      where: { id: sid },
+      select: { revokedAt: true, expiresAt: true },
+    });
     if (!s || s.revokedAt || s.expiresAt.getTime() < Date.now()) {
       await this.redis.set(SESSION_KEY(sid), 'revoked', 'EX', 300);
       throw problems.unauthenticated('SESSION_REVOKED');

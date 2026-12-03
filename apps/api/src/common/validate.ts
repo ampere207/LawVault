@@ -6,7 +6,10 @@ export function parse<T extends z.ZodType>(schema: T, value: unknown): z.infer<T
   const r = schema.safeParse(value);
   if (!r.success) {
     const issues = r.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message }));
-    throw problems.validation(issues.map((i) => `${i.path || '(root)'}: ${i.message}`).join('; '), issues);
+    throw problems.validation(
+      issues.map((i) => `${i.path || '(root)'}: ${i.message}`).join('; '),
+      issues,
+    );
   }
   return r.data;
 }

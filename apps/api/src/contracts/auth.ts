@@ -23,7 +23,13 @@ export const MfaVerifyRequest = z
   .meta({ id: 'MfaVerifyRequest' });
 
 export const AuthUser = z
-  .object({ id: z.uuid(), username: z.string(), name: z.string(), org: OrgCodeSchema, roles: z.array(RoleSchema) })
+  .object({
+    id: z.uuid(),
+    username: z.string(),
+    name: z.string(),
+    org: OrgCodeSchema,
+    roles: z.array(RoleSchema),
+  })
   .meta({ id: 'AuthUser' });
 
 export const TokenResponse = z
@@ -36,9 +42,10 @@ export const TokenResponse = z
   })
   .meta({ id: 'TokenResponse' });
 
-export const RefreshRequest = z
-  .object({ refreshToken: z.string().optional() })
-  .meta({ id: 'RefreshRequest', description: 'Mobile sends the refresh token in the body; web uses the cookie + X-CSRF-Token.' });
+export const RefreshRequest = z.object({ refreshToken: z.string().optional() }).meta({
+  id: 'RefreshRequest',
+  description: 'Mobile sends the refresh token in the body; web uses the cookie + X-CSRF-Token.',
+});
 
 export const authRoutes = {
   login: route({
@@ -72,13 +79,20 @@ export const authRoutes = {
     auth: false,
     body: MfaVerifyRequest,
     response: { status: 200, schema: TokenResponse },
-    errors: ['MFA_TOKEN_INVALID', 'MFA_INVALID', 'MFA_NOT_ENROLLED', 'ACCOUNT_LOCKED', 'RATE_LIMITED'],
+    errors: [
+      'MFA_TOKEN_INVALID',
+      'MFA_INVALID',
+      'MFA_NOT_ENROLLED',
+      'ACCOUNT_LOCKED',
+      'RATE_LIMITED',
+    ],
   }),
   refresh: route({
     operationId: 'authRefresh',
     method: 'post',
     path: '/auth/refresh',
-    summary: 'Rotate the refresh token and get a new access token. Reusing an old token revokes the session.',
+    summary:
+      'Rotate the refresh token and get a new access token. Reusing an old token revokes the session.',
     tags: ['auth'],
     auth: false,
     body: RefreshRequest,

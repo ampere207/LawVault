@@ -14,7 +14,8 @@ export interface CanMeta {
   resourceType?: string;
 }
 /** Coarse, role-level policy check in the guard. Fine-grained checks happen in services with the loaded resource. */
-export const Can = (action: Action, resourceType?: string) => SetMetadata(CAN, { action, scope: 'role-only', resourceType } satisfies CanMeta);
+export const Can = (action: Action, resourceType?: string) =>
+  SetMetadata(CAN, { action, scope: 'role-only', resourceType } satisfies CanMeta);
 
 export type AuthedRequest = FastifyRequest & { actor?: Actor };
 

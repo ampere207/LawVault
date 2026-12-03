@@ -43,7 +43,8 @@ export const auditRoutes = {
     operationId: 'auditList',
     method: 'get',
     path: '/audit',
-    summary: 'Audit events (system admin: all, no content; supervisor: own org; others: own actions). Cursor-paginated.',
+    summary:
+      'Audit events (system admin: all, no content; supervisor: own org; others: own actions). Cursor-paginated.',
     tags: ['audit'],
     auth: true,
     query: AuditQuery,
@@ -54,7 +55,8 @@ export const auditRoutes = {
     operationId: 'auditVerifyChain',
     method: 'get',
     path: '/audit/verify-chain',
-    summary: 'Recompute the audit hash chain and report the first broken link, if any (system admin).',
+    summary:
+      'Recompute the audit hash chain and report the first broken link, if any (system admin).',
     tags: ['audit'],
     auth: true,
     response: { status: 200, schema: AuditChainReport },

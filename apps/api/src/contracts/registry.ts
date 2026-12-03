@@ -26,7 +26,8 @@ export interface RouteContract {
 export const contracts: RouteContract[] = [];
 
 export function route<const T extends RouteContract>(def: T): T {
-  if (contracts.some((c) => c.operationId === def.operationId)) throw new Error(`duplicate operationId ${def.operationId}`);
+  if (contracts.some((c) => c.operationId === def.operationId))
+    throw new Error(`duplicate operationId ${def.operationId}`);
   contracts.push(def);
   return def;
 }

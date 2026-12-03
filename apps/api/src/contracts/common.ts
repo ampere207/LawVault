@@ -2,9 +2,18 @@ import { z } from 'zod';
 
 export const OrgCodeSchema = z.enum(['POLICE', 'FSL', 'COURT']).meta({ id: 'OrgCode' });
 export const RoleSchema = z
-  .enum(['FIELD_OFFICER', 'INVESTIGATOR', 'FORENSIC_ANALYST', 'SUPERVISOR', 'LEGAL_REVIEWER', 'SYSTEM_ADMIN'])
+  .enum([
+    'FIELD_OFFICER',
+    'INVESTIGATOR',
+    'FORENSIC_ANALYST',
+    'SUPERVISOR',
+    'LEGAL_REVIEWER',
+    'SYSTEM_ADMIN',
+  ])
   .meta({ id: 'Role' });
-export const UserStatusSchema = z.enum(['ACTIVE', 'SUSPENDED', 'REVOKED']).meta({ id: 'UserStatus' });
+export const UserStatusSchema = z
+  .enum(['ACTIVE', 'SUSPENDED', 'REVOKED'])
+  .meta({ id: 'UserStatus' });
 
 export const ProblemSchema = z
   .object({

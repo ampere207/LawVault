@@ -8,9 +8,14 @@ FLUTTER   ?= $(HOME)/sdk/flutter/bin/flutter
 DART      ?= $(HOME)/sdk/flutter/bin/dart
 MOBILE    := apps/mobile
 # Windows-side clone used for Android builds, `flutter run` and golden tests (ADR-002).
-WIN_DIR   ?= /mnt/d/Desktop/Dev/Flutter Dev/lawvault
-WIN_DIR_W ?= D:\\Desktop\\Dev\\Flutter Dev\\lawvault
-PWSH      ?= /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe
+# Per-machine values go in the git-ignored `local.mk` (see `local.mk.example`), e.g.
+#   WIN_DIR = /mnt/c/Users/<you>/dev/lawvault
+#   FLUTTER_WIN = C:\Users\<you>\sdk\flutter\bin\flutter.bat
+-include local.mk
+WIN_DIR     ?= /mnt/d/Desktop/Dev/Flutter Dev/lawvault
+WIN_DIR_W   ?= $(shell wslpath -w "$(WIN_DIR)" 2>/dev/null)
+FLUTTER_WIN ?= flutter
+PWSH        ?= /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe
 LOCALBIN  := $(HOME)/.local/bin
 
 define todo
@@ -38,10 +43,25 @@ tokens: ## Regenerate design tokens (CSS, Tailwind theme, Dart, fonts)
 
 # ---------------------------------------------------------------- stack
 .PHONY: up
-up: ## Start the core stack and wait until every service is healthy
-	@test -f infra/.env || ./scripts/bootstrap-env.sh
+up: ## Start the core stack, wait until every service is healthy, apply DB migrations
+	@./scripts/bootstrap-env.sh
 	$(COMPOSE) up -d --build --wait --wait-timeout 300
+	@$(MAKE) --no-print-directory migrate
 	@$(COMPOSE) ps --format 'table {{.Service}}\t{{.Status}}'
+
+# Host-side commands reach the stack through 127.0.0.1:$PG_HOST_PORT instead of the compose hostname.
+HOST_ENV = set -a && . ./infra/.env && set +a && \
+  export DATABASE_URL="$${DATABASE_URL/@postgres:5432/@127.0.0.1:$${PG_HOST_PORT:-5432}}" \
+         REDIS_URL="$${REDIS_URL/redis:6379/127.0.0.1:$${REDIS_HOST_PORT:-6379}}" \
+         JWT_PRIVATE_KEY_PATH="$(CURDIR)/infra/.data/keys/jwt-ed25519.pem"
+
+.PHONY: migrate
+migrate: ## Apply committed Prisma migrations to the dev database (prisma migrate deploy)
+	@$(HOST_ENV) && cd apps/api && pnpm exec prisma migrate deploy
+
+.PHONY: seed
+seed: ## Seed orgs + personas with TOTP (dev only; secrets printed once). Demo case added in P1.8
+	@$(HOST_ENV) && pnpm --filter @lawvault/api build >/dev/null && node apps/api/dist/scripts/seed.js
 
 .PHONY: down
 down: ## Stop the core stack (volumes are kept)
@@ -92,7 +112,7 @@ storybook: ## Storybook design-system gallery (http://localhost:6006)
 
 # ---------------------------------------------------------------- mobile (Windows host, ADR-002)
 .PHONY: mobile-sync
-mobile-sync: ## Mirror apps/mobile into the Windows copy (D:\Desktop\Dev\Flutter Dev\lawvault)
+mobile-sync: ## Mirror apps/mobile into the Windows copy ($$WIN_DIR, set in local.mk)
 	@mkdir -p "$(WIN_DIR)/apps"
 	rsync -a --delete \
 	  --exclude build/ --exclude .dart_tool/ --exclude android/.gradle/ --exclude android/local.properties \
@@ -101,23 +121,23 @@ mobile-sync: ## Mirror apps/mobile into the Windows copy (D:\Desktop\Dev\Flutter
 
 .PHONY: mobile-run
 mobile-run: mobile-sync ## flutter run (dev flavour) on the phone connected to Windows
-	$(PWSH) -NoProfile -Command "cd '$(WIN_DIR_W)\\apps\\mobile'; flutter pub get; flutter run -t lib/main_dev.dart"
+	$(PWSH) -NoProfile -Command "cd '$(WIN_DIR_W)\\apps\\mobile'; & '$(FLUTTER_WIN)' pub get; & '$(FLUTTER_WIN)' run -t lib/main_dev.dart"
 
 .PHONY: mobile-goldens
 mobile-goldens: mobile-sync ## Regenerate + verify Flutter goldens on Windows, copy PNGs back
-	$(PWSH) -NoProfile -Command "cd '$(WIN_DIR_W)\\apps\\mobile'; flutter pub get; flutter test --tags golden --update-goldens; if (\$$LASTEXITCODE -ne 0) { exit 1 }; flutter test --tags golden"
+	$(PWSH) -NoProfile -Command "cd '$(WIN_DIR_W)\\apps\\mobile'; & '$(FLUTTER_WIN)' pub get; & '$(FLUTTER_WIN)' test --tags golden --update-goldens; if (\$$LASTEXITCODE -ne 0) { exit 1 }; & '$(FLUTTER_WIN)' test --tags golden"
 	rsync -a --include '*/' --include '*.png' --exclude '*' --exclude '**/failures/' "$(WIN_DIR)/apps/mobile/test/" $(MOBILE)/test/
 
 .PHONY: test-mobile-goldens
 test-mobile-goldens: mobile-sync ## Verify goldens on Windows without updating them
-	$(PWSH) -NoProfile -Command "cd '$(WIN_DIR_W)\\apps\\mobile'; flutter pub get; flutter test --tags golden"
+	$(PWSH) -NoProfile -Command "cd '$(WIN_DIR_W)\\apps\\mobile'; & '$(FLUTTER_WIN)' pub get; & '$(FLUTTER_WIN)' test --tags golden"
 
 .PHONY: mobile-apk
 mobile-apk: mobile-sync ## Build a debug APK on Windows
-	$(PWSH) -NoProfile -Command "cd '$(WIN_DIR_W)\\apps\\mobile'; flutter build apk --debug -t lib/main_dev.dart"
+	$(PWSH) -NoProfile -Command "cd '$(WIN_DIR_W)\\apps\\mobile'; & '$(FLUTTER_WIN)' build apk --debug -t lib/main_dev.dart"
 
 # ---------------------------------------------------------------- later milestones (stubs)
-.PHONY: fabric-up fabric-down fabric-reset test-cc seed demo e2e api-client anchor-now
+.PHONY: fabric-up fabric-down fabric-reset test-cc demo e2e api-client anchor-now
 fabric-up: ## 3-org Fabric network + chaincode (P1.3)
 	$(call todo,P1.3 Fabric network & chaincode)
 fabric-down: ## Stop Fabric network (P1.3)
@@ -126,8 +146,6 @@ fabric-reset: ## Reset Fabric network (P1.3)
 	$(call todo,P1.3 Fabric network & chaincode)
 test-cc: ## Chaincode tests (P1.3)
 	$(call todo,P1.3 Fabric network & chaincode)
-seed: ## Seed orgs, personas, demo case (P1.8)
-	$(call todo,P1.8 Phase-1 demo polish)
 demo: ## Scripted end-to-end demo (P1.8)
 	$(call todo,P1.8 Phase-1 demo polish)
 e2e: ## Playwright journey tests (P1.4)
