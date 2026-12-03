@@ -19,6 +19,8 @@ dependencies:
   flutter_secure_storage: ^11.2.0
   lawvault_api:
     path: packages/lawvault_api
+  image_picker: ^1.2.4
+  crypto: ^3.0.8
 
 dev_dependencies:
   flutter_test:

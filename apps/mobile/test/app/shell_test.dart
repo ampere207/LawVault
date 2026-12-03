@@ -1,8 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lawvault_api/lawvault_api.dart';
 import 'package:lawvault_mobile/app/app.dart';
 import 'package:lawvault_mobile/app/config.dart';
 import 'package:lawvault_mobile/features/auth/data/token_store.dart';
+import 'package:lawvault_mobile/features/capture/presentation/capture_screen.dart';
+import 'package:lawvault_mobile/features/tasks/presentation/tasks_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_auth.dart';
@@ -25,6 +28,10 @@ Future<FakeAuthRepository> _boot(
           AppConfig(flavor: flavor, apiBaseUrl: 'http://test.invalid/api/v1'),
         ),
         ...authOverrides(repo, store),
+        custodyInboxProvider.overrideWith(
+          (ref) async => CustodyInbox(incoming: const [], holding: const []),
+        ),
+        openCasesProvider.overrideWith((ref) async => const <CaseSummary>[]),
       ],
       child: const LawVaultApp(),
     ),
@@ -39,7 +46,7 @@ Future<FakeAuthRepository> _boot(
 void main() {
   testWidgets('splash opens the tab shell with five destinations', (t) async {
     await _boot(t, Flavor.dev);
-    expect(find.text('No tasks assigned'), findsOneWidget);
+    expect(find.text('Nothing waiting for you'), findsOneWidget);
     for (final key in ['tasks', 'map', 'capture', 'queue', 'me']) {
       expect(find.byKey(ValueKey('nav-$key')), findsOneWidget);
     }
@@ -50,7 +57,9 @@ void main() {
     await _boot(t, Flavor.dev);
     await t.tap(find.byKey(const ValueKey('nav-capture')));
     await t.pump(const Duration(milliseconds: 300));
-    expect(find.text('Secure capture arrives in P1.6'), findsOneWidget);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.text('No open cases'), findsOneWidget);
   });
 
   testWidgets('dev build exposes /dev/gallery from Me', (t) async {
