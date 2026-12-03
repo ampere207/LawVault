@@ -6,7 +6,8 @@
 ## Current position
 
 - **Phase:** 2 — Research core
-- **Milestone:** P2.6 Tamper screening done 2026-12-04 — next: Phase-2 full test pass, then P3.1
+- **Milestone:** Phase 2 complete and tested 2026-12-04. **Scope for the guide review ends at Phase 2** (maintainer
+  decision): no Phase-3 work; only fixes and demo polish for Phases 1–2.
 - **Process (2026-12-03, maintainer request):** speed first — only this file is kept current; full test suites run at the end of each phase, typecheck before each commit.
 - **Branch:** `main` (no feature branches)
 - **Handoff:** see `docs/HANDOFF.md` for the detailed done/left list and known issues.
@@ -123,6 +124,17 @@ correlation-train` once per machine before `make ai-worker`.
   (`PG_HOST_PORT`, `REDIS_HOST_PORT`).
 
 ## Session log
+
+### 2026-12-04 — Phase-2 full test pass
+
+- `make lint`: clean (TS lint + typecheck + Prettier, ruff + mypy, dart format).
+- `make test`: API 435, web 50, design tokens 124, API client 9, lv-crypto 30, AI 51, mobile analyze + 48 widget/unit
+  (1 skipped) — all pass. `make test-cc`: pass (core 73 % coverage).
+- Playwright (`make test-web`): 94 pass. The two evidence-detail 1440 px baselines (dark/light) still showed the P1.4
+  layout (no Phones nav, no Content/Extracted/Screening-flags tabs, no Fingerprint panel); re-generated after
+  checking the new screenshot is the intended page. API calls in that test are mocked, so the baseline is stable.
+- Mobile goldens on Windows (`make test-mobile-goldens`): 8 pass. `jcs_test.dart` failed to load on Windows
+  because `mobile-sync` mirrored only `apps/mobile`; it now also mirrors `packages/contracts/test-vectors`.
 
 ### 2026-12-04 — P2.6 Tamper screening
 
