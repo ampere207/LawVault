@@ -24,6 +24,21 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>LawVault uses the camera to capture evidence, which is sealed on this phone.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>LawVault records sound with evidence videos.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>LawVault records where evidence was captured. Capture still works without it.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+		<string>processing</string>
+	</array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>lawvault.queue.sync</string>
+	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

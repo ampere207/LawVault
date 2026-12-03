@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lawvault_api/lawvault_api.dart';
 import 'package:lawvault_mobile/app/config.dart';
 import 'package:lawvault_mobile/features/auth/data/auth_repository.dart';
+import 'package:lawvault_mobile/features/queue/data/sync_engine.dart';
 
 /// A failed capture step with a stable code and a plain-language message (spec §19.8).
 class CaptureFailure implements Exception {
@@ -116,14 +117,22 @@ String mimeTypeFor(String path) {
   };
 }
 
-/// Online capture upload (P1.6): the same path as the web — declare name/type/size/SHA-256, send the bytes with
-/// tus 1.0 (resumable), then wait while the server re-hashes, encrypts, stores and registers on the ledger.
-class CaptureRepository {
+RemoteUpload _remote(UploadSession s) => (
+  id: s.id,
+  uploadUrl: s.uploadUrl,
+  state: s.state.value,
+  offset: s.offset,
+  evidenceId: s.evidenceId,
+  failureCode: s.failureCode,
+);
+
+/// Capture network calls over the generated client: declare (signed or unsigned), tus HEAD/PATCH, upload and
+/// evidence status. Used by the sync engine (P2.2); errors become [CaptureFailure]s with stable codes.
+class CaptureRepository implements SyncTransport {
   CaptureRepository(this._api, this._apiBaseUrl);
 
   final LawvaultApi _api;
   final String _apiBaseUrl;
-  static const int chunkBytes = 4 * 1024 * 1024;
   static const _tus = {'Tus-Resumable': '1.0.0'};
 
   Future<T> _call<T>(Future<Response<T>> Function() f) async {
@@ -133,6 +142,9 @@ class CaptureRepository {
       throw CaptureFailure.from(e);
     }
   }
+
+  String _url(String path) =>
+      Uri.parse(_apiBaseUrl).replace(path: path).toString();
 
   /// Cases the user can add evidence to (open ones).
   Future<List<CaseSummary>> openCases() async {
@@ -145,26 +157,15 @@ class CaptureRepository {
         .toList();
   }
 
-  Future<UploadSession> declare(
-    String caseId,
-    CreateUploadRequest body,
-    String idempotencyKey,
-  ) => _call(
-    () => _api.getEvidenceApi().createUpload(
-      id: caseId,
-      idempotencyKey: idempotencyKey,
-      createUploadRequest: body,
-    ),
-  );
-
-  /// Declares a device-signed capture (P2.1). Sent as a plain map so the server sees exactly the signed JSON.
-  Future<UploadSession> declareSigned({
+  @override
+  Future<RemoteUpload> declareSigned({
     required String captureId,
     required String deviceId,
     required String caseId,
     required Map<String, Object?> manifest,
     required String signature,
   }) async {
+    // Sent as a plain map so the server sees exactly the JSON that was signed.
     final body = await _call(
       () => _api.dio.post<Map<String, dynamic>>(
         '/captures',
@@ -177,103 +178,82 @@ class CaptureRepository {
         },
       ),
     );
-    return UploadSession.fromJson(body['upload'] as Map<String, dynamic>);
+    return _remote(
+      UploadSession.fromJson(body['upload'] as Map<String, dynamic>),
+    );
   }
 
-  /// Sends the file from wherever the server says it stopped; retries network drops with backoff.
-  Future<void> send(
-    UploadSession s,
-    File file,
-    void Function(int sent, int total) onProgress,
-  ) async {
-    final base = Uri.parse(_apiBaseUrl);
-    final url = base.replace(path: s.uploadUrl).toString();
-    final dio = _api.dio;
-    final total = s.sizeBytes;
-    final raf = await file.open();
+  @override
+  Future<RemoteUpload> declareUnsigned({
+    required String caseId,
+    required String filename,
+    required String mimeType,
+    required int sizeBytes,
+    required String sha256,
+    required String title,
+    required String idempotencyKey,
+  }) async => _remote(
+    await _call(
+      () => _api.getEvidenceApi().createUpload(
+        id: caseId,
+        idempotencyKey: idempotencyKey,
+        createUploadRequest: CreateUploadRequest(
+          filename: filename,
+          mimeType: mimeType,
+          sizeBytes: sizeBytes,
+          sha256: sha256,
+          title: title,
+        ),
+      ),
+    ),
+  );
+
+  @override
+  Future<int> head(String uploadUrl) async {
     try {
-      var attempt = 0;
-      while (true) {
-        try {
-          final head = await dio.head<void>(
-            url,
-            options: Options(headers: _tus),
-          );
-          var offset = int.parse(head.headers.value('upload-offset') ?? '0');
-          onProgress(offset, total);
-          while (offset < total) {
-            await raf.setPosition(offset);
-            final bytes = await raf.read(chunkBytes);
-            final r = await dio.patch<void>(
-              url,
-              data: Stream.value(bytes),
-              options: Options(
-                headers: {
-                  ..._tus,
-                  'Upload-Offset': '$offset',
-                  Headers.contentLengthHeader: bytes.length,
-                },
-                contentType: 'application/offset+octet-stream',
-              ),
-            );
-            offset = int.parse(
-              r.headers.value('upload-offset') ?? '${offset + bytes.length}',
-            );
-            onProgress(offset, total);
-            attempt = 0;
-          }
-          return;
-        } on DioException catch (e) {
-          final status = e.response?.statusCode ?? 0;
-          final retriable =
-              e.response == null ||
-              status == 409 ||
-              status == 423 ||
-              status >= 500;
-          if (!retriable || ++attempt > 5) throw CaptureFailure.from(e);
-          await Future<void>.delayed(Duration(seconds: 1 << (attempt - 1)));
-        }
-      }
-    } finally {
-      await raf.close();
-    }
-  }
-
-  /// Polls until the server has sealed the upload; returns the evidence id.
-  Future<String> waitSealed(String uploadId) async {
-    for (var delay = 400; ; delay = (delay * 1.5).clamp(400, 3000).toInt()) {
-      final s = await _call(
-        () => _api.getEvidenceApi().getUpload(id: uploadId),
+      final r = await _api.dio.head<void>(
+        _url(uploadUrl),
+        options: Options(headers: _tus),
       );
-      if (s.state == UploadState.DONE && s.evidenceId != null) {
-        return s.evidenceId!;
-      }
-      if (s.state == UploadState.FAILED) {
-        final code = s.failureCode ?? 'FAILED';
-        throw CaptureFailure(
-          code,
-          CaptureFailure.messages[code] ??
-              'The server could not store this capture.',
-        );
-      }
-      await Future<void>.delayed(Duration(milliseconds: delay));
+      return int.parse(r.headers.value('upload-offset') ?? '0');
+    } on Object catch (e) {
+      throw CaptureFailure.from(e);
     }
   }
 
-  Future<EvidenceDetail> evidence(String id) =>
-      _call(() => _api.getEvidenceApi().getEvidence(id: id));
-
-  /// Waits (bounded) for the ledger registration the server queued when it sealed the file.
-  Future<EvidenceDetail> waitLedger(
-    String evidenceId, {
-    Duration timeout = const Duration(seconds: 30),
-  }) async {
-    final until = DateTime.now().add(timeout);
-    while (true) {
-      final e = await evidence(evidenceId);
-      if (e.onLedger || DateTime.now().isAfter(until)) return e;
-      await Future<void>.delayed(const Duration(seconds: 1));
+  @override
+  Future<int> patch(String uploadUrl, int offset, List<int> bytes) async {
+    try {
+      final r = await _api.dio.patch<void>(
+        _url(uploadUrl),
+        data: Stream.value(bytes),
+        options: Options(
+          headers: {
+            ..._tus,
+            'Upload-Offset': '$offset',
+            Headers.contentLengthHeader: bytes.length,
+          },
+          contentType: 'application/offset+octet-stream',
+        ),
+      );
+      return int.parse(
+        r.headers.value('upload-offset') ?? '${offset + bytes.length}',
+      );
+    } on Object catch (e) {
+      throw CaptureFailure.from(e);
     }
+  }
+
+  @override
+  Future<RemoteUpload> upload(String uploadId) async =>
+      _remote(await _call(() => _api.getEvidenceApi().getUpload(id: uploadId)));
+
+  @override
+  Future<({String code, bool onLedger})> evidence(String evidenceId) async {
+    final e = await _call(
+      () => _api.getEvidenceApi().getEvidence(id: evidenceId),
+    );
+    return (code: e.code, onLedger: e.onLedger);
   }
 }
 

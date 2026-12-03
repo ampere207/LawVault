@@ -4,7 +4,8 @@ import 'package:lawvault_api/lawvault_api.dart';
 import 'package:lawvault_mobile/app/app.dart';
 import 'package:lawvault_mobile/app/config.dart';
 import 'package:lawvault_mobile/features/auth/data/token_store.dart';
-import 'package:lawvault_mobile/features/capture/presentation/capture_screen.dart';
+import 'package:lawvault_mobile/features/queue/application/queue_providers.dart';
+import 'package:lawvault_mobile/features/queue/data/queue_db.dart';
 import 'package:lawvault_mobile/features/tasks/presentation/tasks_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -31,7 +32,13 @@ Future<FakeAuthRepository> _boot(
         custodyInboxProvider.overrideWith(
           (ref) async => CustodyInbox(incoming: const [], holding: const []),
         ),
-        openCasesProvider.overrideWith((ref) async => const <CaseSummary>[]),
+        captureCasesProvider.overrideWith(
+          (ref) async => (cases: const <CachedCase>[], offline: false),
+        ),
+        queueItemsProvider.overrideWith(
+          (ref) => Stream.value(const <Capture>[]),
+        ),
+        syncControllerProvider.overrideWith(_IdleSync.new),
       ],
       child: const LawVaultApp(),
     ),
@@ -41,6 +48,13 @@ Future<FakeAuthRepository> _boot(
   await t.pump(const Duration(milliseconds: 1800));
   await t.pump(const Duration(milliseconds: 400));
   return repo;
+}
+
+/// No connectivity listener or timers in widget tests.
+class _IdleSync extends SyncController {
+  @override
+  SyncStatus build() =>
+      (online: true, syncing: false, lastSync: null, lastError: null);
 }
 
 void main() {

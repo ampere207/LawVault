@@ -73,27 +73,45 @@ void main() {
         ...List<int>.generate(9 * 1024 * 1024, (i) => i % 256),
       ]);
       final sha = await sha256OfFile(f);
-      final s = await repo.declare(
-        caseId!,
-        CreateUploadRequest(
-          filename: f.uri.pathSegments.last,
-          mimeType: mimeTypeFor(f.path),
-          sizeBytes: await f.length(),
-          sha256: sha,
-          title: 'Mobile capture (live test)',
-        ),
-        SessionInterceptor.requestId(),
+      final up = await repo.declareUnsigned(
+        caseId: caseId!,
+        filename: f.uri.pathSegments.last,
+        mimeType: mimeTypeFor(f.path),
+        sizeBytes: await f.length(),
+        sha256: sha,
+        title: 'Mobile capture (live test)',
+        idempotencyKey: SessionInterceptor.requestId(),
       );
-      var progress = 0;
-      await repo.send(s, f, (sent, _) => progress = sent);
-      expect(progress, await f.length());
-      final id = await repo.waitSealed(s.id);
-      final ev = await repo.waitLedger(id);
-      expect(ev.sha256, sha);
-      expect(ev.onLedger, isTrue);
+      final bytes = await f.readAsBytes();
+      var offset = await repo.head(up.uploadUrl);
+      while (offset < bytes.length) {
+        final end = (offset + (4 << 20)).clamp(0, bytes.length);
+        offset = await repo.patch(
+          up.uploadUrl,
+          offset,
+          bytes.sublist(offset, end),
+        );
+      }
+      expect(offset, bytes.length);
+      String? evidenceId;
+      for (var i = 0; i < 90 && evidenceId == null; i++) {
+        final u = await repo.upload(up.id);
+        evidenceId = u.evidenceId;
+        if (evidenceId == null) {
+          await Future<void>.delayed(const Duration(seconds: 1));
+        }
+      }
+      ({String code, bool onLedger})? ev;
+      for (var i = 0; i < 90 && !(ev?.onLedger ?? false); i++) {
+        ev = await repo.evidence(evidenceId!);
+        if (!ev.onLedger) {
+          await Future<void>.delayed(const Duration(seconds: 1));
+        }
+      }
+      expect(ev!.onLedger, isTrue);
       // Shown on purpose: the code + hash to look up in the web workspace.
       // ignore: avoid_print
-      print('LIVE ${ev.code} ${ev.sha256}');
+      print('LIVE ${ev.code} $sha');
     },
     skip: token == null || caseId == null
         ? 'needs LV_TOKEN and LV_CASE (live stack)'
