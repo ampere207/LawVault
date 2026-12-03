@@ -109,6 +109,7 @@ class FakeApi:
         self.calls: list[str] = []
         self.runs: list[dict[str, Any]] = []
         self.finished: dict[str, Any] = {}
+        self.anomalies: dict[str, Any] | None = None
 
     def __call__(self, req: httpx.Request) -> httpx.Response:
         path = req.url.path
@@ -138,6 +139,9 @@ class FakeApi:
         if tail == "runs":
             self.runs.append(json.loads(req.content))
             return httpx.Response(201, json={"id": "r", "replay": False})
+        if tail == "anomalies":
+            self.anomalies = json.loads(req.content)
+            return httpx.Response(200, json={"open": 0})
         if tail == "finish":
             self.finished = json.loads(req.content)
             return httpx.Response(201, json={"ok": True})
@@ -152,8 +156,9 @@ def test_process_job_text_end_to_end() -> None:
     body = b"Suspect phone 9876543210, vehicle MH 12 DE 1433."
     fake = FakeApi(body, hashlib.sha256(body).hexdigest())
     assert runner.process_job(_api(fake), "j1") == "SUCCEEDED"
-    assert fake.calls == ["start", "content", "runs", "runs", "finish"]
-    assert [r["pipeline"] for r in fake.runs] == ["text", "entities"]
+    assert fake.calls == ["start", "content", "runs", "runs", "runs", "anomalies", "finish"]
+    assert [r["pipeline"] for r in fake.runs] == ["text", "entities", "tamper"]
+    assert fake.anomalies == {"engine": "lawvault-tamper", "findings": []}
     for r in fake.runs:
         assert r["inputSha256"] == [fake.sha]
     ents = fake.runs[1]["extracted"][0]["content"]["entities"]

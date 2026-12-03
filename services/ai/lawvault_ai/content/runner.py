@@ -19,6 +19,7 @@ import structlog
 from lawvault_ai.content import steps
 from lawvault_ai.content.provenance import Derivative, StepResult, now
 from lawvault_ai.content.registry import ModelUnavailableError
+from lawvault_ai.tamper.rules import ENGINE, Claims, Finding, screen, screening_run
 
 log = structlog.get_logger("content")
 
@@ -68,6 +69,10 @@ class ContentApi:
 
     def run(self, job_id: str, record: dict[str, Any]) -> None:
         self.http.post(self._job(job_id, "runs"), json=record, headers=self.headers).raise_for_status()
+
+    def anomalies(self, job_id: str, findings: list[dict[str, Any]]) -> None:
+        body = {"engine": ENGINE, "findings": findings}
+        self.http.post(self._job(job_id, "anomalies"), json=body, headers=self.headers).raise_for_status()
 
     def finish(self, job_id: str, status: str, error: str | None = None) -> None:
         body: dict[str, Any] = {"status": status}
@@ -131,6 +136,7 @@ def analyse(path: Path, mime: str, media_type: str, work: Path) -> Outcome:
             return r
 
         add(_guard("media_info", probe, failed))
+        add(_guard("video_segments", lambda: steps.video_segments(path), failed))
         kf: list[tuple[str, Path, float]] = []
 
         def frames_step() -> StepResult:
@@ -163,6 +169,25 @@ def analyse(path: Path, mime: str, media_type: str, work: Path) -> Outcome:
     return Outcome("SUCCEEDED" if ok else "FAILED", runs, failed)
 
 
+def tamper_screen(ev: dict[str, Any], outcome: Outcome) -> list[Finding] | None:
+    """Spec §13.6 screening on the finished runs; adds its own provenance run. Never fails or blocks the job:
+    a screening error is recorded as a FAILED `tamper` run and no anomalies are posted (None)."""
+    if outcome.status == "SKIPPED_UNSUPPORTED":
+        return None
+    started = now()
+    try:
+        findings = screen(Claims.from_start(ev), outcome.runs)
+    except Exception as e:
+        log.warning("tamper screening failed", error=f"{type(e).__name__}: {e}")
+        r = StepResult("tamper", ENGINE, "0", {}, started, status="FAILED")
+        r.warnings.append(f"{type(e).__name__}: {e}"[:500])
+        r.finished = now()
+        outcome.runs.append(r)
+        return None
+    outcome.runs.append(screening_run(findings, started))
+    return findings
+
+
 def process_job(api: ContentApi, job_id: str) -> str:
     """Runs a job; returns the final status. Raises on transport errors (the message stays pending for
     retry)."""
@@ -178,10 +203,13 @@ def process_job(api: ContentApi, job_id: str) -> str:
             api.finish(job_id, "FAILED", "content hash does not match the registered SHA-256")
             return "FAILED"
         outcome = analyse(src, ev["mimeType"].lower(), ev["mediaType"], work)
+        findings = tamper_screen(ev, outcome)
         for r in outcome.runs:
             for d in r.derivatives:
                 api.derivative(job_id, r.pipeline, d)
             api.run(job_id, r.record(ev["sha256"]))
+        if findings is not None:
+            api.anomalies(job_id, [f.as_json() for f in findings])
     error = "; ".join(outcome.failed) or None
     if outcome.status == "SKIPPED_UNSUPPORTED":
         error = f"no pipeline for {ev['mimeType']}"

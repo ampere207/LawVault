@@ -148,11 +148,12 @@ def phash(path: Path) -> StepResult:
 
 def ela(path: Path, quality: int = 90) -> StepResult:
     """Error level analysis for JPEGs: resave at `quality`, amplify the difference into a heatmap."""
-    from PIL import Image, ImageChops
+    from PIL import Image, ImageChops, ImageFilter
 
-    r = StepResult(
-        "ela", "pillow", _pkg_version("pillow"), {"quality": quality, "amplify": "max-to-255"}, now()
-    )
+    from lawvault_ai.tamper.ela import ELA_VERSION, block_score
+
+    cfg = {"quality": quality, "amplify": "max-to-255", "score": ELA_VERSION}
+    r = StepResult("ela", "pillow", _pkg_version("pillow"), cfg, now())
     with Image.open(path) as im:
         orig = im.convert("RGB")
     buf = io.BytesIO()
@@ -166,6 +167,7 @@ def ela(path: Path, quality: int = 90) -> StepResult:
     hist = gray.histogram()
     total = sum(hist) or 1
     mean = sum(i * n for i, n in enumerate(hist)) / total
+    scored = block_score(gray, orig.convert("L").filter(ImageFilter.FIND_EDGES))
     heat = gray.point(lambda v: min(255, v * 255 // max_diff))
     out = io.BytesIO()
     heat.save(out, "PNG", optimize=True)
@@ -173,7 +175,13 @@ def ela(path: Path, quality: int = 90) -> StepResult:
     r.extracted.append(
         Extracted(
             "ELA",
-            content={"maxDiff": max_diff, "meanDiff": round(mean, 3), "quality": quality},
+            content={
+                "maxDiff": max_diff,
+                "meanDiff": round(mean, 3),
+                "quality": quality,
+                "scoreVersion": ELA_VERSION,
+                **scored,
+            },
             derivative="ela-heatmap.png",
         )
     )
@@ -329,6 +337,26 @@ def media_info(path: Path) -> tuple[StepResult, dict[str, Any]]:
     r.extracted.append(Extracted("MEDIA_INFO", content=content))
     r.finished = now()
     return r, content
+
+
+def video_segments(path: Path) -> StepResult:
+    """Resolution of every keyframe of the first video stream (spec §13.6: sudden resolution changes between
+    segments can mean spliced footage). Codec changes inside one stream are not visible to ffprobe."""
+    args = [
+        "ffprobe", "-v", "error", "-select_streams", "v:0", "-skip_frame", "nokey",
+        "-show_entries", "frame=width,height,pts_time", "-of", "json",
+    ]  # fmt: skip
+    r = StepResult("video_segments", "ffprobe", _tool_version("ffprobe"), {"args": args[1:]}, now())
+    frames = json.loads(_run([*args, str(path)]).stdout).get("frames", [])
+    segments: list[dict[str, Any]] = []
+    for f in frames:
+        size = [f.get("width"), f.get("height")]
+        t = float(f["pts_time"]) if f.get("pts_time") not in (None, "N/A") else None
+        if not segments or segments[-1]["size"] != size:
+            segments.append({"size": size, "from": t})
+    r.extracted.append(Extracted("MEDIA_INFO", content={"keyframes": len(frames), "segments": segments}))
+    r.finished = now()
+    return r
 
 
 _PTS = re.compile(rb"pts_time:([0-9.]+)")

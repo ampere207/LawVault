@@ -1,0 +1,29 @@
+{
+  "elaVersion": "ela-block-1",
+  "nPerClass": 150,
+  "targetFpr": 0.05,
+  "threshold": 0.8,
+  "calibration": {
+    "fpr": 0.04,
+    "tpr": 0.02666666666666667
+  },
+  "heldOut": {
+    "fpr": 0.02666666666666667,
+    "tpr": 0.02
+  },
+  "heldOutRocAuc": 0.669,
+  "scoreQuantiles": {
+    "clean": [
+      0.412,
+      0.598,
+      0.726,
+      0.752
+    ],
+    "spliced": [
+      0.502,
+      0.665,
+      0.767,
+      0.781
+    ]
+  }
+}
