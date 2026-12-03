@@ -6,7 +6,7 @@
 ## Current position
 
 - **Phase:** 1 — Trust core
-- **Milestone:** P1.4 Custody & timeline UI — _next_ (P1.3 done 2026-12-03; P1.0 only lacks the on-phone APK check)
+- **Milestone:** P1.5 QR verification — _next_ (P1.4 done 2026-12-03; P1.0 only lacks the on-phone APK check)
 - **Process (2026-12-03, maintainer request):** speed first — only this file is kept current; full test suites run at the end of each phase, typecheck before each commit.
 - **Branch:** `main` (no feature branches)
 - **Handoff:** see `docs/HANDOFF.md` for the detailed done/left list and known issues.
@@ -17,7 +17,7 @@
 - [x] **P1.1 Identity & RBAC** — API (auth, TOTP, rotation, revocation, policy matrix, audit chain), OpenAPI + generated TS/Dart clients, web sign-in + guard + admin users, mobile sign-in + secure storage + guard
 - [x] **P1.2 Cases & evidence (web upload)** — ADR-005
 - [x] **P1.3 Fabric network & chaincode** — `make fabric-up`, `make test-cc`
-- [ ] P1.4 Custody & timeline UI
+- [x] **P1.4 Custody & timeline UI** — `make sim-tamper EV=…`
 - [ ] P1.5 QR verification (ledger-only)
 - [ ] P1.6 Basic Flutter mobile capture
 - [ ] P1.7 BlockFECS baseline
@@ -97,6 +97,19 @@ Key library pins: see ADR-002 and each `package.json` / `pubspec.yaml`.
   (`PG_HOST_PORT`, `REDIS_HOST_PORT`).
 
 ## Session log
+
+### 2026-12-03 — P1.4 Custody & timeline UI
+
+- Web: evidence detail shows the live CustodyChain (ledger events, corrections as annotations), the pending step with
+  Accept / Reject / Cancel, a Transfer dialog, queued/refused ledger submissions, a new `LedgerReceipt` (+ story) and a
+  MISMATCH alert. New Custody page (`/custody`): transfers waiting for me + items I hold. Results come back from the
+  server after the ledger answered (no optimistic updates); QUEUED says it is not in effect yet.
+- API: `GET /custody/inbox`.
+- `make sim-tamper EV=<code>` (dev only): flips a byte in both stored ciphertexts (IPFS re-add + repointed locator,
+  new S3 object version). Verified live: verify → MISMATCH on both copies, content 409, custody timeline intact.
+- Open: mobile accept (spec: "accept also on mobile") moves to P1.6; a FAIL is recorded on the ledger only when a
+  plaintext hash was computed (tampered ciphertext fails authentication first, so it is not); top-bar ledger status is
+  still the P1.0 placeholder (P1.8).
 
 ### 2026-12-03 — P1.3 Fabric network & chaincode
 
