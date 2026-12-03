@@ -24,7 +24,7 @@ swarm.key
 services/ai/models/weights/
 eval/datasets/**/raw/
 eval/datasets/synth/out/
-evidence/
+/evidence/
 # --- node / web ---
 node_modules/
 dist/
