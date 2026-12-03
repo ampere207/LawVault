@@ -6,7 +6,7 @@
 ## Current position
 
 - **Phase:** 2 — Research core
-- **Milestone:** P2.1 Secure Capture done 2026-12-03 (on-phone check pending) — next P2.2 Offline-first sync
+- **Milestone:** P2.2 Offline-first sync done 2026-12-03 (on-phone check pending) — next P2.3 Content intelligence
 - **Process (2026-12-03, maintainer request):** speed first — only this file is kept current; full test suites run at the end of each phase, typecheck before each commit.
 - **Branch:** `main` (no feature branches)
 - **Handoff:** see `docs/HANDOFF.md` for the detailed done/left list and known issues.
@@ -26,7 +26,7 @@
 ## Phase 2 — Research core (Months 3–4)
 
 - [x] **P2.1 Secure Capture** — `make capture-check`, `make tsa-verify EV=…`; on-phone check pending
-- [ ] P2.2 Offline-first sync
+- [x] **P2.2 Offline-first sync** — `flutter test test/features/queue`, `make capture-check`; on-phone check pending
 - [ ] P2.3 Content intelligence
 - [ ] P2.4 Learned correlation
 - [ ] P2.5 Evidence graph
@@ -95,8 +95,11 @@ Key library pins: see ADR-002 and each `package.json` / `pubspec.yaml`.
   `[VERIFY current Google roots]`; they need to be fetched from Google's published list, not filled from memory.
   iOS sends no attestation (App Attest not used). Software keys are accepted outside production only. The Swift
   plugin is written but not compiled (no Mac); the Kotlin plugin builds with the APK. Captures carry no location
-  yet (`location: NONE`, listed in `missingFields`) — GPS comes with P2.2. A signed capture whose upload expired
-  replays the old upload on retry (same captureId); the persistent queue in P2.2 must mint a new capture id.
+  yet (`location: NONE`, listed in `missingFields`) — GPS comes with P2.2 (done). An expired signed upload is now
+  reopened on replay (P2.2).
+- P2.2 open items: not yet run on a phone (airplane-mode → reconnect, kill during upload); background sync
+  (workmanager) and the SQLCipher queue are only exercised by the APK build and unit tests with plain SQLite.
+  iOS background task setup is in Info.plist but untested (no Mac).
 - `infra/.data/tsa` (dev TSA CA + key) is created root-owned by the container: deleting it needs `sudo`.
 - Windows Java needs IPv4 on this laptop: `JAVA_TOOL_OPTIONS=-Djava.net.preferIPv4Stack=true` for Gradle/sdkmanager
   (otherwise every download times out); NDK 28.2 installed with sdkmanager for the APK build.
@@ -106,6 +109,27 @@ Key library pins: see ADR-002 and each `package.json` / `pubspec.yaml`.
   (`PG_HOST_PORT`, `REDIS_HOST_PORT`).
 
 ## Session log
+
+### 2026-12-03 — P2.2 Offline-first sync
+
+- Fix: the unanchored `evidence/` ignore rule had kept the API evidence module, web evidence feature/route and the
+  generated evidence clients out of git since P1.2; anchored to `/evidence/` and committed them.
+- Mobile queue: each capture is encrypted on the phone into LVQ1 files (AES-256-GCM per 1 MiB chunk, chunk index as
+  AAD, random access for resume) and tracked in a drift + SQLCipher database (`captures`, `sync_log`,
+  `cached_cases`); both keys live in Keystore/Keychain-backed secure storage. The camera's plaintext temp copy is
+  deleted once sealed; the encrypted copy is deleted only after REGISTERED.
+- `SyncEngine`: declare (signed: `POST /captures` keyed by captureId; unsigned: idempotency key captureId or
+  captureId.generation) → tus HEAD/PATCH from the server offset (offset persisted per chunk) → sealed → on the ledger.
+  Permanent refusals stay as `failed` with the reason; others retry with backoff; expired uploads re-declare.
+- Triggers: app start, connectivity regained, every minute while items are pending, "Sync now", and workmanager every
+  15 min when the app is closed (skipped while the app's heartbeat is fresh, so the refresh token is never rotated
+  twice at once). Capture works offline from the cached case list. GPS fix (8 s budget) goes into the manifest.
+- API: replaying a signed capture whose upload expired or failed for a non-integrity reason reopens that upload.
+- Queue screen: per-item state, signed/unsigned, progress, error reason, Retry now; Sync now with online status.
+- Tests: 4 engine tests (offline → reconnect registers once; new engine resumes without resending bytes; 10 dropped
+  attempts → one upload, one evidence item; permanent refusal stays failed) — mobile 48 pass, analyze clean;
+  `make capture-check` adds 10 interrupted re-declares → one upload; debug APK builds. API e2e expectation updated
+  for the `tsaToken` missing-field flag that P2.1 adds when no TSA is configured.
 
 ### 2026-12-03 — P2.1 Secure Capture
 
