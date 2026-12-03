@@ -44,7 +44,7 @@ final class AppThemeModeProvider
   }
 }
 
-String _$appThemeModeHash() => r'5983e18b1af2e88eb2296a5931f3f0075ae3d770';
+String _$appThemeModeHash() => r'2e255720929fb717f261d73049aac14a3fce9e87';
 
 /// Dark ("Midnight Ledger") is the default; light is "Paper Record" (spec §19.2).
 

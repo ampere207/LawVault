@@ -16,6 +16,8 @@ WIN_DIR     ?= /mnt/d/Desktop/Dev/Flutter Dev/lawvault
 WIN_DIR_W   ?= $(shell wslpath -w "$(WIN_DIR)" 2>/dev/null)
 FLUTTER_WIN ?= flutter
 PWSH        ?= /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe
+# PowerShell started from WSL inherits WSL's PATH; restore the Windows one (System32, Git, JDK) first.
+WIN_PATH    := \$$env:Path = [Environment]::SystemDirectory + ';' + \$$PSHOME + ';' + [Environment]::ExpandEnvironmentVariables([Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User'));
 LOCALBIN  := $(HOME)/.local/bin
 
 define todo
@@ -121,20 +123,20 @@ mobile-sync: ## Mirror apps/mobile into the Windows copy ($$WIN_DIR, set in loca
 
 .PHONY: mobile-run
 mobile-run: mobile-sync ## flutter run (dev flavour) on the phone connected to Windows
-	$(PWSH) -NoProfile -Command "cd '$(WIN_DIR_W)\\apps\\mobile'; & '$(FLUTTER_WIN)' pub get; & '$(FLUTTER_WIN)' run -t lib/main_dev.dart"
+	$(PWSH) -NoProfile -Command "$(WIN_PATH) cd '$(WIN_DIR_W)\\apps\\mobile'; & '$(FLUTTER_WIN)' pub get; & '$(FLUTTER_WIN)' run -t lib/main_dev.dart"
 
 .PHONY: mobile-goldens
 mobile-goldens: mobile-sync ## Regenerate + verify Flutter goldens on Windows, copy PNGs back
-	$(PWSH) -NoProfile -Command "cd '$(WIN_DIR_W)\\apps\\mobile'; & '$(FLUTTER_WIN)' pub get; & '$(FLUTTER_WIN)' test --tags golden --update-goldens; if (\$$LASTEXITCODE -ne 0) { exit 1 }; & '$(FLUTTER_WIN)' test --tags golden"
+	$(PWSH) -NoProfile -Command "$(WIN_PATH) cd '$(WIN_DIR_W)\\apps\\mobile'; & '$(FLUTTER_WIN)' pub get; & '$(FLUTTER_WIN)' test --tags golden --update-goldens; if (\$$LASTEXITCODE -ne 0) { exit 1 }; & '$(FLUTTER_WIN)' test --tags golden"
 	rsync -a --include '*/' --include '*.png' --exclude '*' --exclude '**/failures/' "$(WIN_DIR)/apps/mobile/test/" $(MOBILE)/test/
 
 .PHONY: test-mobile-goldens
 test-mobile-goldens: mobile-sync ## Verify goldens on Windows without updating them
-	$(PWSH) -NoProfile -Command "cd '$(WIN_DIR_W)\\apps\\mobile'; & '$(FLUTTER_WIN)' pub get; & '$(FLUTTER_WIN)' test --tags golden"
+	$(PWSH) -NoProfile -Command "$(WIN_PATH) cd '$(WIN_DIR_W)\\apps\\mobile'; & '$(FLUTTER_WIN)' pub get; & '$(FLUTTER_WIN)' test --tags golden"
 
 .PHONY: mobile-apk
 mobile-apk: mobile-sync ## Build a debug APK on Windows
-	$(PWSH) -NoProfile -Command "cd '$(WIN_DIR_W)\\apps\\mobile'; & '$(FLUTTER_WIN)' build apk --debug -t lib/main_dev.dart"
+	$(PWSH) -NoProfile -Command "$(WIN_PATH) cd '$(WIN_DIR_W)\\apps\\mobile'; & '$(FLUTTER_WIN)' build apk --debug -t lib/main_dev.dart"
 
 # ---------------------------------------------------------------- later milestones (stubs)
 .PHONY: fabric-up fabric-down fabric-reset test-cc demo e2e api-client anchor-now
