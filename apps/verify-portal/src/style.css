@@ -1,0 +1,177 @@
+@import '@lawvault/design-tokens/tokens.css';
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--lv-color-bg-base);
+  color: var(--lv-color-text-primary);
+  font: var(--lv-type-body-size) / var(--lv-type-body-line) var(--lv-font-ui);
+}
+.top,
+.foot {
+  padding: 16px 24px;
+}
+.top {
+  border-bottom: 1px solid var(--lv-color-line-subtle);
+}
+.foot {
+  margin-top: auto;
+  color: var(--lv-color-text-tertiary);
+  font-size: var(--lv-type-caption-size);
+}
+.brand {
+  color: var(--lv-color-brand-brass);
+  font-family: var(--lv-font-display);
+  font-size: var(--lv-type-heading-size);
+  text-decoration: none;
+}
+.brand span {
+  color: var(--lv-color-text-secondary);
+  font-family: var(--lv-font-ui);
+  font-size: var(--lv-type-body-s-size);
+  margin-left: 6px;
+}
+main {
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 32px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+h1 {
+  font-family: var(--lv-font-display);
+  font-size: var(--lv-type-title-size);
+  line-height: var(--lv-type-title-line);
+  font-weight: 500;
+  margin: 0;
+}
+p {
+  margin: 0;
+  color: var(--lv-color-text-secondary);
+}
+.card {
+  background: var(--lv-color-bg-raised);
+  border: 1px solid var(--lv-color-line-subtle);
+  border-radius: var(--lv-radius-card);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 16px;
+  margin: 0;
+  font-size: var(--lv-type-body-s-size);
+}
+dt {
+  color: var(--lv-color-text-secondary);
+}
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.mono {
+  font-family: var(--lv-font-mono);
+  font-size: var(--lv-type-mono-size);
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.badge::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.ok {
+  color: var(--lv-color-state-verified);
+}
+.bad {
+  color: var(--lv-color-state-mismatch);
+}
+.wait {
+  color: var(--lv-color-state-pending);
+}
+.off {
+  color: var(--lv-color-state-unavailable);
+}
+.drop {
+  border: 1.5px dashed var(--lv-color-line-strong);
+  border-radius: var(--lv-radius-card);
+  padding: 28px;
+  text-align: center;
+  cursor: pointer;
+  color: var(--lv-color-text-secondary);
+}
+.drop:focus-within,
+.drop.over {
+  border-color: var(--lv-color-brand-brass);
+  outline: none;
+}
+.drop input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+progress {
+  width: 100%;
+  accent-color: var(--lv-color-brand-brass);
+}
+.result {
+  border-radius: var(--lv-radius-card);
+  padding: 16px 20px;
+  border: 1px solid currentColor;
+}
+.result h2 {
+  margin: 0 0 4px;
+  font-size: var(--lv-type-heading-size);
+}
+.result p {
+  color: var(--lv-color-text-primary);
+}
+form {
+  display: flex;
+  gap: 8px;
+}
+input[type='text'] {
+  flex: 1;
+  padding: 10px 12px;
+  border-radius: var(--lv-radius-input);
+  border: 1px solid var(--lv-color-line-strong);
+  background: var(--lv-color-bg-sunken);
+  color: inherit;
+  font: inherit;
+}
+button {
+  padding: 10px 16px;
+  border-radius: var(--lv-radius-input);
+  border: 0;
+  background: var(--lv-color-brand-brass);
+  color: var(--lv-color-on-brass);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 2px solid var(--lv-color-brand-brass);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

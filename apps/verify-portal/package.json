@@ -1,0 +1,21 @@
+{
+  "name": "@lawvault/verify-portal",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Public, login-free verification of LawVault QR codes (spec §15.4).",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 4174 --strictPort --host 127.0.0.1",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@lawvault/design-tokens": "workspace:*",
+    "@lawvault/lv-crypto-ts": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3",
+    "vite": "^8.4.1"
+  }
+}
