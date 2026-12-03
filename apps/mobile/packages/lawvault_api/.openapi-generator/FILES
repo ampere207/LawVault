@@ -6,6 +6,8 @@ lib/src/api/auth_api.dart
 lib/src/api/cases_api.dart
 lib/src/api/custody_api.dart
 lib/src/api/evidence_api.dart
+lib/src/api/public_api.dart
+lib/src/api/verification_api.dart
 lib/src/auth/api_key_auth.dart
 lib/src/auth/auth.dart
 lib/src/auth/basic_auth.dart
@@ -58,6 +60,12 @@ lib/src/model/mfa_verify_request.dart
 lib/src/model/org_code.dart
 lib/src/model/person_ref.dart
 lib/src/model/problem.dart
+lib/src/model/public_keys.dart
+lib/src/model/public_keys_keys_inner.dart
+lib/src/model/public_verification.dart
+lib/src/model/public_verification_last_integrity_check.dart
+lib/src/model/public_verification_ledger.dart
+lib/src/model/qr_issue.dart
 lib/src/model/queued_ledger_op.dart
 lib/src/model/refresh_request.dart
 lib/src/model/reject_transfer_request.dart

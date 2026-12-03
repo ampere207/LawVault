@@ -40,6 +40,10 @@ fi
 # Ed25519 signing key for access tokens (paths only in .env; key never printed).
 mkdir -p infra/.data/keys && chmod 700 infra/.data/keys
 mkdir -p infra/.data/fabric && chmod 700 infra/.data/fabric
+if [[ ! -f infra/.data/keys/qr-ed25519.pem ]]; then
+  (umask 077 && openssl genpkey -algorithm ed25519 -out infra/.data/keys/qr-ed25519.pem)
+  echo "created infra/.data/keys/qr-ed25519.pem (git-ignored)"
+fi
 if [[ ! -f infra/.data/keys/jwt-ed25519.pem ]]; then
   (umask 077 && openssl genpkey -algorithm ed25519 -out infra/.data/keys/jwt-ed25519.pem)
   echo "created infra/.data/keys/jwt-ed25519.pem (git-ignored)"

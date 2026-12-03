@@ -160,6 +160,22 @@ importers:
         specifier: ^2.9.1
         version: 2.9.1
 
+  apps/verify-portal:
+    dependencies:
+      '@lawvault/design-tokens':
+        specifier: workspace:*
+        version: link:../../packages/design-tokens
+      '@lawvault/lv-crypto-ts':
+        specifier: workspace:*
+        version: link:../../packages/lv-crypto-ts
+    devDependencies:
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+      vite:
+        specifier: ^8.4.1
+        version: 8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
+
   apps/web:
     dependencies:
       '@hookform/resolvers':

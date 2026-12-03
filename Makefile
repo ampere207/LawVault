@@ -126,6 +126,10 @@ api-client: ## zod contracts -> docs/api/openapi.yaml -> TS client + hooks (web)
 web-dev: ## Vite dev server for the React workspace (http://localhost:5173)
 	pnpm --filter @lawvault/web dev
 
+.PHONY: verify-dev
+verify-dev: ## Public verify portal (http://localhost:4174)
+	pnpm --filter @lawvault/verify-portal dev
+
 .PHONY: storybook
 storybook: ## Storybook design-system gallery (http://localhost:6006)
 	pnpm --filter @lawvault/web storybook

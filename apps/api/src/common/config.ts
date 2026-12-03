@@ -67,6 +67,11 @@ const Env = z.object({
    * (spec F2), so this stays false until then.
    */
   CUSTODY_APPROVALS: z.enum(['true', 'false']).default('false'),
+
+  /** Ed25519 PEM key that signs QR verification tokens (spec §15.3). Dev/test: ephemeral if unset. */
+  QR_SIGNING_KEY_PATH: z.string().optional(),
+  /** Public verify portal origin used in QR links (`<origin>/v/<token>`). */
+  VERIFY_BASE_URL: z.string().default('http://localhost:4174'),
 });
 export type Config = z.infer<typeof Env>;
 

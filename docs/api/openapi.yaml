@@ -1078,6 +1078,38 @@ paths:
         - LEDGER_REFUSED
         - LEDGER_BUSY
         - NOT_ON_LEDGER
+  /evidence/{id}/qr:
+    post:
+      operationId: issueEvidenceQr
+      summary: Signed, PII-free QR token and verify-portal link for an item on the ledger.
+      tags:
+        - verification
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QrIssue"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND, NOT_ON_LEDGER."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+        - NOT_ON_LEDGER
   /evidence/{id}/verify:
     post:
       operationId: verifyEvidence
@@ -1109,6 +1141,59 @@ paths:
         - FORBIDDEN
         - MFA_REQUIRED
         - NOT_FOUND
+  /public/keys:
+    get:
+      operationId: publicKeys
+      summary: Public keys that sign QR tokens, so verifiers can check signatures themselves.
+      tags:
+        - public
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicKeys"
+        default:
+          description: "Problem details. Possible codes: RATE_LIMITED."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - RATE_LIMITED
+  /public/verify/{token}:
+    get:
+      operationId: publicVerify
+      summary: "Public (no login, rate-limited): registered facts for a QR token, checked against the ledger."
+      tags:
+        - public
+      security: []
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 20
+            maxLength: 1400
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicVerification"
+        default:
+          description: "Problem details. Possible codes: TOKEN_INVALID, RATE_LIMITED."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - TOKEN_INVALID
+        - RATE_LIMITED
   /uploads/{id}:
     get:
       operationId: getUpload
@@ -2229,6 +2314,124 @@ components:
         - status
         - code
       description: RFC 9457 problem details with a stable `code`.
+    PublicKeys:
+      type: object
+      properties:
+        keys:
+          type: array
+          items:
+            type: object
+            properties:
+              kid:
+                type: string
+              alg:
+                type: string
+                const: Ed25519
+              publicKey:
+                type: string
+                description: Raw 32-byte key, base64url.
+              use:
+                type: string
+                const: qr
+            required:
+              - kid
+              - alg
+              - publicKey
+              - use
+      required:
+        - keys
+    PublicVerification:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+            - EVIDENCE
+        code:
+          type: string
+        mediaType:
+          $ref: "#/components/schemas/MediaType"
+        sizeBytes:
+          type: integer
+        sha256:
+          type: string
+        registeredAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+        ledger:
+          type: object
+          properties:
+            state:
+              type: string
+              enum:
+                - CONFIRMED
+                - DIFFERS
+                - UNAVAILABLE
+                - NOT_REGISTERED
+              description: "CONFIRMED: the ledger record holds this SHA-256 right now."
+            txId:
+              type:
+                - string
+                - "null"
+          required:
+            - state
+            - txId
+        custodyEventCount:
+          type: integer
+        lastIntegrityCheck:
+          anyOf:
+            - type: object
+              properties:
+                result:
+                  type: string
+                  enum:
+                    - PASS
+                    - FAIL
+                    - UNAVAILABLE
+                checkedAt:
+                  type: string
+                  format: date-time
+              required:
+                - result
+                - checkedAt
+            - type: "null"
+        integrity:
+          type: string
+          enum:
+            - VERIFIED
+            - UNVERIFIED
+            - MISMATCH
+            - UNAVAILABLE
+        anchor:
+          description: Public anchor reference; null until P3.6.
+          type:
+            - string
+            - "null"
+      required:
+        - kind
+        - code
+        - mediaType
+        - sizeBytes
+        - sha256
+        - registeredAt
+        - ledger
+        - custodyEventCount
+        - lastIntegrityCheck
+        - integrity
+        - anchor
+    QrIssue:
+      type: object
+      properties:
+        token:
+          type: string
+        url:
+          type: string
+          description: Public verify-portal link to encode in the QR code.
+      required:
+        - token
+        - url
     QueuedLedgerOp:
       type: object
       properties:

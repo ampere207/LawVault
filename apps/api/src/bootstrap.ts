@@ -13,6 +13,8 @@ export const API_PREFIX = 'api/v1';
 export async function createApp(opts: { logger?: boolean } = {}): Promise<NestFastifyApplication> {
   const adapter = new FastifyAdapter({
     trustProxy: false,
+    // Signed QR tokens travel as a path parameter (/public/verify/{token}, ~240 chars).
+    maxParamLength: 1500,
     genReqId: (req: IncomingMessage) => requestId(req),
   });
   // Propagate X-Request-Id (spec §11.1): echo it to the client and expose it to the pino-http logger.

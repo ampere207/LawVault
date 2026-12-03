@@ -9,6 +9,7 @@ import { AuthModule } from './modules/auth/auth.module';
 import { CustodyModule } from './modules/custody/custody.module';
 import { EvidenceModule } from './modules/evidence/evidence.module';
 import { LedgerModule } from './modules/ledger/ledger.module';
+import { VerificationModule } from './modules/verification/verification.module';
 import { StorageModule } from './modules/storage/storage.module';
 
 @Module({
@@ -20,6 +21,7 @@ import { StorageModule } from './modules/storage/storage.module';
     LedgerModule,
     EvidenceModule,
     CustodyModule,
+    VerificationModule,
     HealthModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: ProblemFilter }],

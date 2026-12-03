@@ -211,6 +211,8 @@ services:
       AI_SERVICE_URL: http://ai:8000
       MFA_SECRET_KEY: ${MFA_SECRET_KEY}
       JWT_PRIVATE_KEY_PATH: /run/lawvault/keys/jwt-ed25519.pem
+      QR_SIGNING_KEY_PATH: /run/lawvault/keys/qr-ed25519.pem
+      VERIFY_BASE_URL: ${VERIFY_BASE_URL:-http://localhost:4174}
       # Dev runs over http://localhost; production keeps the default (Secure cookies).
       COOKIE_SECURE: 'false'
     # Keys created by scripts/bootstrap-env.sh (owned by the host user; the image runs as uid 1000 `node`).

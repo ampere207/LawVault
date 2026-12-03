@@ -7,3 +7,4 @@ export * from './audit';
 export * from './cases';
 export * from './evidence';
 export * from './custody';
+export * from './verification';

@@ -4,3 +4,5 @@ export * from './auth/auth.zod.ts';
 export * from './cases/cases.zod.ts';
 export * from './custody/custody.zod.ts';
 export * from './evidence/evidence.zod.ts';
+export * from './public/public.zod.ts';
+export * from './verification/verification.zod.ts';

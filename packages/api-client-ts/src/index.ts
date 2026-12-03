@@ -7,4 +7,6 @@ export * from './generated/auth/auth';
 export * from './generated/cases/cases';
 export * from './generated/evidence/evidence';
 export * from './generated/custody/custody';
+export * from './generated/verification/verification';
+export * from './generated/public/public';
 export * from './generated/model';

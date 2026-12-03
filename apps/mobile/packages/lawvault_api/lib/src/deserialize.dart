@@ -37,6 +37,12 @@ import 'package:lawvault_api/src/model/mfa_enroll_response.dart';
 import 'package:lawvault_api/src/model/mfa_verify_request.dart';
 import 'package:lawvault_api/src/model/person_ref.dart';
 import 'package:lawvault_api/src/model/problem.dart';
+import 'package:lawvault_api/src/model/public_keys.dart';
+import 'package:lawvault_api/src/model/public_keys_keys_inner.dart';
+import 'package:lawvault_api/src/model/public_verification.dart';
+import 'package:lawvault_api/src/model/public_verification_last_integrity_check.dart';
+import 'package:lawvault_api/src/model/public_verification_ledger.dart';
+import 'package:lawvault_api/src/model/qr_issue.dart';
 import 'package:lawvault_api/src/model/queued_ledger_op.dart';
 import 'package:lawvault_api/src/model/refresh_request.dart';
 import 'package:lawvault_api/src/model/reject_transfer_request.dart';
@@ -189,6 +195,24 @@ ReturnType deserialize<ReturnType, BaseType>(
       return PersonRef.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'Problem':
       return Problem.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'PublicKeys':
+      return PublicKeys.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'PublicKeysKeysInner':
+      return PublicKeysKeysInner.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'PublicVerification':
+      return PublicVerification.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'PublicVerificationLastIntegrityCheck':
+      return PublicVerificationLastIntegrityCheck.fromJson(
+            value as Map<String, dynamic>,
+          )
+          as ReturnType;
+    case 'PublicVerificationLedger':
+      return PublicVerificationLedger.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'QrIssue':
+      return QrIssue.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'QueuedLedgerOp':
       return QueuedLedgerOp.fromJson(value as Map<String, dynamic>)
           as ReturnType;
