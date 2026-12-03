@@ -9,4 +9,5 @@ export * from './generated/evidence/evidence';
 export * from './generated/custody/custody';
 export * from './generated/verification/verification';
 export * from './generated/public/public';
+export * from './generated/ledger/ledger';
 export * from './generated/model';

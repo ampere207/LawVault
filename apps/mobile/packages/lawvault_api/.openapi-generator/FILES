@@ -6,6 +6,7 @@ lib/src/api/auth_api.dart
 lib/src/api/cases_api.dart
 lib/src/api/custody_api.dart
 lib/src/api/evidence_api.dart
+lib/src/api/ledger_api.dart
 lib/src/api/public_api.dart
 lib/src/api/verification_api.dart
 lib/src/auth/api_key_auth.dart
@@ -51,6 +52,7 @@ lib/src/model/evidence_summary.dart
 lib/src/model/initiate_transfer_request.dart
 lib/src/model/integrity_check.dart
 lib/src/model/integrity_state.dart
+lib/src/model/ledger_status.dart
 lib/src/model/login_request.dart
 lib/src/model/login_response.dart
 lib/src/model/media_type.dart

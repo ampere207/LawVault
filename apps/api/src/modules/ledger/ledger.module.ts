@@ -1,12 +1,14 @@
 import { Global, Module } from '@nestjs/common';
 import { config } from '../../common/config';
 import { FabricLedger } from './fabric-ledger';
+import { LedgerStatusController } from './ledger-status.controller';
 import { LedgerService } from './ledger.service';
 import { MockLedger } from './mock-ledger';
 import { LedgerPort } from './ports';
 
 @Global()
 @Module({
+  controllers: [LedgerStatusController],
   providers: [
     {
       provide: LedgerPort,

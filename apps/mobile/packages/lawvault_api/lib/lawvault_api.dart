@@ -14,6 +14,7 @@ export 'package:lawvault_api/src/api/auth_api.dart';
 export 'package:lawvault_api/src/api/cases_api.dart';
 export 'package:lawvault_api/src/api/custody_api.dart';
 export 'package:lawvault_api/src/api/evidence_api.dart';
+export 'package:lawvault_api/src/api/ledger_api.dart';
 export 'package:lawvault_api/src/api/public_api.dart';
 export 'package:lawvault_api/src/api/verification_api.dart';
 
@@ -54,6 +55,7 @@ export 'package:lawvault_api/src/model/evidence_summary.dart';
 export 'package:lawvault_api/src/model/initiate_transfer_request.dart';
 export 'package:lawvault_api/src/model/integrity_check.dart';
 export 'package:lawvault_api/src/model/integrity_state.dart';
+export 'package:lawvault_api/src/model/ledger_status.dart';
 export 'package:lawvault_api/src/model/login_request.dart';
 export 'package:lawvault_api/src/model/login_response.dart';
 export 'package:lawvault_api/src/model/media_type.dart';

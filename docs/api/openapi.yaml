@@ -1141,6 +1141,28 @@ paths:
         - FORBIDDEN
         - MFA_REQUIRED
         - NOT_FOUND
+  /ledger/status:
+    get:
+      operationId: getLedgerStatus
+      summary: Whether the API can reach the permissioned ledger right now, and the submission backlog.
+      tags:
+        - ledger
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LedgerStatus"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, MFA_REQUIRED."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - MFA_REQUIRED
   /public/keys:
     get:
       operationId: publicKeys
@@ -2190,6 +2212,38 @@ components:
         - UNVERIFIED
         - MISMATCH
         - UNAVAILABLE
+    LedgerStatus:
+      type: object
+      properties:
+        mode:
+          type: string
+          enum:
+            - fabric
+            - mock
+          description: mock is for tests and offline development only.
+        state:
+          type: string
+          enum:
+            - CONNECTED
+            - UNAVAILABLE
+        channel:
+          type: string
+        checkedAt:
+          type: string
+          format: date-time
+        pendingSubmissions:
+          type: integer
+          description: Outbox rows waiting to be recorded on the ledger.
+        failedSubmissions:
+          type: integer
+          description: Outbox rows the ledger refused (need attention).
+      required:
+        - mode
+        - state
+        - channel
+        - checkedAt
+        - pendingSubmissions
+        - failedSubmissions
     LoginRequest:
       type: object
       properties:

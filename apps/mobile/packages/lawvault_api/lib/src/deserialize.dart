@@ -30,6 +30,7 @@ import 'package:lawvault_api/src/model/evidence_list.dart';
 import 'package:lawvault_api/src/model/evidence_summary.dart';
 import 'package:lawvault_api/src/model/initiate_transfer_request.dart';
 import 'package:lawvault_api/src/model/integrity_check.dart';
+import 'package:lawvault_api/src/model/ledger_status.dart';
 import 'package:lawvault_api/src/model/login_request.dart';
 import 'package:lawvault_api/src/model/login_response.dart';
 import 'package:lawvault_api/src/model/mfa_enroll_request.dart';
@@ -175,6 +176,8 @@ ReturnType deserialize<ReturnType, BaseType>(
       return IntegrityCheck.fromJson(value as Map<String, dynamic>)
           as ReturnType;
     case 'IntegrityState':
+    case 'LedgerStatus':
+      return LedgerStatus.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'LoginRequest':
       return LoginRequest.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'LoginResponse':

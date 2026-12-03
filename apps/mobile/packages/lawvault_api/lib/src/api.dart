@@ -13,6 +13,7 @@ import 'package:lawvault_api/src/api/auth_api.dart';
 import 'package:lawvault_api/src/api/cases_api.dart';
 import 'package:lawvault_api/src/api/custody_api.dart';
 import 'package:lawvault_api/src/api/evidence_api.dart';
+import 'package:lawvault_api/src/api/ledger_api.dart';
 import 'package:lawvault_api/src/api/public_api.dart';
 import 'package:lawvault_api/src/api/verification_api.dart';
 
@@ -173,6 +174,12 @@ class LawvaultApi {
   /// by doing that all interceptors will not be executed
   EvidenceApi getEvidenceApi() {
     return EvidenceApi(dio);
+  }
+
+  /// Get LedgerApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  LedgerApi getLedgerApi() {
+    return LedgerApi(dio);
   }
 
   /// Get PublicApi instance, base route and serializer can be overridden by a given but be careful,
