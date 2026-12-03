@@ -266,6 +266,10 @@ services:
     image: lawvault/ai:dev
     environment:
       REDIS_URL: ${REDIS_URL}
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN}
+      NEO4J_URL: ${NEO4J_URL}
+      NEO4J_USER: ${NEO4J_USER}
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD}
     # Internal only (spec §6.2): no host ports, internal network only.
     networks: [internal]
     mem_limit: 384m

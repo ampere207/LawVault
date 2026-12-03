@@ -8,6 +8,7 @@ export * from './correlation/correlation.ts';
 export * from './custody/custody.ts';
 export * from './devices/devices.ts';
 export * from './evidence/evidence.ts';
+export * from './graph/graph.ts';
 export * from './ledger/ledger.ts';
 export * from './public/public.ts';
 export * from './verification/verification.ts';

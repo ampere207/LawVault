@@ -726,6 +726,38 @@ paths:
         - MFA_REQUIRED
         - NOT_FOUND
         - VALIDATION_FAILED
+  /cases/{id}/graph:
+    get:
+      operationId: getCaseGraph
+      summary: Evidence graph of a case (every edge with provenance) and candidate event chains.
+      tags:
+        - graph
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseGraph"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND, GRAPH_UNAVAILABLE."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+        - GRAPH_UNAVAILABLE
   /cases/{id}/member-candidates:
     get:
       operationId: listCaseMemberCandidates
@@ -2209,6 +2241,28 @@ components:
         - updatedAt
         - description
         - can
+    CaseGraph:
+      type: object
+      properties:
+        caseId:
+          type: string
+        nodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/GraphNode"
+        edges:
+          type: array
+          items:
+            $ref: "#/components/schemas/GraphEdge"
+        chains:
+          type: array
+          items:
+            $ref: "#/components/schemas/EventChain"
+      required:
+        - caseId
+        - nodes
+        - edges
+        - chains
     CaseList:
       type: object
       properties:
@@ -2345,6 +2399,54 @@ components:
         - evidenceCount
         - createdAt
         - updatedAt
+    ChainStep:
+      type: object
+      properties:
+        evidenceId:
+          type: string
+        code:
+          type: string
+        time:
+          type:
+            - string
+            - "null"
+        flags:
+          type: array
+          items:
+            type: string
+          description: 'Gaps and conflicts, e.g. "impossible travel: 12.0 km in 3 min".'
+        via:
+          anyOf:
+            - type: object
+              properties:
+                suggestionId:
+                  type:
+                    - string
+                    - "null"
+                relation:
+                  type: string
+                status:
+                  type: string
+                confidence:
+                  type: number
+                reasons:
+                  type: array
+                  items:
+                    type: string
+              required:
+                - suggestionId
+                - relation
+                - status
+                - confidence
+                - reasons
+            - type: "null"
+          description: The link that ties this step to an earlier one.
+      required:
+        - evidenceId
+        - code
+        - time
+        - flags
+        - via
     CorrelationItem:
       type: object
       properties:
@@ -3019,6 +3121,43 @@ components:
           description: The officer who will enrol a phone with this code.
       required:
         - userId
+    EventChain:
+      type: object
+      properties:
+        id:
+          type: string
+        community:
+          type: integer
+        label:
+          type: string
+        start:
+          type:
+            - string
+            - "null"
+        end:
+          type:
+            - string
+            - "null"
+        confidence:
+          type: number
+        untimed:
+          type: array
+          items:
+            type: string
+        steps:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChainStep"
+      required:
+        - id
+        - community
+        - label
+        - start
+        - end
+        - confidence
+        - untimed
+        - steps
+      description: "Candidate event chain: a suggested reconstruction, not a finding."
     EvidenceAnalysis:
       type: object
       properties:
@@ -3365,6 +3504,67 @@ components:
         - PHASH
         - ELA
         - MEDIA_INFO
+    GraphEdge:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          description: IN_CASE, CAPTURED_BY, COLLECTED_BY, AT, MENTIONS, DERIVED_FROM, SAME_HASH, NEAR_DUPLICATE, TEMPORAL_NEAR, CORRELATED, PART_OF
+        source:
+          type: string
+        target:
+          type: string
+        provenance:
+          $ref: "#/components/schemas/GraphProvenance"
+        props:
+          type: object
+          propertyNames:
+            type: string
+          additionalProperties: {}
+          description: "Where the edge comes from: source field, analysisRunId, suggestionId, model version, reviewer."
+      required:
+        - id
+        - type
+        - source
+        - target
+        - provenance
+        - props
+    GraphNode:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum:
+            - EVIDENCE
+            - DEVICE
+            - PERSON
+            - LOCATION
+            - ENTITY
+            - EVENT
+            - OTHER
+        label:
+          type: string
+        props:
+          type: object
+          propertyNames:
+            type: string
+          additionalProperties: {}
+      required:
+        - id
+        - type
+        - label
+        - props
+    GraphProvenance:
+      type: string
+      enum:
+        - OBSERVED
+        - ALGORITHMIC
+        - HUMAN_CONFIRMED
+      description: "OBSERVED: a recorded fact (same hash, capture metadata). ALGORITHMIC: computed — a suggestion to check. HUMAN_CONFIRMED: reviewed and confirmed by an investigator."
     InitiateTransferRequest:
       type: object
       properties:

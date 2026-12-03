@@ -16,12 +16,15 @@ import 'package:lawvault_api/src/model/capture_status.dart';
 import 'package:lawvault_api/src/model/capture_status_tsa.dart';
 import 'package:lawvault_api/src/model/case_detail.dart';
 import 'package:lawvault_api/src/model/case_detail_can.dart';
+import 'package:lawvault_api/src/model/case_graph.dart';
 import 'package:lawvault_api/src/model/case_list.dart';
 import 'package:lawvault_api/src/model/case_member.dart';
 import 'package:lawvault_api/src/model/case_member_candidate_list.dart';
 import 'package:lawvault_api/src/model/case_member_candidate_list_items_inner.dart';
 import 'package:lawvault_api/src/model/case_member_list.dart';
 import 'package:lawvault_api/src/model/case_summary.dart';
+import 'package:lawvault_api/src/model/chain_step.dart';
+import 'package:lawvault_api/src/model/chain_step_via.dart';
 import 'package:lawvault_api/src/model/correlation_item.dart';
 import 'package:lawvault_api/src/model/correlation_list.dart';
 import 'package:lawvault_api/src/model/correlation_list_counts.dart';
@@ -48,6 +51,7 @@ import 'package:lawvault_api/src/model/enroll_code.dart';
 import 'package:lawvault_api/src/model/enroll_code_request.dart';
 import 'package:lawvault_api/src/model/enrollable_users.dart';
 import 'package:lawvault_api/src/model/enrollable_users_items_inner.dart';
+import 'package:lawvault_api/src/model/event_chain.dart';
 import 'package:lawvault_api/src/model/evidence_analysis.dart';
 import 'package:lawvault_api/src/model/evidence_detail.dart';
 import 'package:lawvault_api/src/model/evidence_detail_can.dart';
@@ -56,6 +60,8 @@ import 'package:lawvault_api/src/model/evidence_detail_metadata_location.dart';
 import 'package:lawvault_api/src/model/evidence_list.dart';
 import 'package:lawvault_api/src/model/evidence_summary.dart';
 import 'package:lawvault_api/src/model/extracted_content.dart';
+import 'package:lawvault_api/src/model/graph_edge.dart';
+import 'package:lawvault_api/src/model/graph_node.dart';
 import 'package:lawvault_api/src/model/initiate_transfer_request.dart';
 import 'package:lawvault_api/src/model/integrity_check.dart';
 import 'package:lawvault_api/src/model/ledger_status.dart';
@@ -164,6 +170,8 @@ ReturnType deserialize<ReturnType, BaseType>(
     case 'CaseDetailCan':
       return CaseDetailCan.fromJson(value as Map<String, dynamic>)
           as ReturnType;
+    case 'CaseGraph':
+      return CaseGraph.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'CaseList':
       return CaseList.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'CaseMember':
@@ -183,6 +191,10 @@ ReturnType deserialize<ReturnType, BaseType>(
     case 'CaseStatus':
     case 'CaseSummary':
       return CaseSummary.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'ChainStep':
+      return ChainStep.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'ChainStepVia':
+      return ChainStepVia.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'CorrelationItem':
       return CorrelationItem.fromJson(value as Map<String, dynamic>)
           as ReturnType;
@@ -258,6 +270,8 @@ ReturnType deserialize<ReturnType, BaseType>(
     case 'EnrollableUsersItemsInner':
       return EnrollableUsersItemsInner.fromJson(value as Map<String, dynamic>)
           as ReturnType;
+    case 'EventChain':
+      return EventChain.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'EvidenceAnalysis':
       return EvidenceAnalysis.fromJson(value as Map<String, dynamic>)
           as ReturnType;
@@ -286,6 +300,11 @@ ReturnType deserialize<ReturnType, BaseType>(
       return ExtractedContent.fromJson(value as Map<String, dynamic>)
           as ReturnType;
     case 'ExtractedKind':
+    case 'GraphEdge':
+      return GraphEdge.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'GraphNode':
+      return GraphNode.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'GraphProvenance':
     case 'InitiateTransferRequest':
       return InitiateTransferRequest.fromJson(value as Map<String, dynamic>)
           as ReturnType;

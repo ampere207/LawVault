@@ -8,6 +8,7 @@ const Env = z.object({
   REDIS_URL: z.string().min(1),
   /** Shared secret with the AI worker (P2.3); internal endpoints are off when unset. */
   AI_SERVICE_TOKEN: z.string().min(32).optional(),
+  AI_SERVICE_URL: z.url().optional(),
   AI_JOBS_STREAM: z.string().default('lv.jobs'),
   /** Lifetime of a signed content link handed to the AI worker. */
   AI_CONTENT_LINK_TTL_SEC: z.coerce.number().int().min(60).default(3600),

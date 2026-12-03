@@ -10,6 +10,7 @@ lib/src/api/correlation_api.dart
 lib/src/api/custody_api.dart
 lib/src/api/devices_api.dart
 lib/src/api/evidence_api.dart
+lib/src/api/graph_api.dart
 lib/src/api/ledger_api.dart
 lib/src/api/public_api.dart
 lib/src/api/verification_api.dart
@@ -38,6 +39,7 @@ lib/src/model/capture_status.dart
 lib/src/model/capture_status_tsa.dart
 lib/src/model/case_detail.dart
 lib/src/model/case_detail_can.dart
+lib/src/model/case_graph.dart
 lib/src/model/case_list.dart
 lib/src/model/case_member.dart
 lib/src/model/case_member_candidate_list.dart
@@ -46,6 +48,8 @@ lib/src/model/case_member_list.dart
 lib/src/model/case_role.dart
 lib/src/model/case_status.dart
 lib/src/model/case_summary.dart
+lib/src/model/chain_step.dart
+lib/src/model/chain_step_via.dart
 lib/src/model/correlation_item.dart
 lib/src/model/correlation_list.dart
 lib/src/model/correlation_list_counts.dart
@@ -75,6 +79,7 @@ lib/src/model/enroll_code.dart
 lib/src/model/enroll_code_request.dart
 lib/src/model/enrollable_users.dart
 lib/src/model/enrollable_users_items_inner.dart
+lib/src/model/event_chain.dart
 lib/src/model/evidence_analysis.dart
 lib/src/model/evidence_detail.dart
 lib/src/model/evidence_detail_can.dart
@@ -86,6 +91,9 @@ lib/src/model/evidence_status.dart
 lib/src/model/evidence_summary.dart
 lib/src/model/extracted_content.dart
 lib/src/model/extracted_kind.dart
+lib/src/model/graph_edge.dart
+lib/src/model/graph_node.dart
+lib/src/model/graph_provenance.dart
 lib/src/model/initiate_transfer_request.dart
 lib/src/model/integrity_check.dart
 lib/src/model/integrity_state.dart
