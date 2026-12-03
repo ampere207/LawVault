@@ -6,6 +6,11 @@ const Env = z.object({
   PORT: z.coerce.number().default(3000),
   DATABASE_URL: z.string().min(1),
   REDIS_URL: z.string().min(1),
+  /** Shared secret with the AI worker (P2.3); internal endpoints are off when unset. */
+  AI_SERVICE_TOKEN: z.string().min(32).optional(),
+  AI_JOBS_STREAM: z.string().default('lv.jobs'),
+  /** Lifetime of a signed content link handed to the AI worker. */
+  AI_CONTENT_LINK_TTL_SEC: z.coerce.number().int().min(60).default(3600),
   /** PEM Ed25519 private key path for access tokens. In dev/test an ephemeral key is generated if missing. */
   JWT_PRIVATE_KEY_PATH: z.string().optional(),
   /** 32-byte key (base64) used to encrypt TOTP secrets at rest. */

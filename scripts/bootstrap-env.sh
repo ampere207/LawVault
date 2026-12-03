@@ -15,6 +15,7 @@ if [[ ! -f infra/.env ]]; then
       -e "s|^S3_SECRET=CHANGE_ME|S3_SECRET=$(rand 20)|" \
       -e "s|^NEO4J_PASSWORD=CHANGE_ME|NEO4J_PASSWORD=$(rand 16)|" \
       -e "s|^MFA_SECRET_KEY=CHANGE_ME|MFA_SECRET_KEY=$(openssl rand -base64 32)|" \
+      -e "s|^AI_SERVICE_TOKEN=CHANGE_ME|AI_SERVICE_TOKEN=$(rand 32)|" \
       -e "s|^SEED_PASSWORD=CHANGE_ME|SEED_PASSWORD=dev-$(rand 12)|" \
       infra/.env.example > infra/.env
   chmod 600 infra/.env

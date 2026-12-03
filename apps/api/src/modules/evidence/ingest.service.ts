@@ -8,6 +8,7 @@ import { actorFields, CaseAccess } from '../cases/case-access.service';
 import { nextCode } from '../cases/codes';
 import { LedgerService } from '../ledger/ledger.service';
 import { EvidenceVault, ReadBackFailed } from '../storage/evidence-vault.service';
+import { AnalysisQueue } from './analysis-queue';
 import { StoreUnavailable } from '../storage/ports';
 import { TsaPort, type TsaStamp } from '../capture/tsa';
 import type { CaptureManifest } from '../../contracts';
@@ -56,6 +57,7 @@ export class IngestService implements OnApplicationBootstrap {
     private readonly audit: AuditService,
     private readonly ledger: LedgerService,
     private readonly tsa: TsaPort,
+    private readonly analysis: AnalysisQueue,
   ) {}
 
   /** Resume uploads that were finalizing when the process stopped. */
@@ -309,6 +311,11 @@ export class IngestService implements OnApplicationBootstrap {
       });
       await this.quarantine.remove(uploadId);
       void this.ledger.drain();
+      // Content intelligence (P2.3): runs off the request path; a queue failure never affects the evidence.
+      if (this.analysis.enabled)
+        await this.analysis
+          .enqueue({ id: evidenceId, caseId: up.caseId }, actor.userId)
+          .catch((e: unknown) => this.log.warn(`analysis not queued: ${(e as Error).message}`));
     } catch (e) {
       const code =
         e instanceof IngestFailure

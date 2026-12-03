@@ -10,3 +10,5 @@ export * from './custody';
 export * from './verification';
 export * from './ledger';
 export * from './capture';
+export { analysisRoutes } from './analysis';
+export * from './analysis';

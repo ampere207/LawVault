@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { Rfc3161Tsa, TsaPort } from '../capture/tsa';
 import { CaseAccess } from '../cases/case-access.service';
+import { AnalysisQueue } from './analysis-queue';
 import { CasesController } from '../cases/cases.controller';
 import { CasesService } from '../cases/cases.service';
 import { EvidenceController } from './evidence.controller';
@@ -20,8 +21,9 @@ import { UploadsService } from './uploads.service';
     UploadsService,
     IngestService,
     Quarantine,
+    AnalysisQueue,
     { provide: TsaPort, useClass: Rfc3161Tsa },
   ],
-  exports: [CaseAccess, EvidenceService, UploadsService, TsaPort],
+  exports: [CaseAccess, EvidenceService, UploadsService, TsaPort, AnalysisQueue],
 })
 export class EvidenceModule {}

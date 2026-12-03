@@ -1,6 +1,7 @@
 lib/lawvault_api.dart
 lib/src/api.dart
 lib/src/api/admin_api.dart
+lib/src/api/analysis_api.dart
 lib/src/api/audit_api.dart
 lib/src/api/auth_api.dart
 lib/src/api/captures_api.dart
@@ -18,6 +19,9 @@ lib/src/auth/bearer_auth.dart
 lib/src/auth/oauth.dart
 lib/src/deserialize.dart
 lib/src/model/add_case_member_request.dart
+lib/src/model/analysis_job.dart
+lib/src/model/analysis_run.dart
+lib/src/model/analysis_status.dart
 lib/src/model/audit_chain_report.dart
 lib/src/model/audit_event.dart
 lib/src/model/audit_page.dart
@@ -53,6 +57,7 @@ lib/src/model/custody_result.dart
 lib/src/model/custody_timeline.dart
 lib/src/model/custody_timeline_can.dart
 lib/src/model/custody_timeline_pending.dart
+lib/src/model/derivative.dart
 lib/src/model/device.dart
 lib/src/model/device_list.dart
 lib/src/model/device_status.dart
@@ -60,6 +65,7 @@ lib/src/model/enroll_code.dart
 lib/src/model/enroll_code_request.dart
 lib/src/model/enrollable_users.dart
 lib/src/model/enrollable_users_items_inner.dart
+lib/src/model/evidence_analysis.dart
 lib/src/model/evidence_detail.dart
 lib/src/model/evidence_detail_can.dart
 lib/src/model/evidence_detail_metadata.dart
@@ -68,6 +74,8 @@ lib/src/model/evidence_list.dart
 lib/src/model/evidence_source.dart
 lib/src/model/evidence_status.dart
 lib/src/model/evidence_summary.dart
+lib/src/model/extracted_content.dart
+lib/src/model/extracted_kind.dart
 lib/src/model/initiate_transfer_request.dart
 lib/src/model/integrity_check.dart
 lib/src/model/integrity_state.dart

@@ -29,6 +29,10 @@ export async function createApp(opts: { logger?: boolean } = {}): Promise<NestFa
     .addContentTypeParser('application/offset+octet-stream', (_req, payload, done) => {
       done(null, payload);
     });
+  // AI worker derivative uploads (P2.3) are raw bytes too; the handler enforces its own size limit.
+  adapter.getInstance().addContentTypeParser('application/octet-stream', (_req, payload, done) => {
+    done(null, payload);
+  });
   const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter, {
     bufferLogs: true,
   });

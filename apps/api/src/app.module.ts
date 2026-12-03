@@ -5,6 +5,7 @@ import { loggerParams } from './common/logger';
 import { ProblemFilter } from './common/problem.filter';
 import { HealthModule } from './modules/health/health.module';
 import { InfraModule } from './infra/infra.module';
+import { AnalysisModule } from './modules/analysis/analysis.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { CaptureModule } from './modules/capture/capture.module';
 import { CustodyModule } from './modules/custody/custody.module';
@@ -22,6 +23,7 @@ import { StorageModule } from './modules/storage/storage.module';
     LedgerModule,
     EvidenceModule,
     CaptureModule,
+    AnalysisModule,
     CustodyModule,
     VerificationModule,
     HealthModule,

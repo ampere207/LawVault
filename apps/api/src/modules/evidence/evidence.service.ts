@@ -11,7 +11,7 @@ import type {
 } from '../../generated/prisma/client';
 import { PrismaService } from '../../infra/prisma.service';
 import { uuidv7 } from '../../infra/ids';
-import type { Actor, ResourceCtx } from '../../policy/policy';
+import type { Action, Actor, ResourceCtx } from '../../policy/policy';
 import { AuditService } from '../audit/audit.service';
 import { actorFields, CaseAccess, evidenceShared, type Meta } from '../cases/case-access.service';
 import { LedgerService } from '../ledger/ledger.service';
@@ -102,6 +102,8 @@ export class EvidenceService {
     await this.access.authorize(actor, 'evidence.viewMeta', caseId, meta);
     const where: Prisma.EvidenceWhereInput = {
       caseId,
+      // Derivatives (keyframes, crops, heatmaps) are listed under their original's analysis, not here.
+      kind: 'ORIGINAL',
       ...(q.type ? { mediaType: q.type } : {}),
       ...(q.source ? { source: q.source } : {}),
       ...(q.integrity ? { integrity: q.integrity } : {}),
@@ -223,6 +225,20 @@ export class EvidenceService {
   }
 
   /** Persists a round of checks and the resulting copy/evidence states. */
+  /** Loads an evidence item and enforces content access (used for extracted content, P2.3). */
+  async authorizeContent(actor: Actor, id: string, meta: Meta) {
+    const { ev, ctx, target } = await this.load(actor, id);
+    await this.access.enforce(actor, 'evidence.viewContent', ctx, target, meta);
+    return ev;
+  }
+
+  /** Loads an evidence item and enforces one policy action on it. */
+  async authorizeAction(actor: Actor, id: string, action: Action, meta: Meta) {
+    const { ev, ctx, target } = await this.load(actor, id);
+    await this.access.enforce(actor, action, ctx, target, meta);
+    return ev;
+  }
+
   private async record(actor: Actor, ev: Evidence, checks: CheckRecord[], trigger: Trigger) {
     const now = new Date();
     const integrity = integrityFrom(checks);

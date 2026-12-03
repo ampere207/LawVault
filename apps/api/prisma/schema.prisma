@@ -549,3 +549,105 @@ model TsaToken {
   verified    Boolean
   createdAt   DateTime @default(now())
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Content intelligence (P2.3, spec §13.1–13.3)
+
+enum AnalysisStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+  SKIPPED_UNSUPPORTED
+}
+
+enum ExtractedKind {
+  OCR_TEXT
+  TRANSCRIPT
+  OBJECTS
+  PLATES
+  KEYFRAMES
+  EXIF
+  DOC_META
+  DOC_TEXT
+  ENTITIES
+  PHASH
+  ELA
+  MEDIA_INFO
+}
+
+/// One content-analysis job per evidence item and pipeline set; delivered on the Redis stream (at least once).
+model AnalysisJob {
+  id            String         @id @db.Uuid
+  evidenceId    String         @db.Uuid
+  caseId        String         @db.Uuid
+  pipeline      String
+  status        AnalysisStatus @default(QUEUED)
+  requestedById String?        @db.Uuid
+  attempts      Int            @default(0)
+  error         String?
+  createdAt     DateTime       @default(now())
+  startedAt     DateTime?
+  finishedAt    DateTime?
+  runs          AnalysisRun[]
+
+  @@index([evidenceId, createdAt])
+}
+
+/// Provenance of one analysis step (spec §13.2): tool, model and weights, config, input/output hashes.
+model AnalysisRun {
+  id                 String            @id @db.Uuid
+  jobId              String            @db.Uuid
+  job                AnalysisJob       @relation(fields: [jobId], references: [id])
+  pipeline           String
+  tool               String
+  toolVersion        String
+  modelName          String?
+  modelVersion       String?
+  modelWeightsSha256 String?
+  config             Json
+  configSha256       String
+  inputSha256        String[]
+  outputSha256       String[]
+  startedAt          DateTime
+  finishedAt         DateTime
+  host               String
+  status             AnalysisStatus
+  warnings           String[]
+  limitations        String?
+  extracted          ExtractedContent[]
+
+  @@unique([jobId, pipeline])
+}
+
+/// Machine-extracted content. Always tied to the original's hash through its run; never edits the original.
+model ExtractedContent {
+  id            String        @id @db.Uuid
+  evidenceId    String        @db.Uuid
+  derivativeId  String?       @db.Uuid
+  kind          ExtractedKind
+  language      String?
+  content       Json?
+  text          String?
+  confidence    Float?
+  analysisRunId String        @db.Uuid
+  run           AnalysisRun   @relation(fields: [analysisRunId], references: [id])
+  createdAt     DateTime      @default(now())
+
+  @@index([evidenceId, kind])
+}
+
+/// Lineage of a derivative (keyframe, plate crop, ELA heatmap): which job made it from which original.
+/// The derivative itself is an Evidence row (kind DERIVATIVE, source DERIVED, parentId = original).
+model DerivativeLink {
+  evidenceId String   @id @db.Uuid
+  parentId   String   @db.Uuid
+  jobId      String   @db.Uuid
+  pipeline   String
+  name       String
+  label      String?
+  createdAt  DateTime @default(now())
+
+  @@unique([jobId, name])
+  @@index([parentId])
+}

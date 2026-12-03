@@ -1045,6 +1045,70 @@ paths:
         - FORBIDDEN
         - MFA_REQUIRED
         - NOT_FOUND
+  /evidence/{id}/analysis:
+    get:
+      operationId: getEvidenceAnalysis
+      summary: "Content analysis of an evidence item: jobs, provenance, extracted content and derivatives."
+      tags:
+        - analysis
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvidenceAnalysis"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND, APPROVAL_REQUIRED."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+        - APPROVAL_REQUIRED
+    post:
+      operationId: runEvidenceAnalysis
+      summary: Queue content analysis again (e.g. for evidence registered before P2.3).
+      tags:
+        - analysis
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "202":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisJob"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND, ANALYSIS_UNAVAILABLE, ANALYSIS_IN_PROGRESS."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+        - ANALYSIS_UNAVAILABLE
+        - ANALYSIS_IN_PROGRESS
   /evidence/{id}/content:
     get:
       operationId: getEvidenceContent
@@ -1512,6 +1576,134 @@ components:
       required:
         - userId
         - caseRole
+    AnalysisJob:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        pipeline:
+          type: string
+        status:
+          $ref: "#/components/schemas/AnalysisStatus"
+        attempts:
+          type: integer
+        error:
+          type:
+            - string
+            - "null"
+        createdAt:
+          type: string
+          format: date-time
+        startedAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+        finishedAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+      required:
+        - id
+        - pipeline
+        - status
+        - attempts
+        - error
+        - createdAt
+        - startedAt
+        - finishedAt
+    AnalysisRun:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        jobId:
+          type: string
+          format: uuid
+        pipeline:
+          type: string
+        tool:
+          type: string
+        toolVersion:
+          type: string
+        modelName:
+          type:
+            - string
+            - "null"
+        modelVersion:
+          type:
+            - string
+            - "null"
+        modelWeightsSha256:
+          type:
+            - string
+            - "null"
+        configJson:
+          type: string
+          description: The exact configuration the step ran with (JSON text).
+        configSha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        inputSha256:
+          type: array
+          items:
+            type: string
+            pattern: ^[0-9a-f]{64}$
+        outputSha256:
+          type: array
+          items:
+            type: string
+            pattern: ^[0-9a-f]{64}$
+        startedAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+        host:
+          type: string
+        status:
+          $ref: "#/components/schemas/AnalysisStatus"
+        warnings:
+          type: array
+          items:
+            type: string
+        limitations:
+          type:
+            - string
+            - "null"
+      required:
+        - id
+        - jobId
+        - pipeline
+        - tool
+        - toolVersion
+        - modelName
+        - modelVersion
+        - modelWeightsSha256
+        - configJson
+        - configSha256
+        - inputSha256
+        - outputSha256
+        - startedAt
+        - finishedAt
+        - host
+        - status
+        - warnings
+        - limitations
+      description: "Provenance record (spec §13.2): enough to re-run the step and get the same output."
+    AnalysisStatus:
+      type: string
+      enum:
+        - QUEUED
+        - RUNNING
+        - SUCCEEDED
+        - FAILED
+        - SKIPPED_UNSUPPORTED
+      description: "SKIPPED_UNSUPPORTED: the format has no pipeline yet; recorded, never silently ignored."
     AuditChainReport:
       type: object
       properties:
@@ -2355,6 +2547,41 @@ components:
         - events
         - queued
         - can
+    Derivative:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        pipeline:
+          type: string
+        name:
+          type: string
+        label:
+          type:
+            - string
+            - "null"
+        mimeType:
+          type: string
+        sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        sizeBytes:
+          type: integer
+        onLedger:
+          type: boolean
+      required:
+        - id
+        - code
+        - pipeline
+        - name
+        - label
+        - mimeType
+        - sha256
+        - sizeBytes
+        - onLedger
     Device:
       type: object
       properties:
@@ -2472,6 +2699,38 @@ components:
           description: The officer who will enrol a phone with this code.
       required:
         - userId
+    EvidenceAnalysis:
+      type: object
+      properties:
+        evidenceId:
+          type: string
+          format: uuid
+        originalSha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        jobs:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnalysisJob"
+        runs:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnalysisRun"
+        extracted:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExtractedContent"
+        derivatives:
+          type: array
+          items:
+            $ref: "#/components/schemas/Derivative"
+      required:
+        - evidenceId
+        - originalSha256
+        - jobs
+        - runs
+        - extracted
+        - derivatives
     EvidenceDetail:
       type: object
       properties:
@@ -2723,6 +2982,69 @@ components:
         - holderOrg
         - uploadedBy
         - createdAt
+    ExtractedContent:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: "#/components/schemas/ExtractedKind"
+        runId:
+          type: string
+          format: uuid
+        derivativeId:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: "null"
+        derivativeCode:
+          type:
+            - string
+            - "null"
+        language:
+          type:
+            - string
+            - "null"
+        text:
+          type:
+            - string
+            - "null"
+        contentJson:
+          description: Structured result (JSON text), e.g. detections.
+          type:
+            - string
+            - "null"
+        confidence:
+          type:
+            - number
+            - "null"
+      required:
+        - id
+        - kind
+        - runId
+        - derivativeId
+        - derivativeCode
+        - language
+        - text
+        - contentJson
+        - confidence
+      description: "Machine-extracted: a suggestion to check, not a finding."
+    ExtractedKind:
+      type: string
+      enum:
+        - OCR_TEXT
+        - TRANSCRIPT
+        - OBJECTS
+        - PLATES
+        - KEYFRAMES
+        - EXIF
+        - DOC_META
+        - DOC_TEXT
+        - ENTITIES
+        - PHASH
+        - ELA
+        - MEDIA_INFO
     InitiateTransferRequest:
       type: object
       properties:

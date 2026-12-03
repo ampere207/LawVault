@@ -1,4 +1,6 @@
 import 'package:lawvault_api/src/model/add_case_member_request.dart';
+import 'package:lawvault_api/src/model/analysis_job.dart';
+import 'package:lawvault_api/src/model/analysis_run.dart';
 import 'package:lawvault_api/src/model/audit_chain_report.dart';
 import 'package:lawvault_api/src/model/audit_event.dart';
 import 'package:lawvault_api/src/model/audit_page.dart';
@@ -32,18 +34,21 @@ import 'package:lawvault_api/src/model/custody_result.dart';
 import 'package:lawvault_api/src/model/custody_timeline.dart';
 import 'package:lawvault_api/src/model/custody_timeline_can.dart';
 import 'package:lawvault_api/src/model/custody_timeline_pending.dart';
+import 'package:lawvault_api/src/model/derivative.dart';
 import 'package:lawvault_api/src/model/device.dart';
 import 'package:lawvault_api/src/model/device_list.dart';
 import 'package:lawvault_api/src/model/enroll_code.dart';
 import 'package:lawvault_api/src/model/enroll_code_request.dart';
 import 'package:lawvault_api/src/model/enrollable_users.dart';
 import 'package:lawvault_api/src/model/enrollable_users_items_inner.dart';
+import 'package:lawvault_api/src/model/evidence_analysis.dart';
 import 'package:lawvault_api/src/model/evidence_detail.dart';
 import 'package:lawvault_api/src/model/evidence_detail_can.dart';
 import 'package:lawvault_api/src/model/evidence_detail_metadata.dart';
 import 'package:lawvault_api/src/model/evidence_detail_metadata_location.dart';
 import 'package:lawvault_api/src/model/evidence_list.dart';
 import 'package:lawvault_api/src/model/evidence_summary.dart';
+import 'package:lawvault_api/src/model/extracted_content.dart';
 import 'package:lawvault_api/src/model/initiate_transfer_request.dart';
 import 'package:lawvault_api/src/model/integrity_check.dart';
 import 'package:lawvault_api/src/model/ledger_status.dart';
@@ -102,6 +107,11 @@ ReturnType deserialize<ReturnType, BaseType>(
     case 'AddCaseMemberRequest':
       return AddCaseMemberRequest.fromJson(value as Map<String, dynamic>)
           as ReturnType;
+    case 'AnalysisJob':
+      return AnalysisJob.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'AnalysisRun':
+      return AnalysisRun.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'AnalysisStatus':
     case 'AuditChainReport':
       return AuditChainReport.fromJson(value as Map<String, dynamic>)
           as ReturnType;
@@ -200,6 +210,8 @@ ReturnType deserialize<ReturnType, BaseType>(
     case 'CustodyTimelinePending':
       return CustodyTimelinePending.fromJson(value as Map<String, dynamic>)
           as ReturnType;
+    case 'Derivative':
+      return Derivative.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'Device':
       return Device.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'DeviceList':
@@ -215,6 +227,9 @@ ReturnType deserialize<ReturnType, BaseType>(
           as ReturnType;
     case 'EnrollableUsersItemsInner':
       return EnrollableUsersItemsInner.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'EvidenceAnalysis':
+      return EvidenceAnalysis.fromJson(value as Map<String, dynamic>)
           as ReturnType;
     case 'EvidenceDetail':
       return EvidenceDetail.fromJson(value as Map<String, dynamic>)
@@ -237,6 +252,10 @@ ReturnType deserialize<ReturnType, BaseType>(
     case 'EvidenceSummary':
       return EvidenceSummary.fromJson(value as Map<String, dynamic>)
           as ReturnType;
+    case 'ExtractedContent':
+      return ExtractedContent.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'ExtractedKind':
     case 'InitiateTransferRequest':
       return InitiateTransferRequest.fromJson(value as Map<String, dynamic>)
           as ReturnType;

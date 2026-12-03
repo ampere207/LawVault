@@ -229,6 +229,7 @@ services:
       LEDGER_MODE: ${LEDGER_MODE}
       FABRIC_CRYPTO_DIR: /run/lawvault/fabric/crypto
       AI_SERVICE_URL: http://ai:8000
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN}
       MFA_SECRET_KEY: ${MFA_SECRET_KEY}
       JWT_PRIVATE_KEY_PATH: /run/lawvault/keys/jwt-ed25519.pem
       QR_SIGNING_KEY_PATH: /run/lawvault/keys/qr-ed25519.pem
