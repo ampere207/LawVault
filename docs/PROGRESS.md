@@ -6,7 +6,7 @@
 ## Current position
 
 - **Phase:** 1 — Trust core
-- **Milestone:** P1.8 Phase-1 demo polish — _next_ (P1.7 done 2026-12-03; P1.6 and P1.0 lack only on-phone checks)
+- **Milestone:** Phase 1 complete 2026-12-03 (P1.6 and P1.0 lack only on-phone checks) — next P2.1 Secure Capture
 - **Process (2026-12-03, maintainer request):** speed first — only this file is kept current; full test suites run at the end of each phase, typecheck before each commit.
 - **Branch:** `main` (no feature branches)
 - **Handoff:** see `docs/HANDOFF.md` for the detailed done/left list and known issues.
@@ -21,7 +21,7 @@
 - [x] **P1.5 QR verification (ledger-only)** — `make verify-dev` (http://localhost:4174)
 - [x] **P1.6 Basic Flutter mobile capture** — on-phone check pending (`make mobile-run`)
 - [x] **P1.7 BlockFECS baseline** — `make eval-baseline`, ADR-006
-- [ ] P1.8 Phase-1 demo polish
+- [x] **P1.8 Phase-1 demo polish** — `make demo`
 
 ## Phase 2 — Research core (Months 3–4)
 
@@ -97,6 +97,18 @@ Key library pins: see ADR-002 and each `package.json` / `pubspec.yaml`.
   (`PG_HOST_PORT`, `REDIS_HOST_PORT`).
 
 ## Session log
+
+### 2026-12-03 — P1.8 Phase-1 demo polish + Phase-1 test pass
+
+- `make demo` (needs `make up`, `make fabric-up`, `make seed`): rebuilds the API, then signs in Police / FSL /
+  Court personas and runs register → transfer (wrong-org accept 403) → retrieve + verify → unauthorized denied →
+  QR verify (match / one-byte mismatch) → `sim-tamper` → MISMATCH, content 409, ledger fingerprint intact, custody
+  history intact. Each run creates a fresh demo case (`make seed` stays personas-only). Live: all checks pass, 5.4 s
+  for the story (78 s including the API rebuild).
+- `GET /ledger/status` (probe cached 10 s; a chaincode "not found" counts as reachable) + backlog counts; the web top
+  bar shows connected / queued / unreachable instead of the P1.0 placeholder.
+- Phase-1 full pass: `make lint`, `make test` (TS, API e2e, AI, mobile 34), `make test-cc` (core 72.7 %), Playwright
+  94 — all green.
 
 ### 2026-12-03 — P1.7 BlockFECS baseline
 
