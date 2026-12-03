@@ -21,6 +21,7 @@ import { errorMessage } from '@/features/auth/errors';
 import { EVIDENCE_STATUS, SENSITIVITY, toCard } from '@/features/cases/labels';
 import { Loading, ProblemState } from '@/features/cases/states';
 import { ExtractedPanel } from '@/features/analysis/ExtractedPanel';
+import { AnomaliesPanel } from '@/features/anomalies/AnomaliesPanel';
 import { CustodyPanel } from '@/features/custody/CustodyPanel';
 import { EvidenceViewer } from '@/features/evidence/EvidenceViewer';
 import { QrDialog } from '@/features/verification/QrDialog';
@@ -105,7 +106,7 @@ function Detail({ e }: { e: EvidenceDetail }) {
   );
 }
 
-type Tab = 'content' | 'extracted';
+type Tab = 'content' | 'extracted' | 'flags';
 
 /** Original content and, for originals, what analysis extracted from it (P2.3). */
 function ContentTabs({ e }: { e: EvidenceDetail }) {
@@ -116,6 +117,7 @@ function ContentTabs({ e }: { e: EvidenceDetail }) {
       : [
           ['content', 'Content'],
           ['extracted', 'Extracted'],
+          ['flags', 'Screening flags'],
         ];
   return (
     <section aria-label="Content" className="raised rounded-card border border-line-subtle">
@@ -146,8 +148,10 @@ function ContentTabs({ e }: { e: EvidenceDetail }) {
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="p-4">
         {tab === 'content' ? (
           <EvidenceViewer evidence={e} />
-        ) : (
+        ) : tab === 'extracted' ? (
           <ExtractedPanel evidenceId={e.id} sha256={e.sha256} />
+        ) : (
+          <AnomaliesPanel caseId={e.caseId} evidenceId={e.id} />
         )}
       </div>
     </section>

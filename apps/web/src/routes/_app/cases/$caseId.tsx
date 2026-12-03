@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button';
 import { Input, Label } from '@/components/ui/input';
 import { CASE_ROLE, CASE_STATUS, SENSITIVITY, toCard } from '@/features/cases/labels';
 import { MembersPanel } from '@/features/cases/MembersPanel';
+import { AnomaliesPanel } from '@/features/anomalies/AnomaliesPanel';
 import { CorrelationPanel } from '@/features/correlation/CorrelationPanel';
 import { GraphPanel } from '@/features/graph/GraphPanel';
 import { Loading, ProblemState } from '@/features/cases/states';
@@ -84,6 +85,9 @@ function Workspace({ c }: { c: CaseDetail }) {
           <Tabs.Trigger value="graph" className={tab}>
             Graph
           </Tabs.Trigger>
+          <Tabs.Trigger value="flags" className={tab}>
+            Screening flags
+          </Tabs.Trigger>
           <Tabs.Trigger value="members" className={tab}>
             Members
           </Tabs.Trigger>
@@ -97,6 +101,9 @@ function Workspace({ c }: { c: CaseDetail }) {
         </Tabs.Content>
         <Tabs.Content value="graph" className="focus-visible:outline-none">
           <GraphPanel caseId={c.id} />
+        </Tabs.Content>
+        <Tabs.Content value="flags" className="focus-visible:outline-none">
+          <AnomaliesPanel caseId={c.id} />
         </Tabs.Content>
         <Tabs.Content value="members" className="raised rounded-card border border-line-subtle">
           <MembersPanel c={c} />
