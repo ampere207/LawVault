@@ -161,6 +161,13 @@ export class LedgerService implements OnApplicationBootstrap, OnModuleDestroy {
           lastError: null,
         },
       });
+      if (row.fn === 'RegisterDevice') {
+        const id = String((row.payload as { id?: unknown }).id);
+        await tx.device.updateMany({
+          where: { id, status: 'PENDING_LEDGER' },
+          data: { status: 'ACTIVE', registeredTxId: out.txId },
+        });
+      }
       if (!r.event || !r.evidence) return;
       const ev = r.event;
       const e = r.evidence;

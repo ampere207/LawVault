@@ -6,6 +6,7 @@ import { ProblemFilter } from './common/problem.filter';
 import { HealthModule } from './modules/health/health.module';
 import { InfraModule } from './infra/infra.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { CaptureModule } from './modules/capture/capture.module';
 import { CustodyModule } from './modules/custody/custody.module';
 import { EvidenceModule } from './modules/evidence/evidence.module';
 import { LedgerModule } from './modules/ledger/ledger.module';
@@ -20,6 +21,7 @@ import { StorageModule } from './modules/storage/storage.module';
     StorageModule,
     LedgerModule,
     EvidenceModule,
+    CaptureModule,
     CustodyModule,
     VerificationModule,
     HealthModule,

@@ -384,6 +384,74 @@ paths:
         - REFRESH_REUSED
         - SESSION_REVOKED
         - CSRF_FAILED
+  /captures:
+    post:
+      operationId: createCapture
+      summary: Declare a device-signed capture; returns a tus upload for its bytes. Idempotent on captureId (200 with the same upload when replayed).
+      tags:
+        - captures
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCaptureRequest"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaptureCreated"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND, VALIDATION_FAILED, DEVICE_NOT_TRUSTED, SIGNATURE_INVALID, MANIFEST_MISMATCH, CAPTURE_CONFLICT, CASE_CLOSED, UPLOAD_TOO_LARGE."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+        - VALIDATION_FAILED
+        - DEVICE_NOT_TRUSTED
+        - SIGNATURE_INVALID
+        - MANIFEST_MISMATCH
+        - CAPTURE_CONFLICT
+        - CASE_CLOSED
+        - UPLOAD_TOO_LARGE
+  /captures/{captureId}/status:
+    get:
+      operationId: getCaptureStatus
+      summary: Upload, sealing, TSA and ledger progress of a capture.
+      tags:
+        - captures
+      parameters:
+        - name: captureId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaptureStatus"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
   /cases:
     get:
       operationId: listCases
@@ -797,6 +865,155 @@ paths:
         - UNAUTHENTICATED
         - FORBIDDEN
         - MFA_REQUIRED
+  /devices:
+    get:
+      operationId: listDevices
+      summary: Own devices; supervisors see their org's devices.
+      tags:
+        - devices
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeviceList"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+  /devices/{id}:
+    delete:
+      operationId: revokeDevice
+      summary: Revoke a device (owner or org supervisor). Captures from it are refused at once.
+      tags:
+        - devices
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: reason
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 3
+            maxLength: 1000
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Device"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND, VALIDATION_FAILED, ALREADY_REVOKED."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+        - VALIDATION_FAILED
+        - ALREADY_REVOKED
+  /devices/enroll-code:
+    post:
+      operationId: issueDeviceEnrollCode
+      summary: "Supervisor: one-time code an officer of the same org uses to enrol a phone."
+      tags:
+        - devices
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EnrollCodeRequest"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EnrollCode"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND, VALIDATION_FAILED."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+        - VALIDATION_FAILED
+  /devices/enrollable-users:
+    get:
+      operationId: listEnrollableUsers
+      summary: "Supervisor: active officers of the same org who may enrol a capture phone."
+      tags:
+        - devices
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EnrollableUsers"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+  /devices/register:
+    post:
+      operationId: registerDevice
+      summary: Enrol this phone's hardware-backed P-256 key (recorded in the ledger device registry).
+      tags:
+        - devices
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterDeviceRequest"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Device"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, VALIDATION_FAILED, ENROLL_CODE_INVALID, KEY_INVALID."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - VALIDATION_FAILED
+        - ENROLL_CODE_INVALID
+        - KEY_INVALID
   /evidence/{id}:
     get:
       operationId: getEvidence
@@ -1110,6 +1327,37 @@ paths:
         - MFA_REQUIRED
         - NOT_FOUND
         - NOT_ON_LEDGER
+  /evidence/{id}/tsa:
+    get:
+      operationId: checkEvidenceTsa
+      summary: Re-verify the RFC 3161 timestamp token stored for an item.
+      tags:
+        - evidence
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TsaCheck"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
   /evidence/{id}/verify:
     post:
       operationId: verifyEvidence
@@ -1388,6 +1636,198 @@ components:
         - name
         - org
         - roles
+    CaptureCreated:
+      type: object
+      properties:
+        captureId:
+          type: string
+          format: uuid
+        manifestSha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        upload:
+          $ref: "#/components/schemas/UploadSession"
+      required:
+        - captureId
+        - manifestSha256
+        - upload
+    CaptureManifest:
+      type: object
+      properties:
+        v:
+          type: integer
+          minimum: 1
+          maximum: 1
+          description: Manifest format version (1).
+        captureId:
+          type: string
+          format: uuid
+        deviceId:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        caseId:
+          type: string
+          format: uuid
+        taskId:
+          anyOf:
+            - type: string
+              maxLength: 100
+            - type: "null"
+        file:
+          type: object
+          properties:
+            sha256:
+              type: string
+              pattern: ^[0-9a-f]{64}$
+            sizeBytes:
+              type: integer
+              minimum: 0
+            mimeType:
+              type: string
+              maxLength: 127
+            originalName:
+              type: string
+              minLength: 1
+              maxLength: 255
+          required:
+            - sha256
+            - sizeBytes
+            - mimeType
+            - originalName
+        capturedAt:
+          type: object
+          properties:
+            value:
+              type: string
+              format: date-time
+            source:
+              type: string
+              enum:
+                - DEVICE
+          required:
+            - value
+            - source
+        deviceClockOffsetSec:
+          anyOf:
+            - type: integer
+            - type: "null"
+        location:
+          anyOf:
+            - type: object
+              properties:
+                lat:
+                  type: number
+                  minimum: -90
+                  maximum: 90
+                lon:
+                  type: number
+                  minimum: -180
+                  maximum: 180
+                accuracyM:
+                  type: number
+                  minimum: 0
+                source:
+                  type: string
+                  enum:
+                    - GPS
+                    - NETWORK
+                fixAgeSec:
+                  type: integer
+                  minimum: 0
+              required:
+                - lat
+                - lon
+                - accuracyM
+                - source
+                - fixAgeSec
+            - type: object
+              properties:
+                source:
+                  type: string
+                  const: NONE
+              required:
+                - source
+        captureMode:
+          type: string
+          enum:
+            - PHOTO
+            - VIDEO
+            - AUDIO
+            - FILE
+        notes:
+          anyOf:
+            - type: string
+              maxLength: 2000
+            - type: "null"
+        missingFields:
+          maxItems: 20
+          type: array
+          items:
+            type: string
+            maxLength: 40
+        appVersion:
+          type: string
+          maxLength: 40
+      required:
+        - v
+        - captureId
+        - deviceId
+        - userId
+        - caseId
+        - taskId
+        - file
+        - capturedAt
+        - deviceClockOffsetSec
+        - location
+        - captureMode
+        - notes
+        - missingFields
+        - appVersion
+    CaptureStatus:
+      type: object
+      properties:
+        captureId:
+          type: string
+          format: uuid
+        upload:
+          $ref: "#/components/schemas/UploadSession"
+        evidenceId:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: "null"
+        evidenceCode:
+          type:
+            - string
+            - "null"
+        onLedger:
+          type: boolean
+        tsa:
+          anyOf:
+            - type: object
+              properties:
+                genTime:
+                  type: string
+                  format: date-time
+                tsaName:
+                  type: string
+                verified:
+                  type: boolean
+              required:
+                - genTime
+                - tsaName
+                - verified
+            - type: "null"
+      required:
+        - captureId
+        - upload
+        - evidenceId
+        - evidenceCode
+        - onLedger
+        - tsa
     CaseDetail:
       type: object
       properties:
@@ -1598,6 +2038,33 @@ components:
         - evidenceCount
         - createdAt
         - updatedAt
+    CreateCaptureRequest:
+      type: object
+      properties:
+        captureId:
+          type: string
+          format: uuid
+        deviceId:
+          type: string
+          format: uuid
+        manifest:
+          $ref: "#/components/schemas/CaptureManifest"
+        manifestSignature:
+          type: string
+          minLength: 8
+          maxLength: 200
+        caseId:
+          type: string
+          format: uuid
+        taskId:
+          type: string
+          maxLength: 100
+      required:
+        - captureId
+        - deviceId
+        - manifest
+        - manifestSignature
+        - caseId
     CreateCaseRequest:
       type: object
       properties:
@@ -1888,6 +2355,123 @@ components:
         - events
         - queued
         - can
+    Device:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        userName:
+          type: string
+        platform:
+          type: string
+          enum:
+            - ANDROID
+            - IOS
+            - DEV
+        model:
+          type: string
+        securityLevel:
+          $ref: "#/components/schemas/KeySecurityLevel"
+        status:
+          $ref: "#/components/schemas/DeviceStatus"
+        attestationNote:
+          type: string
+          description: What was checked about the key attestation, in plain words.
+        registeredTxId:
+          type:
+            - string
+            - "null"
+        revokedAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+        revokedReason:
+          type:
+            - string
+            - "null"
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - userId
+        - userName
+        - platform
+        - model
+        - securityLevel
+        - status
+        - attestationNote
+        - registeredTxId
+        - revokedAt
+        - revokedReason
+        - createdAt
+    DeviceList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Device"
+      required:
+        - items
+    DeviceStatus:
+      type: string
+      enum:
+        - PENDING_LEDGER
+        - ACTIVE
+        - REVOKED
+      description: "PENDING_LEDGER: saved, waiting for the ledger registry; captures are accepted once ACTIVE."
+    EnrollableUsers:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              name:
+                type: string
+              username:
+                type: string
+            required:
+              - id
+              - name
+              - username
+      required:
+        - items
+    EnrollCode:
+      type: object
+      properties:
+        code:
+          type: string
+          description: Shown once; give it to the officer. Single use.
+        userId:
+          type: string
+          format: uuid
+        expiresAt:
+          type: string
+          format: date-time
+      required:
+        - code
+        - userId
+        - expiresAt
+    EnrollCodeRequest:
+      type: object
+      properties:
+        userId:
+          type: string
+          format: uuid
+          description: The officer who will enrol a phone with this code.
+      required:
+        - userId
     EvidenceDetail:
       type: object
       properties:
@@ -2212,6 +2796,13 @@ components:
         - UNVERIFIED
         - MISMATCH
         - UNAVAILABLE
+    KeySecurityLevel:
+      type: string
+      enum:
+        - STRONGBOX
+        - TEE
+        - SECURE_ENCLAVE
+        - SOFTWARE
     LedgerStatus:
       type: object
       properties:
@@ -2521,6 +3112,42 @@ components:
         refreshToken:
           type: string
       description: Mobile sends the refresh token in the body; web uses the cookie + X-CSRF-Token.
+    RegisterDeviceRequest:
+      type: object
+      properties:
+        enrollCode:
+          type: string
+          minLength: 6
+          maxLength: 20
+        platform:
+          type: string
+          enum:
+            - ANDROID
+            - IOS
+            - DEV
+        model:
+          type: string
+          minLength: 1
+          maxLength: 120
+        publicKeyPem:
+          type: string
+          minLength: 100
+          maxLength: 4000
+        attestationChain:
+          maxItems: 10
+          type: array
+          items:
+            type: string
+            maxLength: 8000
+        securityLevel:
+          $ref: "#/components/schemas/KeySecurityLevel"
+      required:
+        - enrollCode
+        - platform
+        - model
+        - publicKeyPem
+        - attestationChain
+        - securityLevel
     RejectTransferRequest:
       type: object
       properties:
@@ -2633,6 +3260,38 @@ components:
         - accessToken
         - expiresIn
         - user
+    TsaCheck:
+      type: object
+      properties:
+        evidenceId:
+          type: string
+          format: uuid
+        sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        tsaName:
+          type: string
+        genTime:
+          type: string
+          format: date-time
+        tokenSha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        verified:
+          type: boolean
+          description: Re-verified now against the configured TSA CA.
+        detail:
+          type:
+            - string
+            - "null"
+      required:
+        - evidenceId
+        - sha256
+        - tsaName
+        - genTime
+        - tokenSha256
+        - verified
+        - detail
     UpdateCaseRequest:
       type: object
       properties:

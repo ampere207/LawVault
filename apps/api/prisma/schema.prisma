@@ -405,6 +405,8 @@ model Upload {
   state          UploadState @default(RECEIVING)
   failureCode    String?
   evidenceId     String?     @db.Uuid
+  /// Set when the upload carries a device-signed capture (P2.1).
+  captureId      String?     @unique @db.Uuid
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
   expiresAt      DateTime
@@ -464,4 +466,86 @@ model LedgerOutbox {
 
   @@index([state, nextAttemptAt])
   @@index([evidenceId])
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Secure capture (P2.1, spec §12.1, §11.9)
+
+enum DeviceStatus {
+  PENDING_LEDGER
+  ACTIVE
+  REVOKED
+}
+
+enum KeySecurityLevel {
+  STRONGBOX
+  TEE
+  SECURE_ENCLAVE
+  SOFTWARE
+}
+
+/// A capture device whose hardware-backed P-256 key signs capture manifests. Mirrored to the ledger device registry.
+model Device {
+  id               String           @id @db.Uuid
+  userId           String           @db.Uuid
+  orgCode          OrgCode
+  platform         String
+  model            String
+  publicKeyPem     String
+  /// PEM certificates as sent by the device (leaf first). Not verified against vendor roots until those are configured.
+  attestationChain String[]
+  attestationNote  String
+  keyAlgo          String           @default("ECDSA_P256_SHA256")
+  securityLevel    KeySecurityLevel
+  status           DeviceStatus     @default(PENDING_LEDGER)
+  registeredTxId   String?
+  revokedAt        DateTime?
+  revokedReason    String?
+  createdAt        DateTime         @default(now())
+  captures         CaptureRecord[]
+
+  @@index([userId])
+}
+
+/// One-time enrolment code a supervisor issues to an officer (stored hashed).
+model DeviceEnrollCode {
+  id         String    @id @db.Uuid
+  codeHash   String    @unique
+  userId     String    @db.Uuid
+  issuedById String    @db.Uuid
+  expiresAt  DateTime
+  usedAt     DateTime?
+  deviceId   String?   @db.Uuid
+  createdAt  DateTime  @default(now())
+}
+
+/// A signed capture manifest accepted from a device; its bytes arrive through the linked upload.
+model CaptureRecord {
+  id                String   @id @db.Uuid
+  deviceId          String   @db.Uuid
+  device            Device   @relation(fields: [deviceId], references: [id])
+  userId            String   @db.Uuid
+  caseId            String   @db.Uuid
+  taskId            String?
+  /// The manifest exactly as signed (JCS-canonicalised before verification).
+  manifest          Json
+  manifestSha256    String
+  manifestSignature String
+  uploadId          String   @unique @db.Uuid
+  evidenceId        String?  @db.Uuid
+  createdAt         DateTime @default(now())
+}
+
+/// RFC 3161 timestamp token over an evidence item's SHA-256.
+model TsaToken {
+  id          String   @id @db.Uuid
+  evidenceId  String   @unique @db.Uuid
+  tsaName     String
+  /// DER of the TimeStampToken (CMS ContentInfo).
+  tokenDer    Bytes
+  tokenSha256 String
+  genTime     DateTime
+  hashAlgo    String
+  verified    Boolean
+  createdAt   DateTime @default(now())
 }

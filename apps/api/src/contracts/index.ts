@@ -9,3 +9,4 @@ export * from './evidence';
 export * from './custody';
 export * from './verification';
 export * from './ledger';
+export * from './capture';

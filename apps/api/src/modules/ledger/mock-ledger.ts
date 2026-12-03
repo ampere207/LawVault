@@ -59,6 +59,7 @@ export class MockLedger extends LedgerPort {
   private readonly evidence = new Map<string, LedgerEvidence>();
   private readonly events = new Map<string, LedgerEvent[]>();
   private readonly idem = new Map<string, string>();
+  private readonly devices = new Map<string, { id: string; org: OrgCode; revoked: boolean }>();
 
   submit(org: OrgCode, fn: string, arg: string): Promise<Submitted> {
     if (this.down) return Promise.reject(new LedgerUnavailable('mock ledger is down'));
@@ -87,8 +88,19 @@ export class MockLedger extends LedgerPort {
   }
 
   private apply(org: OrgCode, fn: string, r: Req, txId: string): LedgerReceipt {
+    if (fn === 'RegisterDevice' || fn === 'RevokeDevice') return this.device(org, fn, r, txId);
     if (fn === 'RegisterEvidence') {
       if (org === 'COURT') throw fail('FORBIDDEN_MSP', 'only Police or FSL may register evidence');
+      if (r.source === 'DEVICE_SIGNED') {
+        if (!r.deviceId || !r.manifestSha256)
+          throw fail('INVALID', 'DEVICE_SIGNED evidence needs deviceId and manifestSha256');
+        const d = this.devices.get(String(r.deviceId));
+        if (!d || d.revoked)
+          throw fail(
+            'DEVICE_NOT_TRUSTED',
+            `device ${String(r.deviceId)} is not registered or is revoked`,
+          );
+      }
       const id = String(r.id);
       if (this.evidence.has(id))
         throw fail('ALREADY_REGISTERED', `evidence ${id} is already registered`);
@@ -201,6 +213,24 @@ export class MockLedger extends LedgerPort {
       default:
         throw fail('INVALID', `mock ledger does not implement ${fn}`);
     }
+  }
+
+  /** Device registry (chaincode registry.go). Returns the device record, not an evidence receipt. */
+  private device(org: OrgCode, fn: string, r: Req, txId: string): LedgerReceipt {
+    const id = String(r.id);
+    if (org === 'COURT') throw fail('FORBIDDEN_MSP', 'only Police or FSL register capture devices');
+    const d = this.devices.get(id);
+    if (fn === 'RegisterDevice') {
+      if (d) throw fail('ALREADY_EXISTS', `device ${id} already exists`);
+      this.devices.set(id, { id, org, revoked: false });
+    } else {
+      if (!d) throw fail('NOT_FOUND', `device ${id} not found`);
+      if (d.org !== org)
+        throw fail('FORBIDDEN_MSP', 'only the registering organisation may revoke');
+      if (d.revoked) throw fail('BAD_STATE', 'device already revoked');
+      d.revoked = true;
+    }
+    return { ...this.devices.get(id), txId } as unknown as LedgerReceipt;
   }
 
   private append(

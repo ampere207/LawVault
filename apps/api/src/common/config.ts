@@ -72,6 +72,12 @@ const Env = z.object({
   QR_SIGNING_KEY_PATH: z.string().optional(),
   /** Public verify portal origin used in QR links (`<origin>/v/<token>`). */
   VERIFY_BASE_URL: z.string().default('http://localhost:4174'),
+  /** RFC 3161 time-stamping authority (P2.1). Unset: captures are ingested without a TSA token and flagged. */
+  TSA_URL: z.string().optional(),
+  /** CA certificate (PEM) the TSA's signing certificate must chain to. */
+  TSA_CA_CERT_PATH: z.string().optional(),
+  /** Enrolment codes stay valid this long. */
+  DEVICE_ENROLL_TTL_SEC: z.coerce.number().int().positive().default(900),
 });
 export type Config = z.infer<typeof Env>;
 

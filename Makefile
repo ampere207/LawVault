@@ -174,6 +174,14 @@ fabric-reset: ## Remove the Fabric network, ledgers and generated identities
 	blockchain/fabric/network/network.sh reset
 test-cc: ## Chaincode tests (Go)
 	cd blockchain/fabric/chaincode/lawvault && go vet ./... && go test -cover ./...
+capture-check: ## P2.1 acceptance on the running stack: signed capture, tampering, revocation, TSA token
+	pnpm --filter @lawvault/api build >/dev/null
+	node apps/api/dist/scripts/capture-check.js
+
+tsa-verify: ## Verify an item's RFC 3161 token with openssl, independently of the API: make tsa-verify EV=LV-EV-2026-000001
+	@test -n "$(EV)" || { echo "usage: make tsa-verify EV=<evidence code>"; exit 1; }
+	bash scripts/tsa-verify.sh "$(EV)"
+
 demo: ## Phase-1 demo end to end on the running stack (needs make up, fabric-up, seed): < 10 min
 	$(COMPOSE) up -d --build api >/dev/null
 	bash scripts/wait-healthy.sh lawvault-api-1

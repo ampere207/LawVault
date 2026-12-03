@@ -10,4 +10,6 @@ export * from './generated/custody/custody';
 export * from './generated/verification/verification';
 export * from './generated/public/public';
 export * from './generated/ledger/ledger';
+export * from './generated/devices/devices';
+export * from './generated/captures/captures';
 export * from './generated/model';
