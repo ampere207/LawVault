@@ -6,7 +6,7 @@
 ## Current position
 
 - **Phase:** 2 — Research core
-- **Milestone:** P2.4 Learned correlation done 2026-12-04 — next P2.5 Evidence graph
+- **Milestone:** P2.5 Evidence graph done 2026-12-04 — next P2.6 Tamper screening
 - **Process (2026-12-03, maintainer request):** speed first — only this file is kept current; full test suites run at the end of each phase, typecheck before each commit.
 - **Branch:** `main` (no feature branches)
 - **Handoff:** see `docs/HANDOFF.md` for the detailed done/left list and known issues.
@@ -29,7 +29,7 @@
 - [x] **P2.2 Offline-first sync** — `flutter test test/features/queue`, `make capture-check`; on-phone check pending
 - [x] **P2.3 Content intelligence** — `make ai-worker` + `make analysis-check`
 - [x] **P2.4 Learned correlation** — `make eval-e1`, `make correlation-train` / `make retrain`
-- [ ] P2.5 Evidence graph
+- [x] **P2.5 Evidence graph** — `make eval-e2`, `make graph-check`
 - [ ] P2.6 Tamper screening
 
 ## Phase 3 — Legal & workspace (Month 5)
@@ -100,6 +100,9 @@ Key library pins: see ADR-002 and each `package.json` / `pubspec.yaml`.
 - P2.2 open items: not yet run on a phone (airplane-mode → reconnect, kill during upload); background sync
   (workmanager) and the SQLCipher queue are only exercised by the APK build and unit tests with plain SQLite.
   iOS background task setup is in Info.plist but untested (no Mac).
+- P2.5 open items: embedding-ANN candidate block deferred until embeddings exist (ADR-008); time window is a
+  parameter but there is no per-case setting in the UI yet; Neo4j case read takes ~3.2 s for a 2 000-item
+  case (fine for realistic cases, query not yet optimised); graph canvas not yet covered by Playwright.
 - P2.4 open items: E1 success criteria (ADR-007) narrowly **not met** — Supplementary precision 0.7496 vs the
   0.75 floor fixed in advance (recall 0.35 vs baseline 0.09; macro-F1 0.77 vs 0.56; no Duplicate/Related
   regression). Not re-tuned on test data. Content signals in E1 are simulated (generator v2); real-data numbers
@@ -118,6 +121,29 @@ correlation-train` once per machine before `make ai-worker`.
   (`PG_HOST_PORT`, `REDIS_HOST_PORT`).
 
 ## Session log
+
+### 2026-12-04 — P2.5 Evidence graph
+
+- Candidate retrieval (`lawvault_ai/graph/candidates.py`): same case + any shared block — time (4 h buckets ±1;
+  ADR-008), geohash-6 cell/neighbours, entity, device, collector, pHash LSH (4×16-bit bands), SHA-256. The worker
+  now scores candidates only.
+- Graph (`graph/store.py`, `build.py`): Neo4j 5 schema of §13.5 (Case, Evidence incl. derivatives, Device, Person,
+  Location geohash7, Entity, Event; IN_CASE, CAPTURED_BY, COLLECTED_BY, AT, MENTIONS, DERIVED_FROM, SAME_HASH,
+  NEAR_DUPLICATE, TEMPORAL_NEAR, CORRELATED, PART_OF). Every edge has `provenance` and a source pointer
+  (field, analysisRunId/jobId, suggestionId + model version + reviewer). The worker rewrites a case's subgraph
+  after each correlation run.
+- Reconstruction (`reconstruct.py`): Louvain (seed 7) over confirmed + suggested ≥ 0.7 links (never rejected);
+  time-ordered event chains citing the link for each step, untimed items as gaps, impossible travel (> 150 km/h)
+  flagged.
+- Access: AI service `GET /graph/cases/{id}` (service token) ← API `GET /cases/{id}/graph` (`correlation.review`,
+  audited `graph.view`, response validated). Web: Graph tab (Cytoscape.js, lazy-loaded; observed solid, suggested
+  dashed, confirmed double; node/edge details with provenance; candidate event chains as text).
+- E2 (`make eval-e2`, docs/evaluation/E2-graph-scale.md): at N = 2 000, 8455 candidates of
+  1999000 pairs (reduction 0.9958), true-pair recall retained
+  0.80, links found 0.477 (all-pairs equal where measured),
+  scoring 0.61 s vs ~81 s extrapolated all-pairs.
+- Tests: AI 41 (blocks, communities/chains/impossible travel, rows with provenance, live Neo4j round trip);
+  `make graph-check` live: every edge traceable, officer denied.
 
 ### 2026-12-04 — P2.4 Learned correlation
 

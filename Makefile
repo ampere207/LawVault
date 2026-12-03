@@ -227,3 +227,11 @@ analysis-check: ## P2.3 acceptance on the running stack: photo/video/text fixtur
 	pnpm --filter @lawvault/api build >/dev/null
 	cd services/ai && uv run --inexact --group content python ../../scripts/analysis-fixtures.py ../../infra/.data/analysis-fixtures
 	node apps/api/dist/scripts/analysis-check.js infra/.data/analysis-fixtures
+
+.PHONY: graph-check eval-e2
+graph-check: ## P2.5 acceptance on the running stack: case graph through the API, every edge traceable (after analysis-check)
+	pnpm --filter @lawvault/api build >/dev/null
+	node apps/api/dist/scripts/graph-check.js
+
+eval-e2: ## E2: candidate retrieval + graph vs all-pairs at N = 10..2000 -> docs/evaluation/E2-graph-scale.md
+	cd services/ai && uv run --inexact --group correlation python ../../eval/harness/graph/run_e2.py
