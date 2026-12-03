@@ -1,3 +1,4 @@
+import type { Role } from '@lawvault/api-client-ts';
 import { Link } from '@tanstack/react-router';
 import {
   Bell,
@@ -14,15 +15,18 @@ import {
 import { BrandMark } from '@/components/ds/BrandMark';
 import { Tooltip } from '@/components/ui/tooltip';
 import { useUi } from '@/app/ui-store';
+import { hasRole, useSession } from '@/features/auth/session';
 import { cn } from '@/lib/cn';
 
 interface NavItem {
   to: '/' | '/cases' | '/approvals' | '/alerts' | '/verify' | '/legal' | '/admin';
   label: string;
   icon: LucideIcon;
+  /** Shown only to these roles (the API enforces the same rule; hiding is a convenience, not the control). */
+  roles?: Role[];
 }
 
-// Spec §19.5 web primary nav. Admin is role-gated from P1.1.
+// Spec §19.5 web primary nav.
 const NAV: NavItem[] = [
   { to: '/', label: 'Home', icon: House },
   { to: '/cases', label: 'Cases', icon: FolderKanban },
@@ -30,12 +34,14 @@ const NAV: NavItem[] = [
   { to: '/alerts', label: 'Alerts', icon: Bell },
   { to: '/verify', label: 'Verify', icon: QrCode },
   { to: '/legal', label: 'Legal', icon: BookOpenText },
-  { to: '/admin', label: 'Admin', icon: Settings2 },
+  { to: '/admin', label: 'Admin', icon: Settings2, roles: ['SYSTEM_ADMIN'] },
 ];
 
 export function NavRail() {
   const collapsed = useUi((s) => s.navCollapsed);
   const toggle = useUi((s) => s.toggleNav);
+  const user = useSession((s) => s.user);
+  const items = NAV.filter((i) => !i.roles || hasRole(user, ...i.roles));
 
   return (
     <nav
@@ -55,7 +61,7 @@ export function NavRail() {
         <BrandMark withWordmark={!collapsed} />
       </div>
       <ul className="flex flex-1 flex-col gap-1 p-2">
-        {NAV.map((item) => {
+        {items.map((item) => {
           const Icon = item.icon;
           const link = (
             <Link

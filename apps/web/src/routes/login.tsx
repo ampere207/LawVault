@@ -1,16 +1,26 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import { Blocks, Fingerprint, KeyRound, QrCode } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
+import { Blocks, Fingerprint, QrCode } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
-import { useState, type FormEvent, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { BrandMark } from '@/components/ds/BrandMark';
 import { HashGlyph } from '@/components/ds/HashGlyph';
 import { IntegritySeal } from '@/components/ds/IntegritySeal';
 import { OrgChip } from '@/components/ds/OrgChip';
-import { Button } from '@/components/ui/button';
-import { Input, Label } from '@/components/ui/input';
 import { useUi } from '@/app/ui-store';
+import { ensureSession, safeRedirect, setSignedIn } from '@/features/auth/session';
+import { SignInForm } from '@/features/auth/SignInForm';
 
-export const Route = createFileRoute('/login')({ component: Login });
+export const Route = createFileRoute('/login')({
+  validateSearch: (search: Record<string, unknown>): { redirect?: string } =>
+    typeof search.redirect === 'string' ? { redirect: search.redirect } : {},
+  beforeLoad: async ({ search }) => {
+    // Already signed in (e.g. a refresh cookie is still valid): go straight on.
+    if ((await ensureSession()) === 'signedIn')
+      throw redirect({ to: safeRedirect(search.redirect) });
+  },
+  component: Login,
+});
 
 // Decorative example fingerprint (not the hash of any real file); the UI labels it "Example".
 const EXAMPLE_HASH = '5e0f7c4a1b9d28e36f0a4c7b2d91e85f3a6c0b7d4e29f18a5c3b6d0e7f41a29c';
@@ -31,16 +41,11 @@ function Point({ icon, title, children }: { icon: ReactNode; title: string; chil
 
 function Login() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { redirect: target } = Route.useSearch();
   const reduce = useReducedMotion();
   const theme = useUi((s) => s.theme);
   const toggleTheme = useUi((s) => s.toggleTheme);
-  const [code, setCode] = useState('');
-
-  const onSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    // Visual only in P1.0 — no credentials are sent anywhere. Real sign-in (password + TOTP) is P1.1.
-    void navigate({ to: '/' });
-  };
 
   return (
     <div className="grid min-h-full grid-cols-1 lg:grid-cols-[1.15fr_1fr]">
@@ -108,50 +113,13 @@ function Login() {
             </p>
           </div>
 
-          <form className="flex flex-col gap-5" onSubmit={onSubmit} noValidate>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="username">Username</Label>
-              <Input
-                id="username"
-                name="username"
-                autoComplete="username"
-                placeholder="meera.investigator"
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="password">Password</Label>
-              <Input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                placeholder="••••••••••"
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="otp" className="flex items-center gap-1.5">
-                <KeyRound aria-hidden className="size-3.5" /> Authenticator code
-              </Label>
-              <Input
-                id="otp"
-                name="otp"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                maxLength={6}
-                value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                placeholder="000 000"
-                className="text-center font-mono text-title tracking-[0.5em]"
-              />
-            </div>
-            <Button type="submit" size="lg" className="mt-1 w-full">
-              Sign in
-            </Button>
-            <p className="rounded-input border border-dashed border-line-strong px-3 py-2 text-caption text-text-secondary">
-              Preview: this screen does not authenticate yet. Password + TOTP sign-in arrives in
-              milestone P1.1.
-            </p>
-          </form>
+          <SignInForm
+            onSignedIn={(tokens) => {
+              queryClient.clear();
+              setSignedIn(tokens);
+              void navigate({ to: safeRedirect(target) });
+            }}
+          />
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line-subtle pt-5">
             <span className="flex items-center gap-1.5">

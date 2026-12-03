@@ -87,10 +87,14 @@ function buildInit(options: RequestInit): RequestInit {
 }
 
 /** orval mutator: resolves with the parsed JSON body (or undefined for 204), rejects with ApiError. */
+/** Sign-in steps: a 401 here is a real authentication failure, never a reason to refresh (and refreshing from
+ * /auth/refresh itself would recurse). */
+const NO_REFRESH_RETRY = /^\/auth\/(login|refresh|mfa\/)/;
+
 export async function lvFetch<T>(url: string, options: RequestInit = {}): Promise<T> {
   const target = `${config.baseUrl}${url}`;
   let res = await fetch(target, buildInit(options));
-  if (res.status === 401 && (await config.onUnauthorized()))
+  if (res.status === 401 && !NO_REFRESH_RETRY.test(url) && (await config.onUnauthorized()))
     res = await fetch(target, buildInit(options));
   if (!res.ok) throw new ApiError(await toProblem(res));
   if (res.status === 204 || res.headers.get('content-length') === '0') return undefined as T;

@@ -17,3 +17,4 @@ packages/design-tokens/generated/
 # generated (drift-tested against the zod contracts)
 docs/api/openapi.yaml
 packages/api-client-ts/src/generated/
+packages/api-client-ts/src/generated-zod/

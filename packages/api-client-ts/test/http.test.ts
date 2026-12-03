@@ -91,6 +91,18 @@ describe('lvFetch', () => {
     expect(sent(1).headers.get('authorization')).toBe('Bearer fresh');
   });
 
+  it('never tries a silent refresh for sign-in steps (no recursion from /auth/refresh)', async () => {
+    const onUnauthorized = vi.fn(async () => true);
+    configureApi({ onUnauthorized });
+    for (const url of ['/auth/refresh', '/auth/login', '/auth/mfa/verify']) {
+      fetchMock.mockResolvedValueOnce(
+        json(401, { status: 401, code: 'REFRESH_INVALID', title: 'x', type: 'x' }),
+      );
+      await expect(lvFetch(url, { method: 'POST' })).rejects.toMatchObject({ status: 401 });
+    }
+    expect(onUnauthorized).not.toHaveBeenCalled();
+  });
+
   it('does not retry when the refresh fails', async () => {
     fetchMock.mockResolvedValueOnce(
       json(401, { status: 401, code: 'UNAUTHENTICATED', title: 'x', type: 'x' }),

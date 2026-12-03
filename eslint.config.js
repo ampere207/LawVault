@@ -17,6 +17,7 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/routeTree.gen.ts',
       'packages/api-client-ts/src/generated/**',
+      'packages/api-client-ts/src/generated-zod/**',
       '**/playwright-report/**',
       '**/test-results/**',
       'apps/mobile/**',

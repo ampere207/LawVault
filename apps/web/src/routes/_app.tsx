@@ -1,14 +1,24 @@
-import { Outlet, createFileRoute } from '@tanstack/react-router';
+import { Navigate, Outlet, createFileRoute, redirect, useLocation } from '@tanstack/react-router';
 import { NavRail } from '@/components/layout/NavRail';
 import { TopBar } from '@/components/layout/TopBar';
+import { ensureSession, useSession } from '@/features/auth/session';
 
 export const Route = createFileRoute('/_app')({
-  // P1.1: redirect to /login when there is no session, and gate routes by role.
-  beforeLoad: () => undefined,
+  // Every workspace route needs a session: restore it from the refresh cookie once, otherwise go to sign-in.
+  beforeLoad: async ({ location }) => {
+    if ((await ensureSession()) !== 'signedIn')
+      throw redirect({ to: '/login', search: { redirect: location.href } });
+  },
   component: AppLayout,
 });
 
 function AppLayout() {
+  const status = useSession((s) => s.status);
+  const location = useLocation();
+  // The session can end while the app is open (refresh failed, signed out elsewhere, sessions revoked).
+  if (status === 'signedOut')
+    return <Navigate to="/login" search={{ redirect: location.href }} replace />;
+
   return (
     <div className="flex h-full overflow-hidden">
       <NavRail />

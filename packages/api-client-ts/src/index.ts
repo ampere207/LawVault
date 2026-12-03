@@ -1,4 +1,5 @@
-// Public surface: generated endpoints/hooks/models + the fetch configuration.
+// Public surface: generated endpoints/hooks/models + the fetch configuration. Zod form schemas are exported
+// separately from '@lawvault/api-client-ts/zod' to keep them out of bundles that do not need them.
 export * from './http';
 export * from './generated/admin/admin';
 export * from './generated/audit/audit';

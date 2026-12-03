@@ -8,8 +8,11 @@ import {
   Sun,
   UserRound,
 } from 'lucide-react';
-import { Link } from '@tanstack/react-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { useUi } from '@/app/ui-store';
+import { OrgChip } from '@/components/ds/OrgChip';
+import { signOut, useSession } from '@/features/auth/session';
 import { Button } from '@/components/ui/button';
 import { Kbd } from '@/components/ui/kbd';
 import { Tooltip } from '@/components/ui/tooltip';
@@ -34,6 +37,62 @@ function LedgerPulse() {
         Ledger · not connected
       </button>
     </Tooltip>
+  );
+}
+
+const ROLE_LABEL: Record<string, string> = {
+  FIELD_OFFICER: 'Field officer',
+  INVESTIGATOR: 'Investigator',
+  FORENSIC_ANALYST: 'Forensic analyst',
+  SUPERVISOR: 'Supervisor',
+  LEGAL_REVIEWER: 'Legal reviewer',
+  SYSTEM_ADMIN: 'System admin',
+};
+
+function AccountMenu() {
+  const user = useSession((s) => s.user);
+  const queryClient = useQueryClient();
+  const [signingOut, setSigningOut] = useState(false);
+
+  const onSignOut = async () => {
+    setSigningOut(true);
+    try {
+      await signOut();
+    } finally {
+      queryClient.clear();
+    }
+  };
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          aria-label={user ? `Account: ${user.name}` : 'Account'}
+          className="flex size-9 items-center justify-center rounded-full bg-bg-overlay ring-1 ring-line-strong hover:ring-brand-brass"
+        >
+          <UserRound aria-hidden className="size-4 text-text-secondary" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-60">
+        {user && (
+          <DropdownMenuLabel className="flex flex-col gap-1.5 font-normal normal-case">
+            <span className="text-body-s font-semibold text-text-primary">{user.name}</span>
+            <span className="font-mono text-caption text-text-secondary">{user.username}</span>
+            <span className="flex flex-wrap items-center gap-1.5">
+              <OrgChip org={user.org} />
+              <span className="text-caption text-text-secondary">
+                {user.roles.map((r) => ROLE_LABEL[r] ?? r).join(' · ')}
+              </span>
+            </span>
+          </DropdownMenuLabel>
+        )}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem disabled={signingOut} onSelect={() => void onSignOut()}>
+          <LogOut aria-hidden /> {signingOut ? 'Signing out…' : 'Sign out'}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -95,26 +154,7 @@ export function TopBar() {
             <Bell aria-hidden />
           </Button>
         </Tooltip>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button
-              type="button"
-              aria-label="Account"
-              className="flex size-9 items-center justify-center rounded-full bg-bg-overlay ring-1 ring-line-strong hover:ring-brand-brass"
-            >
-              <UserRound aria-hidden className="size-4 text-text-secondary" />
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuLabel>Not signed in</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem asChild>
-              <Link to="/login">
-                <LogOut aria-hidden /> Go to sign-in
-              </Link>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <AccountMenu />
       </div>
     </header>
   );
