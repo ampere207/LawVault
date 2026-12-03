@@ -6,7 +6,7 @@
 ## Current position
 
 - **Phase:** 1 — Trust core
-- **Milestone:** P1.3 Fabric network & chaincode — _next_ (P1.2 done 2026-12-03; P1.0 only lacks the on-phone APK check)
+- **Milestone:** P1.4 Custody & timeline UI — _next_ (P1.3 done 2026-12-03; P1.0 only lacks the on-phone APK check)
 - **Process (2026-12-03, maintainer request):** speed first — only this file is kept current; full test suites run at the end of each phase, typecheck before each commit.
 - **Branch:** `main` (no feature branches)
 - **Handoff:** see `docs/HANDOFF.md` for the detailed done/left list and known issues.
@@ -16,7 +16,7 @@
 - [ ] **P1.0 Foundations** — monorepo, Makefile, compose core, CI, lint/format, ADR-000/001, tokens (→ Dart/CSS/Tailwind), test vectors + `lv-crypto-ts`, web shell + Storybook, Flutter shell + `/dev/gallery`
 - [x] **P1.1 Identity & RBAC** — API (auth, TOTP, rotation, revocation, policy matrix, audit chain), OpenAPI + generated TS/Dart clients, web sign-in + guard + admin users, mobile sign-in + secure storage + guard
 - [x] **P1.2 Cases & evidence (web upload)** — ADR-005
-- [ ] P1.3 Fabric network & chaincode
+- [x] **P1.3 Fabric network & chaincode** — `make fabric-up`, `make test-cc`
 - [ ] P1.4 Custody & timeline UI
 - [ ] P1.5 QR verification (ledger-only)
 - [ ] P1.6 Basic Flutter mobile capture
@@ -76,6 +76,12 @@ Key library pins: see ADR-002 and each `package.json` / `pubspec.yaml`.
 
 ## Blockers / open items
 
+- P1.3 simplifications (dev): identities from `cryptogen` (no Fabric CA containers); no Private Data Collections or
+  state-based endorsement yet (no private data is written until precise GPS arrives with mobile capture); the API
+  mirrors committed receipts from its own submissions instead of a separate block-event listener; no nightly
+  reconcile job; MockLedger (tests) re-implements the rules the API uses — the Go tests are authoritative.
+  Chaincode coverage 72.7 % (spec target 85 %). Approval-gated transfers wait for P3.1 (`CUSTODY_APPROVALS=false`).
+
 - **P1.0 acceptance not yet met on device:** the debug APK build on Windows was paused (first Gradle build is slow under
   Defender real-time scanning + x64 emulation). Next: add Defender exclusions, `make mobile-apk`, then `make mobile-run`
   on the Android 12 phone and compare `/dev/gallery` with Storybook.
@@ -91,6 +97,23 @@ Key library pins: see ADR-002 and each `package.json` / `pubspec.yaml`.
   (`PG_HOST_PORT`, `REDIS_HOST_PORT`).
 
 ## Session log
+
+### 2026-12-03 — P1.3 Fabric network & chaincode
+
+- Network (`blockchain/fabric/network`): Fabric 2.5.16, Police/FSL/Court peers + one Raft orderer, CouchDB,
+  `evidence-channel` via channel participation, chaincode-as-a-service (`lawvault/chaincode:dev`). `network.sh
+up|deployCC|down|reset`; redeploys with the next sequence when the chaincode sources change. Generated crypto lives
+  in git-ignored `infra/.data/fabric`.
+- Chaincode (Go, `core` package independent of the shim + contractapi adapter): RegisterEvidence (duplicate-hash
+  flag), history/case/hash queries, transfer initiate/accept/reject/cancel, FSL examination, court submit/ack,
+  integrity check, legal hold, correction, audit batch, device registry, dossier stub. Idempotency keys, tx
+  timestamps only, `CODE: message` errors.
+- API: `LedgerPort` (FabricLedger via Fabric Gateway, one identity per org; MockLedger for tests), transactional
+  outbox + worker (ordered, backoff, rule errors fail the row), CustodyEvent mirror (append-only), custody endpoints
+  (`/evidence/{id}/custody…`), evidence-level sharing so the holder/recipient org can work on the item, manual
+  verification by the holder recorded on the ledger. Ingest enqueues RegisterEvidence with the seal.
+- Verified live: upload → on ledger in ~1 s; Police → FSL transfer + accept in blocks 9–10; wrong-org accept refused;
+  ordered history incl. INTEGRITY_VERIFIED. API e2e 17/17 (evidence + custody), chaincode tests pass.
 
 ### 2026-12-03 — P1.2 Cases & evidence
 
