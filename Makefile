@@ -155,6 +155,8 @@ mobile-sync: ## Mirror apps/mobile into the Windows copy ($$WIN_DIR, set in loca
 	  --exclude build/ --exclude .dart_tool/ --exclude android/.gradle/ --exclude android/local.properties \
 	  --exclude .flutter-plugins --exclude .flutter-plugins-dependencies --exclude '**/failures/' \
 	  $(MOBILE)/ "$(WIN_DIR)/apps/mobile/"
+	@mkdir -p "$(WIN_DIR)/packages/contracts"
+	rsync -a --delete packages/contracts/test-vectors/ "$(WIN_DIR)/packages/contracts/test-vectors/"  # read by test/core/jcs_test.dart
 
 .PHONY: mobile-run
 mobile-run: mobile-sync ## flutter run (dev flavour) on the phone connected to Windows; forwards the phone's :3000 to the dev API
