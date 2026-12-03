@@ -38,3 +38,17 @@ export function formatUncertainty(sec: number | undefined): string | null {
   if (sec < 3600) return `±${Math.round(sec / 60)} min`;
   return `±${Math.round(sec / 3600)} h`;
 }
+
+/** 1 023 B · 4.2 MB · 1.5 GB (decimal units, as file managers show them). */
+export function formatBytes(n: number): string {
+  if (!Number.isFinite(n) || n < 0) return '—';
+  if (n < 1000) return `${n} B`;
+  const units = ['kB', 'MB', 'GB', 'TB'];
+  let v = n;
+  let i = -1;
+  do {
+    v /= 1000;
+    i++;
+  } while (v >= 1000 && i < units.length - 1);
+  return `${v < 10 ? v.toFixed(1) : Math.round(v)} ${units[i]}`;
+}

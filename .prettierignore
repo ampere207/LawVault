@@ -18,3 +18,6 @@ packages/design-tokens/generated/
 docs/api/openapi.yaml
 packages/api-client-ts/src/generated/
 packages/api-client-ts/src/generated-zod/
+
+# local editor-plugin caches
+**/.impeccable/

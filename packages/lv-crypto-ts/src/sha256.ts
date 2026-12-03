@@ -22,7 +22,13 @@ export async function sha256Hex(input: HashInput, opts: HashOptions = {}): Promi
   let total = 0;
   const feed = (chunk: Uint8Array) => {
     if (opts.signal?.aborted) throw opts.signal.reason ?? new DOMException('Aborted', 'AbortError');
-    hasher.update(chunk);
+    // Typed arrays from another realm (a worker, an iframe, jsdom vs Node) fail hash-wasm's type check.
+    const view = chunk as ArrayBufferView;
+    hasher.update(
+      view instanceof Uint8Array
+        ? view
+        : new Uint8Array(view.buffer, view.byteOffset, view.byteLength),
+    );
     total += chunk.byteLength;
     opts.onProgress?.(total);
   };

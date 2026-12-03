@@ -1,0 +1,197 @@
+// Cases list, case workspace and evidence detail (P1.2) with the API mocked at the network layer.
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+
+const APP = 'http://127.0.0.1:4173';
+
+const MEERA = {
+  id: '0193a1b2-0000-7000-8000-000000000002',
+  username: 'meera.investigator',
+  name: 'Meera Iyer',
+  org: 'POLICE',
+  roles: ['INVESTIGATOR'],
+};
+const CASE_ID = '0193a1b2-0000-7000-8000-00000000c001';
+const EV_ID = '0193a1b2-0000-7000-8000-00000000e001';
+const SHA = '9f2c4e7a1b3d5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8';
+const lead = { id: MEERA.id, name: MEERA.name, username: MEERA.username, org: 'POLICE' };
+
+const SUMMARY = {
+  id: CASE_ID,
+  code: 'LV-CASE-2026-0001',
+  title: 'Theft at Koramangala 5th Block',
+  status: 'UNDER_INVESTIGATION',
+  sensitivity: 'NORMAL',
+  org: 'POLICE',
+  policeStation: 'Koramangala PS',
+  firNumber: '0142/2026',
+  offenceSections: ['BNS 303(2)'],
+  lead,
+  myRole: 'LEAD',
+  evidenceCount: 1,
+  createdAt: '2026-12-01T04:30:00Z',
+  updatedAt: '2026-12-03T06:00:00Z',
+};
+const DETAIL = {
+  ...SUMMARY,
+  description: 'Two-wheeler theft reported near the market.',
+  can: { manageMembers: true, upload: true, edit: true },
+};
+const EVIDENCE = {
+  id: EV_ID,
+  code: 'LV-EV-2026-000001',
+  caseId: CASE_ID,
+  title: 'CCTV still, gate 2',
+  mediaType: 'IMAGE',
+  mimeType: 'image/jpeg',
+  sizeBytes: 482113,
+  sha256: SHA,
+  originalFilename: 'gate2-0412.jpg',
+  sensitivity: 'NORMAL',
+  status: 'RECEIVED',
+  integrity: 'VERIFIED',
+  lastVerifiedAt: '2026-12-03T06:00:00Z',
+  source: 'WEB_UPLOAD',
+  onLedger: false,
+  holderOrg: 'POLICE',
+  uploadedBy: lead,
+  createdAt: '2026-12-03T06:00:00Z',
+};
+const EV_DETAIL = {
+  ...EVIDENCE,
+  description: null,
+  caseCode: SUMMARY.code,
+  caseStatus: SUMMARY.status,
+  metadata: {
+    capturedAt: null,
+    receivedAt: { value: '2026-12-03T06:00:00Z', source: 'SERVER', uncertaintySec: null },
+    location: null,
+    missingFields: ['capturedAt', 'location'],
+    userNotes: null,
+  },
+  storage: [
+    {
+      backend: 'IPFS',
+      isPrimary: true,
+      locator: 'bafybeigiqh2zqn6waktx656q4bmodbbmjxigzhdwljcnmlbmzcgcuk5tbi',
+      ciphertextSha256: SHA,
+      state: 'HEALTHY',
+      lastVerifiedAt: '2026-12-03T06:00:00Z',
+    },
+    {
+      backend: 'S3',
+      isPrimary: false,
+      locator: `sha256/${SHA}/0193a1b2-0000-7000-8000-00000000s001.lvenc`,
+      ciphertextSha256: SHA,
+      state: 'HEALTHY',
+      lastVerifiedAt: '2026-12-03T06:00:00Z',
+    },
+  ],
+  recentChecks: [],
+  can: { viewContent: true, verify: true },
+};
+
+async function signedIn(page: Page, roles = MEERA.roles) {
+  await page.route('**/api/v1/auth/refresh', (r) =>
+    r.fulfill({ json: { accessToken: 'e2e', expiresIn: 900, user: { ...MEERA, roles } } }),
+  );
+  await page.route('**/api/v1/cases', (r) => r.fulfill({ json: { items: [SUMMARY] } }));
+  await page.route(`**/api/v1/cases/${CASE_ID}`, (r) => r.fulfill({ json: DETAIL }));
+  await page.route(`**/api/v1/cases/${CASE_ID}/evidence**`, (r) =>
+    r.fulfill({ json: { items: [EVIDENCE], nextCursor: null } }),
+  );
+  await page.route(`**/api/v1/cases/${CASE_ID}/members`, (r) =>
+    r.fulfill({
+      json: {
+        items: [
+          { user: lead, roles: ['INVESTIGATOR'], caseRole: 'LEAD', addedAt: SUMMARY.createdAt },
+        ],
+      },
+    }),
+  );
+  await page.route(`**/api/v1/evidence/${EV_ID}`, (r) => r.fulfill({ json: EV_DETAIL }));
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+});
+
+test('cases list links into the case workspace with evidence and members', async ({ page }) => {
+  await signedIn(page);
+  await page.goto(`${APP}/cases`);
+  await expect(page.getByRole('button', { name: 'New case' })).toBeVisible();
+  await page.getByRole('link', { name: /Theft at Koramangala/ }).click();
+  await expect(page.getByRole('heading', { name: SUMMARY.title })).toBeVisible();
+  await expect(page.getByText('Drop files here to add them as evidence')).toBeVisible();
+  await expect(page.getByRole('article', { name: /LV-EV-2026-000001/ })).toBeVisible();
+  await page.getByRole('tab', { name: 'Members' }).click();
+  await expect(page.getByRole('list', { name: 'Case members' })).toContainText('Meera Iyer');
+});
+
+test('evidence detail says honestly that it is not yet on the ledger', async ({ page }) => {
+  await signedIn(page);
+  await page.goto(`${APP}/evidence/${EV_ID}`);
+  await expect(page.getByRole('heading', { name: 'CCTV still, gate 2' })).toBeVisible();
+  await expect(page.getByText('Not yet on ledger')).toBeVisible();
+  await expect(page.getByText('Primary · private IPFS')).toBeVisible();
+  await expect(page.getByRole('button', { name: /View and verify/ })).toBeVisible();
+});
+
+test('field officers cannot open cases and admins are told why', async ({ page }) => {
+  await signedIn(page, ['SYSTEM_ADMIN']);
+  await page.goto(`${APP}/cases`);
+  await expect(
+    page.getByRole('heading', { name: 'Not available to administrators' }),
+  ).toBeVisible();
+});
+
+test('a forbidden case shows the permission-denied state', async ({ page }) => {
+  await signedIn(page);
+  await page.route(`**/api/v1/cases/${CASE_ID}`, (r) =>
+    r.fulfill({
+      status: 403,
+      contentType: 'application/problem+json',
+      json: {
+        type: 'about:blank',
+        title: 'Not allowed',
+        status: 403,
+        code: 'FORBIDDEN',
+        reason: 'NOT_CASE_MEMBER',
+      },
+    }),
+  );
+  await page.goto(`${APP}/cases/${CASE_ID}`);
+  await expect(page.getByRole('heading', { name: 'You don’t have access' })).toBeVisible();
+});
+
+for (const theme of ['dark', 'light'] as const) {
+  test(`case workspace and evidence detail 1440px ${theme}`, async ({ page }) => {
+    await page.addInitScript((t) => {
+      localStorage.setItem(
+        'lv-ui-prefs',
+        JSON.stringify({ state: { theme: t, navCollapsed: false }, version: 0 }),
+      );
+    }, theme);
+    await signedIn(page);
+    await page.goto(`${APP}/cases/${CASE_ID}`);
+    await expect(page.getByRole('article', { name: /LV-EV-2026-000001/ })).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page).toHaveScreenshot(`case-1440-${theme}.png`);
+    await page.goto(`${APP}/evidence/${EV_ID}`);
+    await expect(page.getByText('Not yet on ledger')).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page).toHaveScreenshot(`evidence-1440-${theme}.png`);
+  });
+}
+
+for (const path of ['/cases', `/cases/${CASE_ID}`, `/evidence/${EV_ID}`]) {
+  test(`axe: ${path}`, async ({ page }) => {
+    await signedIn(page);
+    await page.goto(`${APP}${path}`);
+    await page.getByRole('heading', { level: 1 }).first().waitFor();
+    const r = await new AxeBuilder({ page }).analyze();
+    expect(
+      r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`),
+    ).toEqual([]);
+  });
+}
