@@ -3,6 +3,15 @@ import 'package:lawvault_api/src/model/audit_chain_report.dart';
 import 'package:lawvault_api/src/model/audit_event.dart';
 import 'package:lawvault_api/src/model/audit_page.dart';
 import 'package:lawvault_api/src/model/auth_user.dart';
+import 'package:lawvault_api/src/model/capture_created.dart';
+import 'package:lawvault_api/src/model/capture_manifest.dart';
+import 'package:lawvault_api/src/model/capture_manifest_captured_at.dart';
+import 'package:lawvault_api/src/model/capture_manifest_file.dart';
+import 'package:lawvault_api/src/model/capture_manifest_location.dart';
+import 'package:lawvault_api/src/model/capture_manifest_location_any_of.dart';
+import 'package:lawvault_api/src/model/capture_manifest_location_any_of1.dart';
+import 'package:lawvault_api/src/model/capture_status.dart';
+import 'package:lawvault_api/src/model/capture_status_tsa.dart';
 import 'package:lawvault_api/src/model/case_detail.dart';
 import 'package:lawvault_api/src/model/case_detail_can.dart';
 import 'package:lawvault_api/src/model/case_list.dart';
@@ -11,6 +20,7 @@ import 'package:lawvault_api/src/model/case_member_candidate_list.dart';
 import 'package:lawvault_api/src/model/case_member_candidate_list_items_inner.dart';
 import 'package:lawvault_api/src/model/case_member_list.dart';
 import 'package:lawvault_api/src/model/case_summary.dart';
+import 'package:lawvault_api/src/model/create_capture_request.dart';
 import 'package:lawvault_api/src/model/create_case_request.dart';
 import 'package:lawvault_api/src/model/create_upload_request.dart';
 import 'package:lawvault_api/src/model/create_user_request.dart';
@@ -22,6 +32,12 @@ import 'package:lawvault_api/src/model/custody_result.dart';
 import 'package:lawvault_api/src/model/custody_timeline.dart';
 import 'package:lawvault_api/src/model/custody_timeline_can.dart';
 import 'package:lawvault_api/src/model/custody_timeline_pending.dart';
+import 'package:lawvault_api/src/model/device.dart';
+import 'package:lawvault_api/src/model/device_list.dart';
+import 'package:lawvault_api/src/model/enroll_code.dart';
+import 'package:lawvault_api/src/model/enroll_code_request.dart';
+import 'package:lawvault_api/src/model/enrollable_users.dart';
+import 'package:lawvault_api/src/model/enrollable_users_items_inner.dart';
 import 'package:lawvault_api/src/model/evidence_detail.dart';
 import 'package:lawvault_api/src/model/evidence_detail_can.dart';
 import 'package:lawvault_api/src/model/evidence_detail_metadata.dart';
@@ -46,12 +62,14 @@ import 'package:lawvault_api/src/model/public_verification_ledger.dart';
 import 'package:lawvault_api/src/model/qr_issue.dart';
 import 'package:lawvault_api/src/model/queued_ledger_op.dart';
 import 'package:lawvault_api/src/model/refresh_request.dart';
+import 'package:lawvault_api/src/model/register_device_request.dart';
 import 'package:lawvault_api/src/model/reject_transfer_request.dart';
 import 'package:lawvault_api/src/model/respond_transfer_request.dart';
 import 'package:lawvault_api/src/model/revoke_sessions_response.dart';
 import 'package:lawvault_api/src/model/storage_copy.dart';
 import 'package:lawvault_api/src/model/time_claim.dart';
 import 'package:lawvault_api/src/model/token_response.dart';
+import 'package:lawvault_api/src/model/tsa_check.dart';
 import 'package:lawvault_api/src/model/update_case_request.dart';
 import 'package:lawvault_api/src/model/update_user_request.dart';
 import 'package:lawvault_api/src/model/upload_session.dart';
@@ -93,6 +111,37 @@ ReturnType deserialize<ReturnType, BaseType>(
       return AuditPage.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'AuthUser':
       return AuthUser.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'CaptureCreated':
+      return CaptureCreated.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'CaptureManifest':
+      return CaptureManifest.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'CaptureManifestCapturedAt':
+      return CaptureManifestCapturedAt.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'CaptureManifestFile':
+      return CaptureManifestFile.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'CaptureManifestLocation':
+      return CaptureManifestLocation.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'CaptureManifestLocationAnyOf':
+      return CaptureManifestLocationAnyOf.fromJson(
+            value as Map<String, dynamic>,
+          )
+          as ReturnType;
+    case 'CaptureManifestLocationAnyOf1':
+      return CaptureManifestLocationAnyOf1.fromJson(
+            value as Map<String, dynamic>,
+          )
+          as ReturnType;
+    case 'CaptureStatus':
+      return CaptureStatus.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'CaptureStatusTsa':
+      return CaptureStatusTsa.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
     case 'CaseDetail':
       return CaseDetail.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'CaseDetailCan':
@@ -117,6 +166,9 @@ ReturnType deserialize<ReturnType, BaseType>(
     case 'CaseStatus':
     case 'CaseSummary':
       return CaseSummary.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'CreateCaptureRequest':
+      return CreateCaptureRequest.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
     case 'CreateCaseRequest':
       return CreateCaseRequest.fromJson(value as Map<String, dynamic>)
           as ReturnType;
@@ -148,6 +200,22 @@ ReturnType deserialize<ReturnType, BaseType>(
     case 'CustodyTimelinePending':
       return CustodyTimelinePending.fromJson(value as Map<String, dynamic>)
           as ReturnType;
+    case 'Device':
+      return Device.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'DeviceList':
+      return DeviceList.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'DeviceStatus':
+    case 'EnrollCode':
+      return EnrollCode.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'EnrollCodeRequest':
+      return EnrollCodeRequest.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'EnrollableUsers':
+      return EnrollableUsers.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'EnrollableUsersItemsInner':
+      return EnrollableUsersItemsInner.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
     case 'EvidenceDetail':
       return EvidenceDetail.fromJson(value as Map<String, dynamic>)
           as ReturnType;
@@ -176,6 +244,7 @@ ReturnType deserialize<ReturnType, BaseType>(
       return IntegrityCheck.fromJson(value as Map<String, dynamic>)
           as ReturnType;
     case 'IntegrityState':
+    case 'KeySecurityLevel':
     case 'LedgerStatus':
       return LedgerStatus.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'LoginRequest':
@@ -222,6 +291,9 @@ ReturnType deserialize<ReturnType, BaseType>(
     case 'RefreshRequest':
       return RefreshRequest.fromJson(value as Map<String, dynamic>)
           as ReturnType;
+    case 'RegisterDeviceRequest':
+      return RegisterDeviceRequest.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
     case 'RejectTransferRequest':
       return RejectTransferRequest.fromJson(value as Map<String, dynamic>)
           as ReturnType;
@@ -240,6 +312,8 @@ ReturnType deserialize<ReturnType, BaseType>(
     case 'TokenResponse':
       return TokenResponse.fromJson(value as Map<String, dynamic>)
           as ReturnType;
+    case 'TsaCheck':
+      return TsaCheck.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'UpdateCaseRequest':
       return UpdateCaseRequest.fromJson(value as Map<String, dynamic>)
           as ReturnType;

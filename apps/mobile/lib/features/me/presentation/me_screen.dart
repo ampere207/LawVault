@@ -8,6 +8,7 @@ import 'package:lawvault_mobile/core/design_system/lv_theme.dart';
 import 'package:lawvault_mobile/core/design_system/tokens/lv_tokens.g.dart';
 import 'package:lawvault_mobile/core/widgets/screen_header.dart';
 import 'package:lawvault_mobile/features/auth/application/auth_controller.dart';
+import 'package:lawvault_mobile/features/me/presentation/device_tile.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -105,6 +106,7 @@ class MeScreen extends ConsumerWidget {
             },
           ),
         ]),
+        section('This phone', const [DeviceTile()]),
         section('Appearance', [
           SwitchListTile(
             secondary: Icon(LucideIcons.moon, color: lv.textSecondary),

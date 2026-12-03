@@ -60,6 +60,16 @@ class CaptureFailure implements Exception {
     'CASE_CLOSED': 'This case is closed, so evidence cannot be added.',
     'UPLOAD_TOO_LARGE': 'This file is larger than the upload limit.',
     'EXPIRED': 'The upload took too long and expired. Retry to start again.',
+    'DEVICE_NOT_TRUSTED':
+        'This phone is not enrolled for you or was revoked. Ask your supervisor to enrol it again.',
+    'SIGNATURE_INVALID':
+        'The capture record did not match its signature, so the server refused it. Capture again.',
+    'MANIFEST_MISMATCH':
+        'The capture record does not match this case or user. Capture again.',
+    'CAPTURE_CONFLICT':
+        'This capture was already sent with different details. Capture again.',
+    'NO_KEY':
+        'This phone’s signing key is missing. Enrol the phone again from Me.',
   };
 
   @override
@@ -146,6 +156,29 @@ class CaptureRepository {
       createUploadRequest: body,
     ),
   );
+
+  /// Declares a device-signed capture (P2.1). Sent as a plain map so the server sees exactly the signed JSON.
+  Future<UploadSession> declareSigned({
+    required String captureId,
+    required String deviceId,
+    required String caseId,
+    required Map<String, Object?> manifest,
+    required String signature,
+  }) async {
+    final body = await _call(
+      () => _api.dio.post<Map<String, dynamic>>(
+        '/captures',
+        data: {
+          'captureId': captureId,
+          'deviceId': deviceId,
+          'caseId': caseId,
+          'manifest': manifest,
+          'manifestSignature': signature,
+        },
+      ),
+    );
+    return UploadSession.fromJson(body['upload'] as Map<String, dynamic>);
+  }
 
   /// Sends the file from wherever the server says it stopped; retries network drops with backoff.
   Future<void> send(

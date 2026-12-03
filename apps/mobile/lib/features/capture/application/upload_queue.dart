@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lawvault_api/lawvault_api.dart';
+import 'package:lawvault_mobile/core/secure_capture/secure_capture.dart';
+import 'package:lawvault_mobile/features/auth/application/auth_controller.dart';
 import 'package:lawvault_mobile/features/auth/data/auth_repository.dart';
 import 'package:lawvault_mobile/features/capture/data/capture_repository.dart';
 
@@ -33,6 +35,7 @@ class CaptureItem {
     this.evidenceId,
     this.evidenceCode,
     this.failure,
+    this.signed = false,
   });
 
   final String id;
@@ -52,6 +55,9 @@ class CaptureItem {
   final String? evidenceCode;
   final CaptureFailure? failure;
 
+  /// Declared with a manifest signed by this phone's hardware key (P2.1).
+  final bool signed;
+
   bool get active =>
       stage != CaptureStage.registered && stage != CaptureStage.failed;
 
@@ -63,6 +69,7 @@ class CaptureItem {
     String? evidenceId,
     String? evidenceCode,
     CaptureFailure? failure,
+    bool? signed,
     bool clearFailure = false,
   }) => CaptureItem(
     id: id,
@@ -79,6 +86,7 @@ class CaptureItem {
     evidenceId: evidenceId ?? this.evidenceId,
     evidenceCode: evidenceCode ?? this.evidenceCode,
     failure: clearFailure ? null : (failure ?? this.failure),
+    signed: signed ?? this.signed,
   );
 }
 
@@ -153,6 +161,70 @@ class UploadQueue extends Notifier<List<CaptureItem>> {
     }
   }
 
+  /// Signed when this phone is enrolled for the user (P2.1); otherwise the plain upload path of P1.6.
+  Future<UploadSession> _declare(
+    CaptureItem item,
+    File file,
+    String sha,
+  ) async {
+    final userId = ref.read(authControllerProvider).user?.id;
+    final enrolment = ref.read(deviceEnrolmentProvider);
+    final deviceId = userId == null ? null : await enrolment.deviceId(userId);
+    if (userId == null || deviceId == null) {
+      return await _repo.declare(
+        item.caseId,
+        CreateUploadRequest(
+          filename: file.uri.pathSegments.last,
+          mimeType: mimeTypeFor(item.path),
+          sizeBytes: item.sizeBytes,
+          sha256: sha,
+          title: item.title,
+        ),
+        _keys.putIfAbsent(item.id, SessionInterceptor.requestId),
+      );
+    }
+    // The same capture id and manifest on every retry, so the server can answer idempotently.
+    final manifest = <String, Object?>{
+      'v': 1,
+      'captureId': item.id,
+      'deviceId': deviceId,
+      'userId': userId,
+      'caseId': item.caseId,
+      'taskId': null,
+      'file': {
+        'sha256': sha,
+        'sizeBytes': item.sizeBytes,
+        'mimeType': mimeTypeFor(item.path),
+        'originalName': file.uri.pathSegments.last,
+      },
+      'capturedAt': {
+        'value': DateTime.fromMillisecondsSinceEpoch(
+          item.createdAt.millisecondsSinceEpoch,
+          isUtc: true,
+        ).toIso8601String(),
+        'source': 'DEVICE',
+      },
+      'deviceClockOffsetSec': null,
+      // Location capture arrives with the offline capture flow (P2.2).
+      'location': {'source': 'NONE'},
+      'captureMode': mimeTypeFor(item.path).startsWith('video/')
+          ? 'VIDEO'
+          : 'PHOTO',
+      'notes': null,
+      'missingFields': ['location'],
+      'appVersion': '0.1.0',
+    };
+    final signature = await enrolment.signManifest(userId, manifest);
+    _update(item.id, (i) => i.copyWith(signed: true));
+    return await _repo.declareSigned(
+      captureId: item.id,
+      deviceId: deviceId,
+      caseId: item.caseId,
+      manifest: manifest,
+      signature: signature,
+    );
+  }
+
   Future<void> _process(CaptureItem item) async {
     final id = item.id;
     final file = File(item.path);
@@ -180,17 +252,7 @@ class UploadQueue extends Notifier<List<CaptureItem>> {
           id,
           (i) => i.copyWith(stage: CaptureStage.sending, fraction: 0),
         );
-        final session = await _repo.declare(
-          item.caseId,
-          CreateUploadRequest(
-            filename: file.uri.pathSegments.last,
-            mimeType: mimeTypeFor(item.path),
-            sizeBytes: item.sizeBytes,
-            sha256: sha,
-            title: item.title,
-          ),
-          _keys.putIfAbsent(id, SessionInterceptor.requestId),
-        );
+        final session = await _declare(item, file, sha);
         _update(id, (i) => i.copyWith(uploadId: session.id));
         if (session.state == UploadState.RECEIVING && item.sizeBytes > 0) {
           await _repo.send(
