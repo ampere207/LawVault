@@ -208,3 +208,13 @@ EVALS := E1 E2 E3 E4 E5 E6 E7 E8 E9 E10
 .PHONY: $(addprefix eval-,$(EVALS))
 $(addprefix eval-,$(EVALS)): ## Evaluation experiments (E1 from P1.7/P2.4 … E10 in P3.7)
 	$(call todo,$@ — see spec §22 and §24)
+
+.PHONY: ai-worker
+ai-worker: ## P2.3 content-analysis worker on the host (Tesseract, ffmpeg, exiftool and the pinned weights live here)
+	cd services/ai && uv run --inexact --group content python -m lawvault_ai.content.worker
+
+.PHONY: analysis-check
+analysis-check: ## P2.3 acceptance on the running stack: photo/video/text fixtures through content analysis (needs make ai-worker)
+	pnpm --filter @lawvault/api build >/dev/null
+	cd services/ai && uv run --inexact --group content python ../../scripts/analysis-fixtures.py ../../infra/.data/analysis-fixtures
+	node apps/api/dist/scripts/analysis-check.js infra/.data/analysis-fixtures

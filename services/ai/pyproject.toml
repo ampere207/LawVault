@@ -10,6 +10,8 @@ dependencies = [
   "pydantic-settings>=2.16,<3",
   "structlog>=26.1",
   "pyyaml>=6.0.2",
+  "redis>=6.4",
+  "httpx>=0.29",
 ]
 
 [dependency-groups]
@@ -32,6 +34,7 @@ content = [
   "opencv-python-headless>=5.1",
   "pytesseract>=0.3.13",
   "huggingface-hub>=2.5",
+  "pypdf>=6.0",
 ]
 
 [tool.uv]
@@ -70,6 +73,11 @@ strict = true
 python_version = "3.12"
 files = ["lawvault_ai", "tests"]
 plugins = ["pydantic.mypy"]
+
+# ML / imaging libraries without type information (P2.3 content group).
+[[tool.mypy.overrides]]
+module = ["pytesseract", "imagehash", "ultralytics", "faster_whisper", "pypdf", "PIL", "PIL.*", "cv2"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
