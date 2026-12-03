@@ -63,3 +63,11 @@ func (a Actor) validate() error {
 	}
 	return oneOf("actor.role", a.Role, roles)
 }
+
+// optionalMatch checks the pattern only when a value is given.
+func optionalMatch(field, v string, re *regexp.Regexp) error {
+	if v == "" {
+		return nil
+	}
+	return match(field, v, re)
+}

@@ -206,3 +206,36 @@ func TestRegistries(t *testing.T) {
 		t.Fatal("missing dossier must be NOT_FOUND")
 	}
 }
+
+func TestDeviceSignedNeedsTrustedDevice(t *testing.T) {
+	l := NewMemLedger()
+	req := RegisterRequest{
+		IdempotencyKey: "k1", Actor: Actor{UserID: meera, Role: "FIELD_OFFICER"}, ID: evID, Code: "LV-EV-2026-000001",
+		CaseCode: caseLV, Sha256: sha, CiphertextSha256: shaCt, Locators: []string{"bafy..."},
+		MediaType: "IMAGE", MimeType: "image/jpeg", SizeBytes: 10, Source: "DEVICE_SIGNED",
+		DeviceID: "LV-DEV-1", ManifestSha256: sha, TsaTokenSha256: shaCt,
+	}
+	if _, err := RegisterEvidence(l.As("PoliceMSP"), js(req)); CodeOf(err) != "DEVICE_NOT_TRUSTED" {
+		t.Fatalf("unknown device must be refused, got %v", err)
+	}
+	dev := map[string]any{"idempotencyKey": "d1", "id": "LV-DEV-1", "ownerUserId": meera, "publicKeyPem": "-----BEGIN PUBLIC KEY-----"}
+	if _, err := RegisterDevice(l.As("PoliceMSP"), js(dev)); err != nil {
+		t.Fatal(err)
+	}
+	req.IdempotencyKey = "k2"
+	out, err := RegisterEvidence(l.As("PoliceMSP"), js(req))
+	if err != nil || !strings.Contains(out, `"tsaTokenSha256":"`+shaCt) {
+		t.Fatalf("trusted device capture: %v %s", err, out)
+	}
+	if _, err := RevokeDevice(l.As("PoliceMSP"), js(map[string]any{"idempotencyKey": "v1", "id": "LV-DEV-1", "reason": "lost"})); err != nil {
+		t.Fatal(err)
+	}
+	req.IdempotencyKey, req.ID = "k3", evID2
+	if _, err := RegisterEvidence(l.As("PoliceMSP"), js(req)); CodeOf(err) != "DEVICE_NOT_TRUSTED" {
+		t.Fatalf("revoked device must be refused, got %v", err)
+	}
+	req.IdempotencyKey, req.ManifestSha256 = "k4", ""
+	if _, err := RegisterEvidence(l.As("PoliceMSP"), js(req)); CodeOf(err) != "INVALID" {
+		t.Fatal("device-signed evidence needs a manifest hash")
+	}
+}

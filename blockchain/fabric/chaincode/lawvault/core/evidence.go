@@ -41,6 +41,8 @@ type Evidence struct {
 	ParentID         string         `json:"parentId,omitempty"`
 	Source           string         `json:"source"`
 	DeviceID         string         `json:"deviceId,omitempty"`
+	ManifestSha256   string         `json:"manifestSha256,omitempty"`
+	TsaTokenSha256   string         `json:"tsaTokenSha256,omitempty"`
 	CollectorID      string         `json:"collectorId"`
 	RegisteredAt     string         `json:"registeredAt"`
 	RegisteredByOrg  string         `json:"registeredByOrg"`
@@ -97,6 +99,8 @@ type RegisterRequest struct {
 	SizeBytes        int64    `json:"sizeBytes"`
 	Source           string   `json:"source"`
 	DeviceID         string   `json:"deviceId,omitempty"`
+	ManifestSha256   string   `json:"manifestSha256,omitempty"`
+	TsaTokenSha256   string   `json:"tsaTokenSha256,omitempty"`
 	ParentID         string   `json:"parentId,omitempty"`
 }
 
@@ -112,6 +116,8 @@ func (r *RegisterRequest) validate() error {
 		need("mimeType", r.MimeType, 200),
 		oneOf("source", r.Source, sources),
 		optional("deviceId", r.DeviceID, 100),
+		optionalMatch("manifestSha256", r.ManifestSha256, reSha256),
+		optionalMatch("tsaTokenSha256", r.TsaTokenSha256, reSha256),
 	}
 	for _, err := range checks {
 		if err != nil {
@@ -214,6 +220,23 @@ func RegisterEvidence(l Ledger, raw string) (string, error) {
 		} else if prev != nil {
 			return nil, fail("ALREADY_REGISTERED", "evidence %s is already registered", r.ID)
 		}
+		// Device-signed captures must come from a device registered on the ledger and not revoked (spec §12.1).
+		if r.Source == "DEVICE_SIGNED" {
+			if r.DeviceID == "" || r.ManifestSha256 == "" {
+				return nil, fail("INVALID", "DEVICE_SIGNED evidence needs deviceId and manifestSha256")
+			}
+			dk, err := l.Key("DEVICE", r.DeviceID)
+			if err != nil {
+				return nil, err
+			}
+			d, err := getJSON[Device](l, dk)
+			if err != nil {
+				return nil, err
+			}
+			if d == nil || d.Revoked {
+				return nil, fail("DEVICE_NOT_TRUSTED", "device %s is not registered or is revoked", r.DeviceID)
+			}
+		}
 		kind := "ORIGINAL"
 		if r.ParentID != "" {
 			parent, _, err := loadEvidence(l, r.ParentID)
@@ -248,6 +271,7 @@ func RegisterEvidence(l Ledger, raw string) (string, error) {
 			DocType: "evidence", ID: r.ID, Code: r.Code, CaseCode: r.CaseCode, Sha256: r.Sha256,
 			CiphertextSha256: r.CiphertextSha256, Locators: r.Locators, MediaType: r.MediaType, MimeType: r.MimeType,
 			SizeBytes: r.SizeBytes, Kind: kind, ParentID: r.ParentID, Source: r.Source, DeviceID: r.DeviceID,
+			ManifestSha256: r.ManifestSha256, TsaTokenSha256: r.TsaTokenSha256,
 			CollectorID: r.Actor.UserID, RegisteredAt: at, RegisteredByOrg: org, HolderOrg: org,
 			HolderUserID: r.Actor.UserID, Status: StInCustody, DuplicateOf: dupOf,
 		}
