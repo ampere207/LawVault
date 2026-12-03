@@ -6,7 +6,8 @@
 ## Current position
 
 - **Phase:** 1 — Trust core
-- **Milestone:** P1.2 Cases & evidence — _next_ (P1.1 done 2026-12-03; P1.0 only lacks the on-phone APK check, see Blockers)
+- **Milestone:** P1.3 Fabric network & chaincode — _next_ (P1.2 done 2026-12-03; P1.0 only lacks the on-phone APK check)
+- **Process (2026-12-03, maintainer request):** speed first — only this file is kept current; full test suites run at the end of each phase, typecheck before each commit.
 - **Branch:** `main` (no feature branches)
 - **Handoff:** see `docs/HANDOFF.md` for the detailed done/left list and known issues.
 
@@ -14,7 +15,7 @@
 
 - [ ] **P1.0 Foundations** — monorepo, Makefile, compose core, CI, lint/format, ADR-000/001, tokens (→ Dart/CSS/Tailwind), test vectors + `lv-crypto-ts`, web shell + Storybook, Flutter shell + `/dev/gallery`
 - [x] **P1.1 Identity & RBAC** — API (auth, TOTP, rotation, revocation, policy matrix, audit chain), OpenAPI + generated TS/Dart clients, web sign-in + guard + admin users, mobile sign-in + secure storage + guard
-- [ ] P1.2 Cases & evidence (web upload)
+- [x] **P1.2 Cases & evidence (web upload)** — ADR-005
 - [ ] P1.3 Fabric network & chaincode
 - [ ] P1.4 Custody & timeline UI
 - [ ] P1.5 QR verification (ledger-only)
@@ -79,7 +80,10 @@ Key library pins: see ADR-002 and each `package.json` / `pubspec.yaml`.
   Defender real-time scanning + x64 emulation). Next: add Defender exclusions, `make mobile-apk`, then `make mobile-run`
   on the Android 12 phone and compare `/dev/gallery` with Storybook.
 - Recommended `.wslconfig` (memory=8GB, swap=8GB, networkingMode=mirrored, dnsTunneling=true) — not applied yet.
-- MinIO bucket (versioning + object lock) creation moves to `S3Storage` in P1.2 (no free `mc` image). ADR-003.
+- S3 replica object lock uses `S3_LOCK_DAYS=7` (GOVERNANCE) — a **dev value, not a legal retention schedule**; the real
+  retention period needs a legal decision before production.
+- Evidence content: no HTTP Range support yet (video seeks re-download); no GC for orphaned IPFS/S3 objects of failed
+  finalizes; FSL / court access to evidence waits for P1.4 custody transfers (`sharedWithActor` is false).
 - RFC 3161 TSA container deferred to P2.1 (first use).
 - High-contrast outdoor palette (§19.2) not in P1.0 — ADR-004.
 - TypeScript 7 / ESLint 10 blocked on typescript-eslint and jsx-a11y peer ranges — ADR-002.
@@ -87,6 +91,19 @@ Key library pins: see ADR-002 and each `package.json` / `pubspec.yaml`.
   (`PG_HOST_PORT`, `REDIS_HOST_PORT`).
 
 ## Session log
+
+### 2026-12-03 — P1.2 Cases & evidence
+
+- API: cases (per-year `LV-CASE-YYYY-NNNN` codes, members with case roles, sensitivity), evidence
+  (`LV-EV-YYYY-NNNNNN`), tus 1.0 resumable uploads (encrypted quarantine, declared SHA-256 checked server-side),
+  LVENC1 streaming AES-256-GCM with per-case Vault Transit KEKs, primary private IPFS Cluster (replication 2) + S3/MinIO
+  object-lock replica, read-back verification at seal, append-only IntegrityCheck, verify-then-stream content reads with
+  replica fallback, KEY_RELEASE audit events. Evidence ends RECEIVED / VERIFIED / `onLedger=false` until P1.3.
+- Web: cases list + create dialog, case workspace (evidence grid with search/type filter + infinite scroll, members
+  panel, drag-and-drop upload with in-browser hashing in a worker), evidence detail (fingerprint, metadata with honest
+  "missing" fields, stored copies, run integrity check, view-and-verify re-hashes bytes client-side). New
+  `LedgerStatus` component + story.
+- Verified live: 9 MB upload pinned on 2 IPFS peers + S3 object lock; tests API 426, web 50, Playwright 87 all green.
 
 ### 2026-12-03 — P1.1 finished (web + mobile clients)
 
