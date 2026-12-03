@@ -5,8 +5,8 @@
 
 ## Current position
 
-- **Phase:** 1 — Trust core
-- **Milestone:** Phase 1 complete 2026-12-03 (P1.6 and P1.0 lack only on-phone checks) — next P2.1 Secure Capture
+- **Phase:** 2 — Research core
+- **Milestone:** P2.1 Secure Capture done 2026-12-03 (on-phone check pending) — next P2.2 Offline-first sync
 - **Process (2026-12-03, maintainer request):** speed first — only this file is kept current; full test suites run at the end of each phase, typecheck before each commit.
 - **Branch:** `main` (no feature branches)
 - **Handoff:** see `docs/HANDOFF.md` for the detailed done/left list and known issues.
@@ -25,7 +25,7 @@
 
 ## Phase 2 — Research core (Months 3–4)
 
-- [ ] P2.1 Secure Capture
+- [x] **P2.1 Secure Capture** — `make capture-check`, `make tsa-verify EV=…`; on-phone check pending
 - [ ] P2.2 Offline-first sync
 - [ ] P2.3 Content intelligence
 - [ ] P2.4 Learned correlation
@@ -90,13 +90,46 @@ Key library pins: see ADR-002 and each `package.json` / `pubspec.yaml`.
   retention period needs a legal decision before production.
 - Evidence content: no HTTP Range support yet (video seeks re-download); no GC for orphaned IPFS/S3 objects of failed
   finalizes; FSL / court access to evidence waits for P1.4 custody transfers (`sharedWithActor` is false).
-- RFC 3161 TSA container deferred to P2.1 (first use).
+- P2.1 open items: Android attestation chains are stored and checked for internal consistency (leaf = enrolled
+  key, each cert signed by the next) but **not against Google's attestation roots** — spec marks those roots
+  `[VERIFY current Google roots]`; they need to be fetched from Google's published list, not filled from memory.
+  iOS sends no attestation (App Attest not used). Software keys are accepted outside production only. The Swift
+  plugin is written but not compiled (no Mac); the Kotlin plugin builds with the APK. Captures carry no location
+  yet (`location: NONE`, listed in `missingFields`) — GPS comes with P2.2. A signed capture whose upload expired
+  replays the old upload on retry (same captureId); the persistent queue in P2.2 must mint a new capture id.
+- `infra/.data/tsa` (dev TSA CA + key) is created root-owned by the container: deleting it needs `sudo`.
+- Windows Java needs IPv4 on this laptop: `JAVA_TOOL_OPTIONS=-Djava.net.preferIPv4Stack=true` for Gradle/sdkmanager
+  (otherwise every download times out); NDK 28.2 installed with sdkmanager for the APK build.
 - High-contrast outdoor palette (§19.2) not in P1.0 — ADR-004.
 - TypeScript 7 / ESLint 10 blocked on typescript-eslint and jsx-a11y peer ranges — ADR-002.
 - This machine runs a native Postgres (5432) and Redis (6379): local `infra/.env` maps the stack to 55432 / 56379
   (`PG_HOST_PORT`, `REDIS_HOST_PORT`).
 
 ## Session log
+
+### 2026-12-03 — P2.1 Secure Capture
+
+- Devices: supervisor issues a one-time enrolment code (hashed, 15 min) → the phone generates a P-256 key in
+  StrongBox/TEE (Android Keystore, attestation challenge = the code) or the Secure Enclave → `POST /devices/register`
+  stores key + attestation chain and records it on the ledger device registry (`RegisterDevice` via the outbox;
+  device ACTIVE once committed). Revoke (owner or org supervisor) blocks captures at once; `RevokeDevice` follows.
+- Captures: manifest v1 is JCS-canonicalised and signed on the phone; `POST /captures` checks device trust (403
+  `DEVICE_NOT_TRUSTED`), the ECDSA signature (422 `SIGNATURE_INVALID`, audited), manifest ↔ request consistency,
+  replays idempotently (200) and refuses a reused id with another manifest (409). The bytes then use the existing
+  tus upload; ingest re-checks the device, takes an RFC 3161 token over the SHA-256 from the self-hosted TSA
+  (`infra/tsa`, OpenSSL), stores capture time / notes / missing fields as device claims and registers
+  `DEVICE_SIGNED` evidence with `deviceId`, `manifestSha256`, `tsaTokenSha256`. A TSA outage does not block
+  ingest: the item is flagged `missingFields: tsaToken`.
+- Chaincode: `RegisterEvidence` refuses `DEVICE_SIGNED` without a registered, unrevoked device (Go test added).
+- TSA client (`apps/api/src/modules/capture/tsa.ts`) is dependency-free DER and verifies imprint, nonce,
+  messageDigest, signature, timeStamping EKU and the chain to the TSA CA; `GET /evidence/:id/tsa` re-verifies.
+- Mobile: `SecureCapturePlugin` (Kotlin + Swift), Dart JCS (passes all shared vectors), Me → This phone (enrol /
+  status), and the capture queue signs when the phone is enrolled (else the P1.6 unsigned path).
+- Web: Phones page (supervisor issues codes, revokes; officers see their own) and a Trusted timestamp row on
+  evidence detail.
+- Live on Fabric (`make capture-check`): enrol → signed capture → replay 200 → tampered manifest 422 → reused id
+  409 → DEVICE_SIGNED on the ledger with a verified TSA token → revoke → 403. `make tsa-verify` → openssl
+  "Verification: OK".
 
 ### 2026-12-03 — P1.8 Phase-1 demo polish + Phase-1 test pass
 
