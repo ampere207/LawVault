@@ -20,6 +20,7 @@ import { Input, Label } from '@/components/ui/input';
 import { CASE_ROLE, CASE_STATUS, SENSITIVITY, toCard } from '@/features/cases/labels';
 import { MembersPanel } from '@/features/cases/MembersPanel';
 import { CorrelationPanel } from '@/features/correlation/CorrelationPanel';
+import { GraphPanel } from '@/features/graph/GraphPanel';
 import { Loading, ProblemState } from '@/features/cases/states';
 import { UploadPanel } from '@/features/evidence/UploadPanel';
 
@@ -80,6 +81,9 @@ function Workspace({ c }: { c: CaseDetail }) {
           <Tabs.Trigger value="correlations" className={tab}>
             Correlations
           </Tabs.Trigger>
+          <Tabs.Trigger value="graph" className={tab}>
+            Graph
+          </Tabs.Trigger>
           <Tabs.Trigger value="members" className={tab}>
             Members
           </Tabs.Trigger>
@@ -90,6 +94,9 @@ function Workspace({ c }: { c: CaseDetail }) {
         </Tabs.Content>
         <Tabs.Content value="correlations" className="focus-visible:outline-none">
           <CorrelationPanel caseId={c.id} />
+        </Tabs.Content>
+        <Tabs.Content value="graph" className="focus-visible:outline-none">
+          <GraphPanel caseId={c.id} />
         </Tabs.Content>
         <Tabs.Content value="members" className="raised rounded-card border border-line-subtle">
           <MembersPanel c={c} />

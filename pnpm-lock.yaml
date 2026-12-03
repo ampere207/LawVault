@@ -202,6 +202,9 @@ importers:
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
+      cytoscape:
+        specifier: ^3.35.0
+        version: 3.35.0
       lucide-react:
         specifier: ^1.86.0
         version: 1.87.0(@types/react@19.3.3)(react@19.3.1)
@@ -3753,6 +3756,10 @@ packages:
 
   custom-error-instance@2.1.1:
     resolution: {integrity: sha512-p6JFxJc3M4OTD2li2qaHkDCw9SfMw82Ldr6OC9Je1aXiGfhx2W8p3GaoeaGrPJTUN9NirTM/KTxHWMUdR1rsUg==}
+
+  cytoscape@3.35.0:
+    resolution: {integrity: sha512-sMvBIXiGMnhkCaWz2R06FwF/27MNlS+Tqvi17foO9UhnUg3XGZccKjxsvEqQFAQYMSSZmN5SxYzUYlQ0DOJJ3g==}
+    engines: {node: '>=0.10'}
 
   d3-array@3.2.1:
     resolution: {integrity: sha512-gUY/qeHq/yNqqoCKNq4vtpFLdoCdvyNpWoC/KNjhGbhDuQpAM9sIQQKkXSNpXa9h5KySs/gzm7R88WkUutgwWQ==}
@@ -9367,6 +9374,8 @@ snapshots:
   csstype@3.2.4: {}
 
   custom-error-instance@2.1.1: {}
+
+  cytoscape@3.35.0: {}
 
   d3-array@3.2.1:
     dependencies:
