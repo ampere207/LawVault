@@ -60,6 +60,10 @@ A milestone task is done only when:
 - `docs/PROGRESS.md` is updated, and an ADR is added if anything deviated from the spec.
 Don't mark work complete with failing or skipped tests. Don't weaken a test to make it pass.
 
+## 7a. Speed rules
+- While iterating, run **only the tests affected by the change** (e.g. one Vitest file, one Flutter test, one pytest module). Run the **full suites only before each commit**.
+- **Skip screenshot / golden visual reviews unless a UI actually changed.**
+
 ## 8. Commands (keep the Makefile authoritative; update this list when targets change)
 ```
 make bootstrap | make up | make down | make fabric-up | make fabric-down | make fabric-reset
