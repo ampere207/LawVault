@@ -6,14 +6,14 @@
 ## Current position
 
 - **Phase:** 1 — Trust core
-- **Milestone:** P1.0 Foundations — _in progress: everything verified except the APK on the phone (see Blockers)_
+- **Milestone:** P1.2 Cases & evidence — _next_ (P1.1 done 2026-12-03; P1.0 only lacks the on-phone APK check, see Blockers)
 - **Branch:** `main` (no feature branches)
 - **Handoff:** see `docs/HANDOFF.md` for the detailed done/left list and known issues.
 
 ## Phase 1 — Trust core (Months 1–2)
 
 - [ ] **P1.0 Foundations** — monorepo, Makefile, compose core, CI, lint/format, ADR-000/001, tokens (→ Dart/CSS/Tailwind), test vectors + `lv-crypto-ts`, web shell + Storybook, Flutter shell + `/dev/gallery`
-- [ ] P1.1 Identity & RBAC — _in progress: backend mostly done, clients not started (see HANDOFF.md)_
+- [x] **P1.1 Identity & RBAC** — API (auth, TOTP, rotation, revocation, policy matrix, audit chain), OpenAPI + generated TS/Dart clients, web sign-in + guard + admin users, mobile sign-in + secure storage + guard
 - [ ] P1.2 Cases & evidence (web upload)
 - [ ] P1.3 Fabric network & chaincode
 - [ ] P1.4 Custody & timeline UI
@@ -87,6 +87,29 @@ Key library pins: see ADR-002 and each `package.json` / `pubspec.yaml`.
   (`PG_HOST_PORT`, `REDIS_HOST_PORT`).
 
 ## Session log
+
+### 2026-12-03 — P1.1 finished (web + mobile clients)
+
+- Web (`apps/web`): real sign-in (password → TOTP; first sign-in shows a QR + manual key from `/auth/mfa/enroll`),
+  access token in a non-persisted zustand store only, single-flight silent refresh via the `lv_rt` cookie +
+  `X-CSRF-Token` (from `lv_csrf`), `_app` route guard with a sanitised `redirect`, role-gated nav (Admin =
+  SYSTEM_ADMIN), account menu with sign-out, admin Users page (TanStack Table v9, react-hook-form + generated zod
+  schema, Idempotency-Key per dialog opening, suspend / reactivate / sign out everywhere behind confirmations, no
+  optimistic updates; loading / empty / error / offline / permission-denied states). New `Dialog` primitive + story.
+  Vite proxies `/api` to the API (same origin, no CORS).
+- API client: `lvFetch` never tries a silent refresh for `/auth/login|refresh|mfa/*` (no recursion);
+  `@lawvault/api-client-ts/zod` export (orval zod target).
+- Mobile (`apps/mobile`): sign-in screen (password → TOTP; enrolment shows the key with Copy, since a phone can't
+  scan its own QR), `AuthController` (restore at splash, single-flight refresh, sign-out), refresh token in
+  `flutter_secure_storage`, access token in memory, dio `SessionInterceptor` (request id, bearer, refresh-once retry),
+  go_router guard (`authRedirect`), Me shows the user + Sign out. `INTERNET` permission added to the main manifest;
+  cleartext HTTP allowed in **debug** builds only. Dev API URL `http://127.0.0.1:3000/api/v1` (override with
+  `--dart-define=API_BASE_URL`); `make mobile-run` runs `adb reverse tcp:3000 tcp:3000`. Prod builds refuse to start
+  without an `https://` API_BASE_URL.
+- Tests: web 41 unit (+18) and 76 Playwright (login baselines regenerated after the UI change; new admin + dialog
+  baselines; redirect, role-gating and axe on `/admin`); mobile 32 (+18); api-client-ts 8.
+- This machine: Playwright Chromium + its apt libraries installed in WSL; all unchanged screenshot baselines match.
+- Next: P1.2 Cases & evidence (web upload).
 
 ### 2026-12-03 — Handover to new maintainer (x64 Windows + WSL)
 

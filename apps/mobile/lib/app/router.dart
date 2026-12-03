@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lawvault_mobile/app/config.dart';
+import 'package:lawvault_mobile/features/auth/application/auth_controller.dart';
+import 'package:lawvault_mobile/features/auth/presentation/sign_in_screen.dart';
 import 'package:lawvault_mobile/features/capture/presentation/capture_screen.dart';
 import 'package:lawvault_mobile/features/dev_gallery/presentation/gallery_screen.dart';
 import 'package:lawvault_mobile/features/map/presentation/map_screen.dart';
@@ -13,6 +15,7 @@ import 'package:material_ui/material_ui.dart';
 
 abstract final class Routes {
   static const splash = '/';
+  static const signIn = '/sign-in';
   static const tasks = '/tasks';
   static const map = '/map';
   static const capture = '/capture';
@@ -21,18 +24,35 @@ abstract final class Routes {
   static const gallery = '/dev/gallery';
 }
 
-/// go_router with a stateful bottom-nav shell (spec §19.5). Role guards arrive with auth in P1.1.
+/// Where to send [location] for the given session. The splash decides on its own (it restores the session);
+/// the dev-only gallery needs no session.
+String? authRedirect(String location, AuthStatus status) {
+  if (location == Routes.splash || location.startsWith('/dev')) return null;
+  if (status == AuthStatus.signedIn) {
+    return location == Routes.signIn ? Routes.tasks : null;
+  }
+  return location == Routes.signIn ? null : Routes.signIn;
+}
+
+/// go_router with a stateful bottom-nav shell (spec §19.5), guarded by the session.
 final routerProvider = Provider<GoRouter>((ref) {
   final config = ref.watch(appConfigProvider);
+  final status = ValueNotifier(ref.read(authControllerProvider).status);
+  ref
+    ..listen(authControllerProvider, (_, next) => status.value = next.status)
+    ..onDispose(status.dispose);
   Page<void> fade(Widget child) => NoTransitionPage(child: child);
   return GoRouter(
     initialLocation: Routes.splash,
-    redirect: (context, state) =>
-        !config.devRoutes && state.matchedLocation.startsWith('/dev')
-        ? Routes.tasks
-        : null,
+    refreshListenable: status,
+    redirect: (context, state) {
+      final loc = state.matchedLocation;
+      if (!config.devRoutes && loc.startsWith('/dev')) return Routes.tasks;
+      return authRedirect(loc, status.value);
+    },
     routes: [
       GoRoute(path: Routes.splash, builder: (_, _) => const SplashScreen()),
+      GoRoute(path: Routes.signIn, builder: (_, _) => const SignInScreen()),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => HomeShell(shell: shell),
         branches: [

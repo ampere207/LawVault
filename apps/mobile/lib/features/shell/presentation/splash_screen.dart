@@ -1,46 +1,55 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lawvault_mobile/app/router.dart';
 import 'package:lawvault_mobile/core/design_system/components/brand_mark.dart';
 import 'package:lawvault_mobile/core/design_system/lv_theme.dart';
 import 'package:lawvault_mobile/core/design_system/tokens/lv_tokens.g.dart';
+import 'package:lawvault_mobile/features/auth/application/auth_controller.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Branded splash: the seal stamps, the wordmark settles, then the app opens (spec §19.6, §19.7).
-class SplashScreen extends StatefulWidget {
+/// Branded splash: the seal stamps, the wordmark settles while the session is restored, then the app opens
+/// (spec §19.6, §19.7). The router sends a signed-out user on to sign-in.
+class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
   @override
-  State<SplashScreen> createState() => _SplashScreenState();
+  ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen>
+class _SplashScreenState extends ConsumerState<SplashScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1200),
   );
-  Timer? _next;
+  var _started = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_next != null) return;
+    if (_started) return;
+    _started = true;
     final reduce = context.reduceMotion;
     if (reduce) {
       _c.value = 1;
     } else {
       _c.forward();
     }
-    _next = Timer(Duration(milliseconds: reduce ? 600 : 1700), () {
-      if (mounted) context.go(Routes.tasks);
-    });
+    unawaited(_open(Duration(milliseconds: reduce ? 600 : 1700)));
+  }
+
+  Future<void> _open(Duration minimum) async {
+    await Future.wait([
+      Future<void>.delayed(minimum),
+      ref.read(authControllerProvider.notifier).restore(),
+    ]);
+    if (mounted) context.go(Routes.tasks);
   }
 
   @override
   void dispose() {
-    _next?.cancel();
     _c.dispose();
     super.dispose();
   }

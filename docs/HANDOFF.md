@@ -12,13 +12,13 @@
 
 ## Status at handoff
 
-| Milestone             | State                                                                                       |
-| --------------------- | ------------------------------------------------------------------------------------------- |
-| P1.0 Foundations      | ✅ Done (device check of the APK on a phone still pending)                                  |
-| P1.1 Identity & RBAC  | 🟡 **Backend mostly done, clients not started; tests not fully green — see "Known issues"** |
-| P1.2 – P1.8           | ⏳ Not started                                                                              |
-| P2.3 prerequisites    | ✅ Prefetched (packages + weights), not wired in                                            |
-| P2.1, P2.2, P2.4–P2.6 | ⏳ Not started                                                                              |
+| Milestone             | State                                                                             |
+| --------------------- | --------------------------------------------------------------------------------- |
+| P1.0 Foundations      | ✅ Done (device check of the APK on a phone still pending)                        |
+| P1.1 Identity & RBAC  | ✅ Done 2026-12-03 (API, generated clients, web + mobile sign-in, admin users UI) |
+| P1.2 – P1.8           | ⏳ Not started                                                                    |
+| P2.3 prerequisites    | ✅ Prefetched (packages + weights), not wired in                                  |
+| P2.1, P2.2, P2.4–P2.6 | ⏳ Not started                                                                    |
 
 ## What is done
 
@@ -77,12 +77,20 @@ Done in `apps/api`:
 
 ## What is left
 
-### Finish P1.1
+### P1.1 — finished 2026-12-03
 
-- Fix the known issues above; OpenAPI generation + both clients (`make api-client`).
-- Web: real login + MFA (TOTP enrol shows QR) wired to generated hooks, access token in memory only, silent refresh via cookie + `X-CSRF-Token`, `_app` route guard, admin users page (TanStack Table + react-hook-form).
-- Mobile: login + MFA screens, refresh token in `flutter_secure_storage`, go_router guard, generated dio client.
-- Wire `make seed`; update PROGRESS.md; commit + push.
+All items above are done (see PROGRESS.md session log). Where things live:
+
+- Web session: `apps/web/src/features/auth/session.ts` (memory-only store, single-flight refresh, `installApiAuth()`
+  called in `main.tsx`), sign-in UI `features/auth/SignInForm.tsx`, guard in `routes/_app.tsx`, admin
+  `features/admin/*` + `routes/_app/admin.tsx`. Unit tests mock fetch with `src/test-utils/api.ts`; Playwright mocks
+  the API with `page.route` (UI checks only — the API has its own e2e suite).
+- Mobile session: `apps/mobile/lib/features/auth/{data,application,presentation}`; tests override
+  `authRepositoryProvider` / `refreshTokenStoreProvider` (`test/support/fake_auth.dart`).
+- Local dev: `make up && make seed`, then `make web-dev` (Vite proxies `/api` → `127.0.0.1:3000`) and sign in as a
+  seeded persona; phone: `make mobile-run` (forwards the phone's :3000 with `adb reverse`).
+- First-run Playwright on a new machine: `pnpm --filter @lawvault/web exec playwright install chromium
+chromium-headless-shell` plus its apt libraries (`playwright install-deps --dry-run chromium` lists them).
 
 ### P1.2 – P1.8 and Phase 2
 

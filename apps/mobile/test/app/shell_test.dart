@@ -2,24 +2,38 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lawvault_mobile/app/app.dart';
 import 'package:lawvault_mobile/app/config.dart';
+import 'package:lawvault_mobile/features/auth/data/token_store.dart';
 import 'package:material_ui/material_ui.dart';
 
-Future<void> _boot(WidgetTester t, Flavor flavor) async {
+import '../support/fake_auth.dart';
+
+/// Boots the app. With [signedIn] a refresh token is already stored, so the splash restores the session.
+Future<FakeAuthRepository> _boot(
+  WidgetTester t,
+  Flavor flavor, {
+  bool signedIn = true,
+}) async {
+  final repo = FakeAuthRepository();
+  final store = MemoryRefreshTokenStore(signedIn ? 'refresh-0' : null);
   t.view.physicalSize = const Size(1170, 2532);
   t.view.devicePixelRatio = 3;
   addTearDown(t.view.reset);
   await t.pumpWidget(
     ProviderScope(
       overrides: [
-        appConfigProvider.overrideWithValue(AppConfig(flavor: flavor)),
+        appConfigProvider.overrideWithValue(
+          AppConfig(flavor: flavor, apiBaseUrl: 'http://test.invalid/api/v1'),
+        ),
+        ...authOverrides(repo, store),
       ],
       child: const LawVaultApp(),
     ),
   );
-  // Splash → Tasks.
+  // Splash → Tasks (or sign-in).
   expect(find.text('Evidence, sealed at the source.'), findsOneWidget);
   await t.pump(const Duration(milliseconds: 1800));
   await t.pump(const Duration(milliseconds: 400));
+  return repo;
 }
 
 void main() {
@@ -73,5 +87,26 @@ void main() {
     await t.tap(find.text('Dark theme'));
     await t.pump(const Duration(milliseconds: 300));
     expect(find.text('Paper Record (light)'), findsOneWidget);
+  });
+
+  testWidgets('without a session the splash opens sign-in', (t) async {
+    await _boot(t, Flavor.dev, signedIn: false);
+    expect(find.text('Sign in'), findsOneWidget);
+    expect(find.byKey(const ValueKey('nav-tasks')), findsNothing);
+  });
+
+  testWidgets('Me shows the signed-in user and signs out to sign-in', (
+    t,
+  ) async {
+    final repo = await _boot(t, Flavor.dev);
+    await t.tap(find.byKey(const ValueKey('nav-me')));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.text('Ravi Kumar'), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('sign-out')));
+    for (var i = 0; i < 5; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(repo.calls, contains('logout'));
+    expect(find.text('Sign in'), findsOneWidget);
   });
 }

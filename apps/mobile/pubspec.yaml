@@ -15,6 +15,10 @@ dependencies:
   go_router: ^18.1.5
   lucide_icons_flutter: ^4.0.5
   material_ui: ^1.12.0
+  dio: ^5.11.1
+  flutter_secure_storage: ^11.2.0
+  lawvault_api:
+    path: packages/lawvault_api
 
 dev_dependencies:
   flutter_test:

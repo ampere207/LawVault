@@ -4,4 +4,7 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Debug only: the dev API is plain HTTP on 127.0.0.1 (forwarded with adb reverse). Release builds
+         keep Android's default of HTTPS only. -->
+    <application android:usesCleartextTraffic="true"/>
 </manifest>

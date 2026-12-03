@@ -140,8 +140,8 @@ mobile-sync: ## Mirror apps/mobile into the Windows copy ($$WIN_DIR, set in loca
 	  $(MOBILE)/ "$(WIN_DIR)/apps/mobile/"
 
 .PHONY: mobile-run
-mobile-run: mobile-sync ## flutter run (dev flavour) on the phone connected to Windows
-	$(PWSH) -NoProfile -Command "$(WIN_PATH) cd '$(WIN_DIR_W)\\apps\\mobile'; & '$(FLUTTER_WIN)' pub get; & '$(FLUTTER_WIN)' run -t lib/main_dev.dart"
+mobile-run: mobile-sync ## flutter run (dev flavour) on the phone connected to Windows; forwards the phone's :3000 to the dev API
+	$(PWSH) -NoProfile -Command "$(WIN_PATH) cd '$(WIN_DIR_W)\\apps\\mobile'; try { & adb reverse tcp:3000 tcp:3000 } catch { Write-Warning 'adb is not on PATH: run  adb reverse tcp:3000 tcp:3000  so the app can reach the API' }; & '$(FLUTTER_WIN)' pub get; & '$(FLUTTER_WIN)' run -t lib/main_dev.dart"
 
 .PHONY: mobile-goldens
 mobile-goldens: mobile-sync ## Regenerate + verify Flutter goldens on Windows, copy PNGs back

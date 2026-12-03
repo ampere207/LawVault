@@ -7,6 +7,7 @@ import 'package:lawvault_mobile/core/design_system/components/brand_mark.dart';
 import 'package:lawvault_mobile/core/design_system/lv_theme.dart';
 import 'package:lawvault_mobile/core/design_system/tokens/lv_tokens.g.dart';
 import 'package:lawvault_mobile/core/widgets/screen_header.dart';
+import 'package:lawvault_mobile/features/auth/application/auth_controller.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -16,6 +17,16 @@ const scopeNote =
     'itself prove that evidence was truthful at collection or guarantee legal admissibility. AI outputs are leads '
     'for human review. Legal references are review aids, not legal advice.';
 
+const _orgLabel = {'POLICE': 'Police', 'FSL': 'FSL', 'COURT': 'Court'};
+const _roleLabel = {
+  'FIELD_OFFICER': 'Field officer',
+  'INVESTIGATOR': 'Investigator',
+  'FORENSIC_ANALYST': 'Forensic analyst',
+  'SUPERVISOR': 'Supervisor',
+  'LEGAL_REVIEWER': 'Legal reviewer',
+  'SYSTEM_ADMIN': 'System admin',
+};
+
 class MeScreen extends ConsumerWidget {
   const MeScreen({super.key});
 
@@ -24,6 +35,7 @@ class MeScreen extends ConsumerWidget {
     final lv = context.lv;
     final mode = ref.watch(appThemeModeProvider);
     final config = ref.watch(appConfigProvider);
+    final user = ref.watch(authControllerProvider).user;
 
     Widget section(String title, List<Widget> children) => Padding(
       padding: const EdgeInsets.fromLTRB(LvSpace.s6, LvSpace.s6, LvSpace.s6, 0),
@@ -59,11 +71,38 @@ class MeScreen extends ConsumerWidget {
         section('Profile', [
           ListTile(
             leading: Icon(LucideIcons.userRound, color: lv.textSecondary),
-            title: const Text('Not signed in'),
+            title: Text(user?.name ?? 'Signed out'),
+            subtitle: user == null
+                ? null
+                : Text(
+                    '${user.username} · ${_orgLabel[user.org.value] ?? user.org.value}\n'
+                    '${user.roles.map((r) => _roleLabel[r.value] ?? r.value).join(', ')}',
+                    style: LvType.bodyS.copyWith(color: lv.textSecondary),
+                  ),
+            isThreeLine: user != null,
+          ),
+          ListTile(
+            key: const ValueKey('sign-out'),
+            leading: Icon(LucideIcons.logOut, color: lv.textSecondary),
+            title: const Text('Sign out'),
             subtitle: Text(
-              'Sign-in with TOTP arrives in P1.1',
+              'Ends this session. Captures still waiting to upload stay on this phone.',
               style: LvType.bodyS.copyWith(color: lv.textSecondary),
             ),
+            onTap: () async {
+              final confirmed = await ref
+                  .read(authControllerProvider.notifier)
+                  .signOut();
+              if (!confirmed && context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'Signed out on this phone. The server could not be reached, so the session ends when it expires.',
+                    ),
+                  ),
+                );
+              }
+            },
           ),
         ]),
         section('Appearance', [
