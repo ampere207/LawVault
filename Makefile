@@ -62,7 +62,7 @@ migrate: ## Apply committed Prisma migrations to the dev database (prisma migrat
 	@$(HOST_ENV) && cd apps/api && pnpm exec prisma migrate deploy
 
 .PHONY: seed
-seed: ## Seed orgs + personas with TOTP (dev only; secrets printed once). Demo case added in P1.8
+seed: ## Seed orgs + personas with TOTP (dev only; secrets printed once). make demo creates the demo case
 	@$(HOST_ENV) && pnpm --filter @lawvault/api build >/dev/null && node apps/api/dist/scripts/seed.js
 
 .PHONY: down
@@ -174,8 +174,11 @@ fabric-reset: ## Remove the Fabric network, ledgers and generated identities
 	blockchain/fabric/network/network.sh reset
 test-cc: ## Chaincode tests (Go)
 	cd blockchain/fabric/chaincode/lawvault && go vet ./... && go test -cover ./...
-demo: ## Scripted end-to-end demo (P1.8)
-	$(call todo,P1.8 Phase-1 demo polish)
+demo: ## Phase-1 demo end to end on the running stack (needs make up, fabric-up, seed): < 10 min
+	$(COMPOSE) up -d --build api >/dev/null
+	bash scripts/wait-healthy.sh lawvault-api-1
+	pnpm --filter @lawvault/api build >/dev/null
+	node apps/api/dist/scripts/demo.js
 e2e: ## Playwright journey tests (P1.4)
 	$(call todo,P1.4 Custody & timeline UI)
 anchor-now: ## Anchor latest Merkle root on Amoy (P3.6)
