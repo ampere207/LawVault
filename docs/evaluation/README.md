@@ -2,4 +2,4 @@
 
 Experiment reports (markdown + figures) for E1–E11.
 
-**Status:** empty — from P1.7.
+- `E1-baseline-blockfecs.md` — BlockFECS baseline on synthetic pairs (`make eval-baseline`, P1.7).
