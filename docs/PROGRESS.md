@@ -6,7 +6,7 @@
 ## Current position
 
 - **Phase:** 2 — Research core
-- **Milestone:** P2.3 Content intelligence done 2026-12-03 — next P2.4 Learned correlation
+- **Milestone:** P2.4 Learned correlation done 2026-12-04 — next P2.5 Evidence graph
 - **Process (2026-12-03, maintainer request):** speed first — only this file is kept current; full test suites run at the end of each phase, typecheck before each commit.
 - **Branch:** `main` (no feature branches)
 - **Handoff:** see `docs/HANDOFF.md` for the detailed done/left list and known issues.
@@ -28,7 +28,7 @@
 - [x] **P2.1 Secure Capture** — `make capture-check`, `make tsa-verify EV=…`; on-phone check pending
 - [x] **P2.2 Offline-first sync** — `flutter test test/features/queue`, `make capture-check`; on-phone check pending
 - [x] **P2.3 Content intelligence** — `make ai-worker` + `make analysis-check`
-- [ ] P2.4 Learned correlation
+- [x] **P2.4 Learned correlation** — `make eval-e1`, `make correlation-train` / `make retrain`
 - [ ] P2.5 Evidence graph
 - [ ] P2.6 Tamper screening
 
@@ -100,6 +100,11 @@ Key library pins: see ADR-002 and each `package.json` / `pubspec.yaml`.
 - P2.2 open items: not yet run on a phone (airplane-mode → reconnect, kill during upload); background sync
   (workmanager) and the SQLCipher queue are only exercised by the APK build and unit tests with plain SQLite.
   iOS background task setup is in Info.plist but untested (no Mac).
+- P2.4 open items: E1 success criteria (ADR-007) narrowly **not met** — Supplementary precision 0.7496 vs the
+  0.75 floor fixed in advance (recall 0.35 vs baseline 0.09; macro-F1 0.77 vs 0.56; no Duplicate/Related
+  regression). Not re-tuned on test data. Content signals in E1 are simulated (generator v2); real-data numbers
+  need investigator labels from the review queue. Trained model files are git-ignored: run `make
+correlation-train` once per machine before `make ai-worker`.
 - P2.3 open items: the AI worker runs on the host (`make ai-worker`), not in the `ai` container (its 384 MB limit
   and slim image cannot hold torch + Whisper; containerising it is open). No dedicated number-plate detector
   (plates come from vehicle crops + OCR). Scanned PDFs are not OCR'd yet (text layer only). Whisper is only checked
@@ -113,6 +118,29 @@ Key library pins: see ADR-002 and each `package.json` / `pubspec.yaml`.
   (`PG_HOST_PORT`, `REDIS_HOST_PORT`).
 
 ## Session log
+
+### 2026-12-04 — P2.4 Learned correlation
+
+- Features (spec §13.4 B, `lawvault_ai/correlation/features.py`): graded time/space (Δt, distance, geohash-6/7),
+  device/collector/hash, pHash distance, text TF cosine, shared entities (plates, phones/UPI/IMEI), object Jaccard,
+  media-type pair; NaN + `*_both` presence flags for every signal. Same-case deliberately not a feature.
+- Model (`learned.py`): XGBoost multi:softprob, tempered class weights, grid by grouped out-of-fold log loss,
+  per-class isotonic calibration (JSON breakpoints, no pickles), operating point per ADR-007, TreeSHAP reasons via
+  XGBoost `pred_contribs`. Versioned registry `services/ai/models/correlation/<version>/` (manifest: data snapshot
+  hash, label provenance, OOF metrics, model hash checked on load; `CURRENT` pointer).
+- Data: generator v2 adds simulated content signals on a separate random stream (P1.7 metadata and baseline numbers
+  unchanged, verified).
+- E1 (`make eval-e1`, docs/evaluation/E1-learned-correlation.md + reliability diagram): 30 cases, 14 233 scored
+  pairs, 5-fold GroupKFold by case. Supplementary P/R: baseline 0.46/0.09, learned metadata 0.71/0.25, learned
+  full 0.75/0.35; macro-F1 0.56 → 0.77; ECE 0.006; no-flags ablation 0.74 macro-F1.
+- Production: the worker re-scores a case after each analysis job (or on `POST /cases/{id}/correlations/run`),
+  posts suggestions with probabilities, uncertainty and reasons; reviewed pairs are never overwritten.
+  API: `GET /cases/{id}/correlations?queue=suggested|uncertain|reviewed`, `POST /correlations/{id}/review`
+  (CONFIRM / REJECT with corrected relation / INCONCLUSIVE; audited) — reviews are investigator labels pulled by
+  `make retrain`. Web: Correlations tab on the case (suggested, "Help the model", reviewed; pair compare; no
+  optimistic updates).
+- Tests: AI 37 (features, fit/calibration/thresholds/persistence/tamper refusal, API-item scoring); API e2e
+  `correlation.e2e.test.ts`. Live: `make analysis-check` case scored by the host worker.
 
 ### 2026-12-03 — P2.3 Content intelligence
 
