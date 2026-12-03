@@ -90,14 +90,24 @@ def to_pair_item(it: dict[str, Any]) -> PairItem:
     )
 
 
-def score_case(items: list[dict[str, Any]], model: LearnedModel) -> list[dict[str, Any]]:
+def score_case(
+    items: list[dict[str, Any]], model: LearnedModel, all_pairs: bool = False
+) -> list[dict[str, Any]]:
+    """Scores candidate pairs (P2.5 blocking: shared time window, place, entity, device, collector,
+    pHash band or hash); ``all_pairs`` scores every pair instead."""
+    from lawvault_ai.graph.candidates import candidates
+
     pis = [to_pair_item(i) for i in items]
+    idx = (
+        [(i, j) for i in range(len(pis)) for j in range(i + 1, len(pis))]
+        if all_pairs
+        else sorted(candidates(pis))
+    )
     pairs, rows = [], []
-    for i in range(len(pis)):
-        for j in range(i + 1, len(pis)):
-            a, b = (pis[i], pis[j]) if pis[i].evidence_id < pis[j].evidence_id else (pis[j], pis[i])
-            pairs.append((a.evidence_id, b.evidence_id))
-            rows.append(pair_features(a, b))
+    for i, j in idx:
+        a, b = (pis[i], pis[j]) if pis[i].evidence_id < pis[j].evidence_id else (pis[j], pis[i])
+        pairs.append((a.evidence_id, b.evidence_id))
+        rows.append(pair_features(a, b))
     if not rows:
         return []
     names = model.features
@@ -130,10 +140,15 @@ class CorrelationApi:
         self.http = client or httpx.Client(timeout=httpx.Timeout(60.0))
         self.headers = {"x-lv-service-token": token}
 
-    def items(self, case_id: str) -> list[dict[str, Any]]:
+    def case(self, case_id: str) -> dict[str, Any]:
+        """Items (metadata, extracted content, derivatives) and the current suggestions of a case."""
         r = self.http.get(f"{self.base}/cases/{case_id}/items", headers=self.headers)
         r.raise_for_status()
-        out: list[dict[str, Any]] = r.json()["items"]
+        out: dict[str, Any] = r.json()
+        return out
+
+    def items(self, case_id: str) -> list[dict[str, Any]]:
+        out: list[dict[str, Any]] = self.case(case_id)["items"]
         return out
 
     def store(self, case_id: str, version: str, suggestions: list[dict[str, Any]]) -> dict[str, Any]:
@@ -157,4 +172,27 @@ def correlate_case(api: CorrelationApi, case_id: str) -> int:
     suggestions = score_case(api.items(case_id), model)
     res = api.store(case_id, str(model.meta["version"]), suggestions)
     log.info("case correlated", case=case_id, version=model.meta["version"], **res)
+    update_graph(api, case_id)
     return len(suggestions)
+
+
+def update_graph(api: CorrelationApi, case_id: str) -> None:
+    """Rewrites the case's subgraph in Neo4j (P2.5); a graph failure never fails correlation."""
+    try:
+        from lawvault_ai.content.worker import _env_file
+        from lawvault_ai.graph.build import build
+        from lawvault_ai.graph.store import driver_from_env, ensure_schema, write_case
+
+        rows, membership, chains = build(api.case(case_id))
+        with driver_from_env(_env_file(), host=True) as drv:
+            ensure_schema(drv)
+            write_case(drv, case_id, rows)
+        log.info(
+            "graph updated",
+            case=case_id,
+            communities=len(set(membership.values())),
+            chains=len(chains),
+            edges=sum(len(v) for k, v in rows.items() if k not in ("evidence", "events")),
+        )
+    except Exception as e:
+        log.warning("graph update failed", case=case_id, error=f"{type(e).__name__}: {e}")

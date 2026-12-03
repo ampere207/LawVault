@@ -84,7 +84,7 @@ plugins = ["pydantic.mypy"]
 
 # ML / imaging libraries without type information (P2.3 content group).
 [[tool.mypy.overrides]]
-module = ["pytesseract", "imagehash", "ultralytics", "faster_whisper", "pypdf", "PIL", "PIL.*", "cv2", "sklearn.*"]
+module = ["pytesseract", "imagehash", "ultralytics", "faster_whisper", "pypdf", "PIL", "PIL.*", "cv2", "sklearn.*", "networkx", "networkx.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

@@ -1,0 +1,176 @@
+{
+  "seed": 7,
+  "model": "corr-20261203-5dd0e5e7",
+  "sizes": [
+    {
+      "n": 10,
+      "cases": 1,
+      "all_pairs": 45,
+      "same_case_pairs": 45,
+      "candidates": 37,
+      "reduction_vs_all": 0.1777777777777778,
+      "reduction_vs_case": 0.1777777777777778,
+      "true_pairs": 28,
+      "true_pair_recall_retained": 0.9642857142857143,
+      "links_found_candidates": 0.6785714285714286,
+      "links_found_all_pairs": 0.6785714285714286,
+      "narrow_window": {
+        "candidates": 35,
+        "reduction_vs_all": 0.2222222222222222,
+        "true_pair_recall_retained": 0.8928571428571429,
+        "links_found": 0.6071428571428571
+      },
+      "time_retrieval_s": 0.0009646510006859899,
+      "time_candidates_s": 0.11490400000184309,
+      "time_all_pairs_s": 0.07607013700180687,
+      "all_pairs_measured": true,
+      "peak_mem_candidates_mb": 0.048584,
+      "peak_mem_all_pairs_mb": 0.01224,
+      "neo4j": {
+        "build_s": 0.008113951000268571,
+        "write_s": 0.07985222400020575,
+        "read_median_ms": 22.907800997927552,
+        "nodes": 31,
+        "edges": 70,
+        "communities": 2,
+        "chains": 2
+      }
+    },
+    {
+      "n": 100,
+      "cases": 9,
+      "all_pairs": 4950,
+      "same_case_pairs": 549,
+      "candidates": 425,
+      "reduction_vs_all": 0.9141414141414141,
+      "reduction_vs_case": 0.2258652094717668,
+      "true_pairs": 383,
+      "true_pair_recall_retained": 0.7806788511749347,
+      "links_found_candidates": 0.4412532637075718,
+      "links_found_all_pairs": 0.4412532637075718,
+      "narrow_window": {
+        "candidates": 357,
+        "reduction_vs_all": 0.9278787878787879,
+        "true_pair_recall_retained": 0.6579634464751958,
+        "links_found": 0.3838120104438642
+      },
+      "time_retrieval_s": 0.0054079580004327,
+      "time_candidates_s": 0.09336641900154063,
+      "time_all_pairs_s": 0.3564896280004177,
+      "all_pairs_measured": true,
+      "peak_mem_candidates_mb": 0.595952,
+      "peak_mem_all_pairs_mb": 1.3464,
+      "neo4j": {
+        "build_s": 0.019209661000786582,
+        "write_s": 0.13133156899857568,
+        "read_median_ms": 186.76393300120253,
+        "nodes": 287,
+        "edges": 758,
+        "communities": 12,
+        "chains": 12
+      }
+    },
+    {
+      "n": 500,
+      "cases": 44,
+      "all_pairs": 124750,
+      "same_case_pairs": 2707,
+      "candidates": 2184,
+      "reduction_vs_all": 0.9824929859719439,
+      "reduction_vs_case": 0.1932028075360177,
+      "true_pairs": 1846,
+      "true_pair_recall_retained": 0.8039003250270856,
+      "links_found_candidates": 0.46533044420368364,
+      "links_found_all_pairs": 0.46533044420368364,
+      "narrow_window": {
+        "candidates": 1881,
+        "reduction_vs_all": 0.9849218436873748,
+        "true_pair_recall_retained": 0.6890574214517876,
+        "links_found": 0.40899241603466957
+      },
+      "time_retrieval_s": 0.02472976200078847,
+      "time_candidates_s": 0.15846280999903684,
+      "time_all_pairs_s": 6.523563954000565,
+      "all_pairs_measured": true,
+      "peak_mem_candidates_mb": 3.098952,
+      "peak_mem_all_pairs_mb": 33.932,
+      "neo4j": {
+        "build_s": 0.15847099700113176,
+        "write_s": 0.3720317890001752,
+        "read_median_ms": 860.8260450018861,
+        "nodes": 1416,
+        "edges": 3954,
+        "communities": 58,
+        "chains": 58
+      }
+    },
+    {
+      "n": 1000,
+      "cases": 90,
+      "all_pairs": 499500,
+      "same_case_pairs": 5262,
+      "candidates": 4366,
+      "reduction_vs_all": 0.9912592592592593,
+      "reduction_vs_case": 0.17027746104142916,
+      "true_pairs": 3535,
+      "true_pair_recall_retained": 0.8231966053748232,
+      "links_found_candidates": 0.49985855728429984,
+      "links_found_all_pairs": null,
+      "narrow_window": {
+        "candidates": 3808,
+        "reduction_vs_all": 0.9923763763763763,
+        "true_pair_recall_retained": 0.7123055162659123,
+        "links_found": 0.43932107496463935
+      },
+      "time_retrieval_s": 0.06877033799901255,
+      "time_candidates_s": 0.28773057000216795,
+      "time_all_pairs_s": 21.15035217751652,
+      "all_pairs_measured": false,
+      "peak_mem_candidates_mb": 6.228384,
+      "peak_mem_all_pairs_mb": 135.864,
+      "neo4j": {
+        "build_s": 0.5644748619997699,
+        "write_s": 0.4365003670027363,
+        "read_median_ms": 1646.9106850017852,
+        "nodes": 2843,
+        "edges": 8068,
+        "communities": 117,
+        "chains": 117
+      }
+    },
+    {
+      "n": 2000,
+      "cases": 179,
+      "all_pairs": 1999000,
+      "same_case_pairs": 10565,
+      "candidates": 8455,
+      "reduction_vs_all": 0.9957703851925963,
+      "reduction_vs_case": 0.1997160435399905,
+      "true_pairs": 7101,
+      "true_pair_recall_retained": 0.8001689902830588,
+      "links_found_candidates": 0.47697507393324884,
+      "links_found_all_pairs": null,
+      "narrow_window": {
+        "candidates": 7205,
+        "reduction_vs_all": 0.9963956978489245,
+        "true_pair_recall_retained": 0.6763836079425433,
+        "links_found": 0.42317983382622165
+      },
+      "time_retrieval_s": 0.11690720199840143,
+      "time_candidates_s": 0.6077787919966795,
+      "time_all_pairs_s": 80.679218092922,
+      "all_pairs_measured": false,
+      "peak_mem_candidates_mb": 12.082056,
+      "peak_mem_all_pairs_mb": 543.728,
+      "neo4j": {
+        "build_s": 1.6466254650003975,
+        "write_s": 0.8071566380021977,
+        "read_median_ms": 3182.4144880010863,
+        "nodes": 5704,
+        "edges": 16128,
+        "communities": 226,
+        "chains": 226
+      }
+    }
+  ]
+}
