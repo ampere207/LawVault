@@ -72,7 +72,7 @@ Web: cd apps/web && pnpm dev   |   Mobile: Android build/run/goldens go through 
 ```
 
 ## 9. Git
-Conventional Commits with scopes `mobile, web, api, ai, cc, anchor, portal, infra, docs, eval`. **No feature branches: commit and push directly to `main`** (one or more commits per milestone, pushed when its tests pass). Small commits. Never commit `.env`, keys, wallets, TOTP secrets, model weights or real evidence. `gitleaks` runs pre-commit.
+Conventional Commits with scopes `mobile, web, api, ai, cc, anchor, portal, infra, docs, eval`. **No feature branches: commit and push directly to `main`**. Do **not** add `Co-Authored-By` or any AI attribution lines to commit messages or PRs (one or more commits per milestone, pushed when its tests pass). Small commits. Never commit `.env`, keys, wallets, TOTP secrets, model weights or real evidence. `gitleaks` runs pre-commit.
 
 ## 10. When unsure
 Prefer asking over guessing for: scope changes, anything legal, research targets and thresholds, and destructive operations (dropping volumes, resetting the Fabric network that has demo data). For routine engineering choices, pick the option most consistent with the spec, note it in PROGRESS.md, and continue.
