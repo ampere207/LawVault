@@ -18,6 +18,8 @@ WORKDIR /app
 COPY --from=build /out/node_modules ./node_modules
 COPY --from=build /out/package.json ./package.json
 COPY --from=build /repo/apps/api/dist ./dist
+# Upload quarantine; a named volume mounted here inherits this ownership.
+RUN mkdir -p /var/lib/lawvault/uploads && chown node:node /var/lib/lawvault/uploads && chmod 700 /var/lib/lawvault/uploads
 USER node
 EXPOSE 3000
 CMD ["node", "dist/main.js"]

@@ -384,8 +384,541 @@ paths:
         - REFRESH_REUSED
         - SESSION_REVOKED
         - CSRF_FAILED
+  /cases:
+    get:
+      operationId: listCases
+      summary: Cases the caller is an active member of.
+      tags:
+        - cases
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseList"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+    post:
+      operationId: createCase
+      summary: Open a case; the creator becomes its lead. Requires Idempotency-Key.
+      tags:
+        - cases
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Client-generated unique key; retries with the same key return the stored response (24 h).
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCaseRequest"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseDetail"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, VALIDATION_FAILED, IDEMPOTENCY_KEY_REQUIRED."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - VALIDATION_FAILED
+        - IDEMPOTENCY_KEY_REQUIRED
+  /cases/{id}:
+    get:
+      operationId: getCase
+      summary: Case details.
+      tags:
+        - cases
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseDetail"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+    patch:
+      operationId: updateCase
+      summary: Edit a case (case lead or a supervisor of the owning org).
+      tags:
+        - cases
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCaseRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseDetail"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND, VALIDATION_FAILED."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+        - VALIDATION_FAILED
+  /cases/{id}/evidence:
+    get:
+      operationId: listCaseEvidence
+      summary: Evidence in a case, newest first.
+      tags:
+        - evidence
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: type
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/MediaType"
+        - name: source
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/EvidenceSource"
+        - name: integrity
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/IntegrityState"
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          required: false
+          schema:
+            default: 50
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvidenceList"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND, VALIDATION_FAILED."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+        - VALIDATION_FAILED
+  /cases/{id}/member-candidates:
+    get:
+      operationId: listCaseMemberCandidates
+      summary: Active users who can be added to the case (for case managers).
+      tags:
+        - cases
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseMemberCandidateList"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+  /cases/{id}/members:
+    get:
+      operationId: listCaseMembers
+      summary: Active members of a case.
+      tags:
+        - cases
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseMemberList"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+    post:
+      operationId: addCaseMember
+      summary: Add a member (case lead or org supervisor). Requires Idempotency-Key.
+      tags:
+        - cases
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Client-generated unique key; retries with the same key return the stored response (24 h).
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddCaseMemberRequest"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseMember"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND, VALIDATION_FAILED, ALREADY_MEMBER, USER_NOT_ELIGIBLE, IDEMPOTENCY_KEY_REQUIRED."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+        - VALIDATION_FAILED
+        - ALREADY_MEMBER
+        - USER_NOT_ELIGIBLE
+        - IDEMPOTENCY_KEY_REQUIRED
+  /cases/{id}/members/{userId}:
+    delete:
+      operationId: removeCaseMember
+      summary: Remove a member (membership history is kept). The lead cannot be removed.
+      tags:
+        - cases
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: No content
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND, CANNOT_REMOVE_LEAD."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+        - CANNOT_REMOVE_LEAD
+  /cases/{id}/uploads:
+    post:
+      operationId: createUpload
+      summary: Start a resumable web upload; returns a tus URL (HEAD/PATCH, not part of this document). Requires Idempotency-Key.
+      tags:
+        - evidence
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Client-generated unique key; retries with the same key return the stored response (24 h).
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUploadRequest"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadSession"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND, VALIDATION_FAILED, CASE_CLOSED, UPLOAD_TOO_LARGE, IDEMPOTENCY_KEY_REQUIRED."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+        - VALIDATION_FAILED
+        - CASE_CLOSED
+        - UPLOAD_TOO_LARGE
+        - IDEMPOTENCY_KEY_REQUIRED
+  /evidence/{id}:
+    get:
+      operationId: getEvidence
+      summary: Evidence metadata, storage copies and recent integrity checks.
+      tags:
+        - evidence
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvidenceDetail"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+  /evidence/{id}/content:
+    get:
+      operationId: getEvidenceContent
+      summary: Decrypted original bytes. Served only after the stored copy fully verifies (primary, else replica); X-Evidence-Sha256 carries the registered fingerprint for client-side re-hashing.
+      tags:
+        - evidence
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK (raw bytes)
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, APPROVAL_REQUIRED, NOT_FOUND, INTEGRITY_MISMATCH, STORAGE_UNAVAILABLE."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - APPROVAL_REQUIRED
+        - NOT_FOUND
+        - INTEGRITY_MISMATCH
+        - STORAGE_UNAVAILABLE
+  /evidence/{id}/verify:
+    post:
+      operationId: verifyEvidence
+      summary: On-demand integrity check of every stored copy (decrypt + re-hash).
+      tags:
+        - evidence
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VerifyEvidenceResponse"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+  /uploads/{id}:
+    get:
+      operationId: getUpload
+      summary: Status of one of the caller's uploads (poll until DONE or FAILED).
+      tags:
+        - evidence
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadSession"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
 components:
   schemas:
+    AddCaseMemberRequest:
+      type: object
+      properties:
+        userId:
+          type: string
+          format: uuid
+        caseRole:
+          type: string
+          enum:
+            - MEMBER
+            - ANALYST
+            - REVIEWER
+      required:
+        - userId
+        - caseRole
     AuditChainReport:
       type: object
       properties:
@@ -510,6 +1043,278 @@ components:
         - name
         - org
         - roles
+    CaseDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        title:
+          type: string
+        status:
+          $ref: "#/components/schemas/CaseStatus"
+        sensitivity:
+          $ref: "#/components/schemas/Sensitivity"
+        org:
+          $ref: "#/components/schemas/OrgCode"
+        policeStation:
+          type: string
+        firNumber:
+          type:
+            - string
+            - "null"
+        offenceSections:
+          type: array
+          items:
+            type: string
+        lead:
+          $ref: "#/components/schemas/PersonRef"
+        myRole:
+          anyOf:
+            - $ref: "#/components/schemas/CaseRole"
+            - type: "null"
+        evidenceCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        description:
+          type:
+            - string
+            - "null"
+        can:
+          type: object
+          properties:
+            manageMembers:
+              type: boolean
+            upload:
+              type: boolean
+            edit:
+              type: boolean
+          required:
+            - manageMembers
+            - upload
+            - edit
+      required:
+        - id
+        - code
+        - title
+        - status
+        - sensitivity
+        - org
+        - policeStation
+        - firNumber
+        - offenceSections
+        - lead
+        - myRole
+        - evidenceCount
+        - createdAt
+        - updatedAt
+        - description
+        - can
+    CaseList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CaseSummary"
+      required:
+        - items
+    CaseMember:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/PersonRef"
+        roles:
+          type: array
+          items:
+            $ref: "#/components/schemas/Role"
+        caseRole:
+          $ref: "#/components/schemas/CaseRole"
+        addedAt:
+          type: string
+          format: date-time
+      required:
+        - user
+        - roles
+        - caseRole
+        - addedAt
+    CaseMemberCandidateList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              name:
+                type: string
+              username:
+                type: string
+              org:
+                $ref: "#/components/schemas/OrgCode"
+              roles:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Role"
+            required:
+              - id
+              - name
+              - username
+              - org
+              - roles
+      required:
+        - items
+    CaseMemberList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CaseMember"
+      required:
+        - items
+    CaseRole:
+      type: string
+      enum:
+        - LEAD
+        - MEMBER
+        - ANALYST
+        - REVIEWER
+    CaseStatus:
+      type: string
+      enum:
+        - OPEN
+        - UNDER_INVESTIGATION
+        - CHARGESHEETED
+        - CLOSED
+        - ARCHIVED
+    CaseSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        title:
+          type: string
+        status:
+          $ref: "#/components/schemas/CaseStatus"
+        sensitivity:
+          $ref: "#/components/schemas/Sensitivity"
+        org:
+          $ref: "#/components/schemas/OrgCode"
+        policeStation:
+          type: string
+        firNumber:
+          type:
+            - string
+            - "null"
+        offenceSections:
+          type: array
+          items:
+            type: string
+        lead:
+          $ref: "#/components/schemas/PersonRef"
+        myRole:
+          anyOf:
+            - $ref: "#/components/schemas/CaseRole"
+            - type: "null"
+        evidenceCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - code
+        - title
+        - status
+        - sensitivity
+        - org
+        - policeStation
+        - firNumber
+        - offenceSections
+        - lead
+        - myRole
+        - evidenceCount
+        - createdAt
+        - updatedAt
+    CreateCaseRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 5000
+        firNumber:
+          type: string
+          maxLength: 64
+        policeStation:
+          type: string
+          minLength: 1
+          maxLength: 200
+        offenceSections:
+          maxItems: 50
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 64
+        sensitivity:
+          default: NORMAL
+          $ref: "#/components/schemas/Sensitivity"
+      required:
+        - title
+        - policeStation
+    CreateUploadRequest:
+      type: object
+      properties:
+        filename:
+          type: string
+          minLength: 1
+          maxLength: 255
+        mimeType:
+          type: string
+          maxLength: 127
+          pattern: ^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$
+        sizeBytes:
+          type: integer
+          minimum: 0
+        sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 5000
+        sensitivity:
+          default: NORMAL
+          $ref: "#/components/schemas/Sensitivity"
+      required:
+        - filename
+        - mimeType
+        - sizeBytes
+        - sha256
     CreateUserRequest:
       type: object
       properties:
@@ -541,6 +1346,315 @@ components:
         - org
         - roles
         - password
+    EvidenceDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        caseId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        mediaType:
+          $ref: "#/components/schemas/MediaType"
+        mimeType:
+          type: string
+        sizeBytes:
+          type: integer
+        sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        originalFilename:
+          type: string
+        sensitivity:
+          $ref: "#/components/schemas/Sensitivity"
+        status:
+          $ref: "#/components/schemas/EvidenceStatus"
+        integrity:
+          $ref: "#/components/schemas/IntegrityState"
+        lastVerifiedAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+        source:
+          $ref: "#/components/schemas/EvidenceSource"
+        onLedger:
+          type: boolean
+        holderOrg:
+          anyOf:
+            - $ref: "#/components/schemas/OrgCode"
+            - type: "null"
+        uploadedBy:
+          $ref: "#/components/schemas/PersonRef"
+        createdAt:
+          type: string
+          format: date-time
+        description:
+          type:
+            - string
+            - "null"
+        caseCode:
+          type: string
+        caseStatus:
+          $ref: "#/components/schemas/CaseStatus"
+        metadata:
+          type: object
+          properties:
+            capturedAt:
+              anyOf:
+                - $ref: "#/components/schemas/TimeClaim"
+                - type: "null"
+            receivedAt:
+              $ref: "#/components/schemas/TimeClaim"
+            location:
+              anyOf:
+                - type: object
+                  properties:
+                    lat:
+                      type: number
+                    lon:
+                      type: number
+                    accuracyM:
+                      type:
+                        - number
+                        - "null"
+                    source:
+                      type: string
+                      enum:
+                        - GPS
+                        - NETWORK
+                        - MANUAL
+                        - EXIF
+                        - NONE
+                  required:
+                    - lat
+                    - lon
+                    - accuracyM
+                    - source
+                - type: "null"
+            missingFields:
+              type: array
+              items:
+                type: string
+            userNotes:
+              type:
+                - string
+                - "null"
+          required:
+            - capturedAt
+            - receivedAt
+            - location
+            - missingFields
+            - userNotes
+        storage:
+          type: array
+          items:
+            $ref: "#/components/schemas/StorageCopy"
+        recentChecks:
+          type: array
+          items:
+            $ref: "#/components/schemas/IntegrityCheck"
+        can:
+          type: object
+          properties:
+            viewContent:
+              type: boolean
+            verify:
+              type: boolean
+          required:
+            - viewContent
+            - verify
+      required:
+        - id
+        - code
+        - caseId
+        - title
+        - mediaType
+        - mimeType
+        - sizeBytes
+        - sha256
+        - originalFilename
+        - sensitivity
+        - status
+        - integrity
+        - lastVerifiedAt
+        - source
+        - onLedger
+        - holderOrg
+        - uploadedBy
+        - createdAt
+        - description
+        - caseCode
+        - caseStatus
+        - metadata
+        - storage
+        - recentChecks
+        - can
+    EvidenceList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/EvidenceSummary"
+        nextCursor:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: "null"
+      required:
+        - items
+        - nextCursor
+    EvidenceSource:
+      type: string
+      enum:
+        - DEVICE_SIGNED
+        - WEB_UPLOAD
+        - DERIVED
+        - IMPORTED
+    EvidenceStatus:
+      type: string
+      enum:
+        - RECEIVED
+        - VERIFYING
+        - REGISTERED
+        - REJECTED
+        - IN_CUSTODY
+        - TRANSFER_PENDING
+        - UNDER_EXAMINATION
+        - SUBMITTED_TO_COURT
+        - DISPOSAL_PENDING
+        - DISPOSED
+    EvidenceSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        caseId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        mediaType:
+          $ref: "#/components/schemas/MediaType"
+        mimeType:
+          type: string
+        sizeBytes:
+          type: integer
+        sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        originalFilename:
+          type: string
+        sensitivity:
+          $ref: "#/components/schemas/Sensitivity"
+        status:
+          $ref: "#/components/schemas/EvidenceStatus"
+        integrity:
+          $ref: "#/components/schemas/IntegrityState"
+        lastVerifiedAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+        source:
+          $ref: "#/components/schemas/EvidenceSource"
+        onLedger:
+          type: boolean
+        holderOrg:
+          anyOf:
+            - $ref: "#/components/schemas/OrgCode"
+            - type: "null"
+        uploadedBy:
+          $ref: "#/components/schemas/PersonRef"
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - code
+        - caseId
+        - title
+        - mediaType
+        - mimeType
+        - sizeBytes
+        - sha256
+        - originalFilename
+        - sensitivity
+        - status
+        - integrity
+        - lastVerifiedAt
+        - source
+        - onLedger
+        - holderOrg
+        - uploadedBy
+        - createdAt
+    IntegrityCheck:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        backend:
+          anyOf:
+            - type: string
+              enum:
+                - IPFS
+                - S3
+                - LOCAL
+            - type: "null"
+        trigger:
+          type: string
+          enum:
+            - INGEST
+            - ON_ACCESS
+            - SCHEDULED
+            - MANUAL
+            - RECOVERY
+        result:
+          type: string
+          enum:
+            - PASS
+            - FAIL
+            - UNAVAILABLE
+        scope:
+          type: string
+          enum:
+            - PLAINTEXT
+            - CIPHERTEXT
+        detail:
+          type:
+            - string
+            - "null"
+        durationMs:
+          type: integer
+        checkedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - backend
+        - trigger
+        - result
+        - scope
+        - detail
+        - durationMs
+        - checkedAt
+    IntegrityState:
+      type: string
+      enum:
+        - VERIFIED
+        - UNVERIFIED
+        - MISMATCH
+        - UNAVAILABLE
     LoginRequest:
       type: object
       properties:
@@ -568,6 +1682,16 @@ components:
       required:
         - stage
         - mfaToken
+    MediaType:
+      type: string
+      enum:
+        - IMAGE
+        - VIDEO
+        - AUDIO
+        - DOCUMENT
+        - LOG
+        - IOT
+        - OTHER
     MfaEnrollRequest:
       type: object
       properties:
@@ -608,6 +1732,23 @@ components:
         - POLICE
         - FSL
         - COURT
+    PersonRef:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        username:
+          type: string
+        org:
+          $ref: "#/components/schemas/OrgCode"
+      required:
+        - id
+        - name
+        - username
+        - org
     Problem:
       type: object
       properties:
@@ -660,6 +1801,71 @@ components:
         - SUPERVISOR
         - LEGAL_REVIEWER
         - SYSTEM_ADMIN
+    Sensitivity:
+      type: string
+      enum:
+        - NORMAL
+        - RESTRICTED
+        - SEALED
+    StorageCopy:
+      type: object
+      properties:
+        backend:
+          type: string
+          enum:
+            - IPFS
+            - S3
+            - LOCAL
+        isPrimary:
+          type: boolean
+        locator:
+          type: string
+        ciphertextSha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        state:
+          type: string
+          enum:
+            - HEALTHY
+            - UNAVAILABLE
+            - MISSING
+            - CORRUPT
+        lastVerifiedAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+      required:
+        - backend
+        - isPrimary
+        - locator
+        - ciphertextSha256
+        - state
+        - lastVerifiedAt
+    TimeClaim:
+      type: object
+      properties:
+        value:
+          type: string
+          format: date-time
+        source:
+          type: string
+          enum:
+            - DEVICE
+            - SERVER
+            - TSA
+            - LEDGER
+            - EXIF
+            - MANUAL
+            - EXTERNAL
+        uncertaintySec:
+          anyOf:
+            - type: integer
+            - type: "null"
+      required:
+        - value
+        - source
+        - uncertaintySec
     TokenResponse:
       type: object
       properties:
@@ -675,6 +1881,38 @@ components:
         - accessToken
         - expiresIn
         - user
+    UpdateCaseRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          anyOf:
+            - type: string
+              maxLength: 5000
+            - type: "null"
+        firNumber:
+          anyOf:
+            - type: string
+              maxLength: 64
+            - type: "null"
+        policeStation:
+          type: string
+          minLength: 1
+          maxLength: 200
+        offenceSections:
+          maxItems: 50
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 64
+        status:
+          $ref: "#/components/schemas/CaseStatus"
+        sensitivity:
+          $ref: "#/components/schemas/Sensitivity"
     UpdateUserRequest:
       type: object
       properties:
@@ -685,6 +1923,52 @@ components:
             $ref: "#/components/schemas/Role"
         status:
           $ref: "#/components/schemas/UserStatus"
+    UploadSession:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        caseId:
+          type: string
+          format: uuid
+        uploadUrl:
+          type: string
+        state:
+          $ref: "#/components/schemas/UploadState"
+        offset:
+          type: integer
+        sizeBytes:
+          type: integer
+        evidenceId:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: "null"
+        failureCode:
+          type:
+            - string
+            - "null"
+        expiresAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - caseId
+        - uploadUrl
+        - state
+        - offset
+        - sizeBytes
+        - evidenceId
+        - failureCode
+        - expiresAt
+    UploadState:
+      type: string
+      enum:
+        - RECEIVING
+        - FINALIZING
+        - DONE
+        - FAILED
     UserList:
       type: object
       properties:
@@ -738,6 +2022,18 @@ components:
         - status
         - mfaEnrolled
         - lastLoginAt
+    VerifyEvidenceResponse:
+      type: object
+      properties:
+        integrity:
+          $ref: "#/components/schemas/IntegrityState"
+        checks:
+          type: array
+          items:
+            $ref: "#/components/schemas/IntegrityCheck"
+      required:
+        - integrity
+        - checks
   securitySchemes:
     bearer:
       type: http

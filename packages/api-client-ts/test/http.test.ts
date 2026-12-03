@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, configureApi, lvFetch } from '../src/http.ts';
+import { ApiError, configureApi, lvFetch, lvFetchRaw } from '../src/http.ts';
 
 const json = (status: number, body: unknown, type = 'application/json') =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': type } });
@@ -109,5 +109,34 @@ describe('lvFetch', () => {
     );
     await expect(lvFetch('/auth/me')).rejects.toMatchObject({ code: 'UNAUTHENTICATED' });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('lvFetchRaw returns the raw response for byte streams, with the same auth and refresh handling', async () => {
+    let token = 'old';
+    configureApi({
+      getAccessToken: () => token,
+      onUnauthorized: async () => ((token = 'new'), true),
+    });
+    fetchMock
+      .mockResolvedValueOnce(
+        json(401, { code: 'UNAUTHENTICATED', status: 401, title: 'x', type: 'about:blank' }),
+      )
+      .mockResolvedValueOnce(
+        new Response(new Uint8Array([1, 2, 3]), {
+          status: 200,
+          headers: { 'x-evidence-sha256': 'abc' },
+        }),
+      );
+    const res = await lvFetchRaw('/evidence/e1/content');
+    expect(res.headers.get('x-evidence-sha256')).toBe('abc');
+    expect(new Uint8Array(await res.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));
+    expect(sent(1).headers.get('authorization')).toBe('Bearer new');
+
+    fetchMock.mockResolvedValueOnce(
+      json(409, { type: 'about:blank', title: 'x', status: 409, code: 'INTEGRITY_MISMATCH' }),
+    );
+    await expect(lvFetchRaw('/evidence/e1/content')).rejects.toMatchObject({
+      code: 'INTEGRITY_MISMATCH',
+    });
   });
 });

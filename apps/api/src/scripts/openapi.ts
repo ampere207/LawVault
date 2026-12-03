@@ -113,7 +113,14 @@ export function buildOpenApi(): Json {
     const params = parameters(c, comps);
     const success: Json =
       c.response.schema === null
-        ? { description: 'No content' }
+        ? c.response.binary
+          ? {
+              description: 'OK (raw bytes)',
+              content: {
+                'application/octet-stream': { schema: { type: 'string', format: 'binary' } },
+              },
+            }
+          : { description: 'No content' }
         : {
             description: 'OK',
             content: { 'application/json': { schema: comps.convert(c.response.schema, 'output') } },

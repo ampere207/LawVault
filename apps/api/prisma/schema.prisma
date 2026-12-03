@@ -42,43 +42,44 @@ model Org {
   mspId String  @unique
   name  String
   users User[]
+  cases Case[]
 }
 
 model User {
-  id             String     @id @db.Uuid
-  orgId          String     @db.Uuid
-  org            Org        @relation(fields: [orgId], references: [id])
-  username       String     @unique
-  name           String
-  email          String     @unique
-  phone          String?
-  passwordHash   String
+  id            String     @id @db.Uuid
+  orgId         String     @db.Uuid
+  org           Org        @relation(fields: [orgId], references: [id])
+  username      String     @unique
+  name          String
+  email         String     @unique
+  phone         String?
+  passwordHash  String
   /// TOTP secret encrypted with AES-256-GCM (never stored or logged in clear).
-  mfaSecretEnc   String?
-  mfaEnrolledAt  DateTime?
+  mfaSecretEnc  String?
+  mfaEnrolledAt DateTime?
   /// Last accepted TOTP time step — rejects replay of an already-used code.
-  mfaLastStep    Int?
-  roles          Role[]
-  status         UserStatus @default(ACTIVE)
-  failedLogins   Int        @default(0)
-  lockedUntil    DateTime?
-  lastLoginAt    DateTime?
-  createdAt      DateTime   @default(now())
-  sessions       Session[]
+  mfaLastStep   Int?
+  roles         Role[]
+  status        UserStatus @default(ACTIVE)
+  failedLogins  Int        @default(0)
+  lockedUntil   DateTime?
+  lastLoginAt   DateTime?
+  createdAt     DateTime   @default(now())
+  sessions      Session[]
 }
 
 model Session {
-  id         String         @id @db.Uuid
-  userId     String         @db.Uuid
-  user       User           @relation(fields: [userId], references: [id])
-  clientType String
-  deviceInfo String?
-  ip         String?
-  createdAt  DateTime       @default(now())
-  expiresAt  DateTime
-  revokedAt  DateTime?
+  id           String         @id @db.Uuid
+  userId       String         @db.Uuid
+  user         User           @relation(fields: [userId], references: [id])
+  clientType   String
+  deviceInfo   String?
+  ip           String?
+  createdAt    DateTime       @default(now())
+  expiresAt    DateTime
+  revokedAt    DateTime?
   revokeReason String?
-  tokens     RefreshToken[]
+  tokens       RefreshToken[]
 
   @@index([userId])
 }
@@ -118,4 +119,286 @@ model AuditEvent {
 
   @@index([actorUserId, at])
   @@index([caseId, at])
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Cases & evidence (P1.2, spec §8.2, §8.4, §10)
+
+enum CaseStatus {
+  OPEN
+  UNDER_INVESTIGATION
+  CHARGESHEETED
+  CLOSED
+  ARCHIVED
+}
+
+enum CaseRole {
+  LEAD
+  MEMBER
+  ANALYST
+  REVIEWER
+}
+
+enum Sensitivity {
+  NORMAL
+  RESTRICTED
+  SEALED
+}
+
+enum EvidenceKind {
+  ORIGINAL
+  DERIVATIVE
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+  AUDIO
+  DOCUMENT
+  LOG
+  IOT
+  OTHER
+}
+
+/// Lifecycle (spec §8.4). P1.2 stops at RECEIVED: REGISTERED needs the ledger (P1.3).
+enum EvidenceStatus {
+  RECEIVED
+  VERIFYING
+  REGISTERED
+  REJECTED
+  IN_CUSTODY
+  TRANSFER_PENDING
+  UNDER_EXAMINATION
+  SUBMITTED_TO_COURT
+  DISPOSAL_PENDING
+  DISPOSED
+}
+
+enum EvidenceSource {
+  DEVICE_SIGNED
+  WEB_UPLOAD
+  DERIVED
+  IMPORTED
+}
+
+/// Integrity flag, orthogonal to the lifecycle (spec §8.4).
+enum IntegrityState {
+  VERIFIED
+  UNVERIFIED
+  MISMATCH
+  UNAVAILABLE
+}
+
+enum TimeSource {
+  DEVICE
+  SERVER
+  TSA
+  LEDGER
+  EXIF
+  MANUAL
+  EXTERNAL
+}
+
+enum LocationSource {
+  GPS
+  NETWORK
+  MANUAL
+  EXIF
+  NONE
+}
+
+enum StorageBackend {
+  IPFS
+  S3
+  LOCAL
+}
+
+enum StorageState {
+  HEALTHY
+  UNAVAILABLE
+  MISSING
+  CORRUPT
+}
+
+enum IntegrityTrigger {
+  INGEST
+  ON_ACCESS
+  SCHEDULED
+  MANUAL
+  RECOVERY
+}
+
+enum IntegrityResult {
+  PASS
+  FAIL
+  UNAVAILABLE
+}
+
+enum UploadState {
+  RECEIVING
+  FINALIZING
+  DONE
+  FAILED
+}
+
+model Case {
+  id              String       @id @db.Uuid
+  /// LV-CASE-YYYY-NNNN, from a per-year DB sequence; never reused.
+  code            String       @unique
+  title           String
+  description     String?
+  firNumber       String?
+  policeStation   String
+  /// Offence sections as entered (e.g. "BNS 303(2)"); not validated against the legal corpus until P3.
+  offenceSections String[]
+  status          CaseStatus   @default(OPEN)
+  sensitivity     Sensitivity  @default(NORMAL)
+  /// Owning org (supervisors manage the cases of their org).
+  orgId           String       @db.Uuid
+  org             Org          @relation(fields: [orgId], references: [id])
+  leadUserId      String       @db.Uuid
+  createdById     String       @db.Uuid
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  members         CaseMember[]
+  evidence        Evidence[]
+
+  @@index([orgId])
+}
+
+/// Membership history: removal sets removedAt; at most one active row per (case, user) (partial unique index).
+model CaseMember {
+  id          String    @id @db.Uuid
+  caseId      String    @db.Uuid
+  case        Case      @relation(fields: [caseId], references: [id])
+  userId      String    @db.Uuid
+  caseRole    CaseRole
+  addedById   String    @db.Uuid
+  addedAt     DateTime  @default(now())
+  removedAt   DateTime?
+  removedById String?   @db.Uuid
+
+  @@index([caseId])
+  @@index([userId])
+}
+
+model Evidence {
+  id                  String            @id @db.Uuid
+  /// LV-EV-YYYY-NNNNNN, from a per-year DB sequence; never reused.
+  code                String            @unique
+  caseId              String            @db.Uuid
+  case                Case              @relation(fields: [caseId], references: [id])
+  parentId            String?           @db.Uuid
+  kind                EvidenceKind      @default(ORIGINAL)
+  mediaType           MediaType
+  mimeType            String
+  sizeBytes           BigInt
+  /// SHA-256 of the original plaintext bytes, lowercase hex (spec §10.1).
+  sha256              String
+  originalFilename    String
+  title               String
+  description         String?
+  sensitivity         Sensitivity       @default(NORMAL)
+  status              EvidenceStatus    @default(RECEIVED)
+  integrity           IntegrityState    @default(UNVERIFIED)
+  lastVerifiedAt      DateTime?
+  currentHolderUserId String?           @db.Uuid
+  currentHolderOrg    OrgCode?
+  legalHold           Boolean           @default(false)
+  source              EvidenceSource
+  captureId           String?           @db.Uuid
+  deviceId            String?
+  uploadedById        String            @db.Uuid
+  createdAt           DateTime          @default(now())
+  metadata            EvidenceMetadata?
+  storage             StorageObject[]
+  checks              IntegrityCheck[]
+
+  @@index([caseId, createdAt])
+  @@index([sha256])
+}
+
+/// Time and place claims keep their source and uncertainty (spec §8.3); missingFields says what is unknown.
+model EvidenceMetadata {
+  evidenceId               String         @id @db.Uuid
+  evidence                 Evidence       @relation(fields: [evidenceId], references: [id])
+  capturedAt               DateTime?
+  capturedAtSource         TimeSource?
+  capturedAtUncertaintySec Int?
+  receivedAt               DateTime
+  lat                      Float?
+  lon                      Float?
+  accuracyM                Float?
+  locationSource           LocationSource @default(NONE)
+  exif                     Json?
+  deviceClockOffsetSec     Int?
+  userNotes                String?
+  missingFields            String[]
+}
+
+model StorageObject {
+  id               String           @id @db.Uuid
+  evidenceId       String           @db.Uuid
+  evidence         Evidence         @relation(fields: [evidenceId], references: [id])
+  backend          StorageBackend
+  /// CID (IPFS) or object key (S3).
+  locator          String
+  ciphertextSha256 String
+  ciphertextSize   BigInt
+  encFormat        String           @default("LVENC1")
+  /// Vault Transit ciphertext of the DEK ("vault:vN:…"); the DEK itself is never stored.
+  dekWrapped       String
+  kekId            String
+  kekVersion       Int
+  isPrimary        Boolean
+  state            StorageState     @default(HEALTHY)
+  lastVerifiedAt   DateTime?
+  createdAt        DateTime         @default(now())
+  checks           IntegrityCheck[]
+
+  @@index([evidenceId])
+}
+
+/// Append-only (trigger): every integrity verification ever run.
+model IntegrityCheck {
+  id              String           @id @db.Uuid
+  evidenceId      String           @db.Uuid
+  evidence        Evidence         @relation(fields: [evidenceId], references: [id])
+  storageObjectId String?          @db.Uuid
+  storageObject   StorageObject?   @relation(fields: [storageObjectId], references: [id])
+  trigger         IntegrityTrigger
+  result          IntegrityResult
+  /// Plaintext SHA-256 when the object was decrypted; ciphertext SHA-256 for replica-only checks.
+  computedSha256  String?
+  /// What was hashed: PLAINTEXT (full decrypt) or CIPHERTEXT.
+  scope           String
+  detail          String?
+  durationMs      Int
+  actorUserId     String?          @db.Uuid
+  checkedAt       DateTime         @default(now())
+
+  @@index([evidenceId, checkedAt])
+}
+
+/// A resumable web upload (tus). Bytes wait in an encrypted quarantine file until finalized.
+model Upload {
+  id             String      @id @db.Uuid
+  caseId         String      @db.Uuid
+  userId         String      @db.Uuid
+  filename       String
+  mimeType       String
+  title          String
+  description    String?
+  sensitivity    Sensitivity @default(NORMAL)
+  declaredSha256 String
+  declaredSize   BigInt
+  offset         BigInt      @default(0)
+  state          UploadState @default(RECEIVING)
+  failureCode    String?
+  evidenceId     String?     @db.Uuid
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  expiresAt      DateTime
+
+  @@index([userId, createdAt])
 }

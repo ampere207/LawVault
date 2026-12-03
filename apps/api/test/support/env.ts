@@ -5,7 +5,8 @@ import { RedisContainer, type StartedRedisContainer } from '@testcontainers/redi
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { randomBytes } from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Client } from 'pg';
 import { generate } from 'otplib';
@@ -40,6 +41,7 @@ export async function startEnv(): Promise<TestEnv> {
     new RedisContainer('redis:7.4-alpine').start(),
   ]);
   const mfaKey = randomBytes(32);
+  const uploadDir = mkdtempSync(join(tmpdir(), 'lv-uploads-'));
   Object.assign(process.env, {
     NODE_ENV: 'test',
     DATABASE_URL: pg.getConnectionUri(),
@@ -47,6 +49,9 @@ export async function startEnv(): Promise<TestEnv> {
     MFA_SECRET_KEY: mfaKey.toString('base64'),
     COOKIE_SECURE: 'false',
     LOG_LEVEL: 'silent',
+    // Evidence storage uses the in-process fakes (Vault/IPFS/S3 adapters are smoke-tested against `make up`).
+    STORAGE_MODE: 'memory',
+    UPLOAD_DIR: uploadDir,
   });
   delete process.env['JWT_PRIVATE_KEY_PATH'];
   resetConfig();
@@ -70,6 +75,7 @@ export async function startEnv(): Promise<TestEnv> {
       await app.close();
       await db.$disconnect();
       await Promise.all([pg.stop(), redis.stop()]);
+      rmSync(uploadDir, { recursive: true, force: true });
     },
   };
 }

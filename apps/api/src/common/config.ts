@@ -14,6 +14,40 @@ const Env = z.object({
   REFRESH_TOKEN_TTL_SEC: z.coerce.number().default(60 * 60 * 12),
   /** Web cookies use Secure; localhost dev over http is still accepted by browsers for Secure cookies. */
   COOKIE_SECURE: z.enum(['true', 'false']).default('true'),
+
+  /**
+   * Evidence storage backends (spec §10). `memory` = in-process fakes (unit/e2e tests only; refused in production);
+   * `live` = Vault Transit + IPFS Cluster + S3/MinIO.
+   */
+  STORAGE_MODE: z.enum(['live', 'memory']).default('live'),
+  VAULT_ADDR: z.string().default('http://vault:8200'),
+  VAULT_TOKEN: z.string().optional(),
+  VAULT_TRANSIT_MOUNT: z.string().default('transit'),
+  /** Kubo RPC endpoints used for reads, tried in order. */
+  IPFS_API_URLS: z.string().default('http://ipfs0:5001,http://ipfs1:5001'),
+  IPFS_CLUSTER_URL: z.string().default('http://cluster0:9094'),
+  /** Replication factor asked of IPFS Cluster for every evidence object (spec §10.4). */
+  IPFS_REPLICATION: z.coerce.number().int().min(1).default(2),
+  S3_ENDPOINT: z.string().default('http://minio:9000'),
+  S3_REGION: z.string().default('us-east-1'),
+  S3_BUCKET: z.string().default('lawvault-replica'),
+  S3_KEY: z.string().optional(),
+  S3_SECRET: z.string().optional(),
+  /**
+   * Default object-lock retention (GOVERNANCE mode) on the replica bucket. A development value, not a legal
+   * retention schedule — see ADR-005.
+   */
+  S3_LOCK_DAYS: z.coerce.number().int().min(1).default(7),
+  /** Quarantine directory for in-progress uploads (encrypted at rest) and LVENC1 staging files. */
+  UPLOAD_DIR: z.string().default('/tmp/lawvault-uploads'),
+  UPLOAD_MAX_BYTES: z.coerce
+    .number()
+    .int()
+    .default(2 * 1024 * 1024 * 1024),
+  UPLOAD_TTL_SEC: z.coerce
+    .number()
+    .int()
+    .default(24 * 3600),
 });
 export type Config = z.infer<typeof Env>;
 

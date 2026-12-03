@@ -23,6 +23,7 @@ volumes:
   cluster0data: {}
   cluster1data: {}
   neo4jdata: {}
+  apiuploads: {}
 
 services:
   postgres:
@@ -188,12 +189,23 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
+      vault: { condition: service_healthy }
+      cluster0: { condition: service_healthy }
+      minio: { condition: service_healthy }
     environment:
       NODE_ENV: development
       PORT: '3000'
       DATABASE_URL: ${DATABASE_URL}
       REDIS_URL: ${REDIS_URL}
       VAULT_ADDR: ${VAULT_ADDR}
+      VAULT_TOKEN: ${VAULT_TOKEN}
+      IPFS_API_URLS: ${IPFS_API_URLS}
+      IPFS_CLUSTER_URL: ${IPFS_CLUSTER_URL}
+      S3_ENDPOINT: ${S3_ENDPOINT}
+      S3_BUCKET: ${S3_BUCKET}
+      S3_KEY: ${S3_KEY}
+      S3_SECRET: ${S3_SECRET}
+      UPLOAD_DIR: /var/lib/lawvault/uploads
       LEDGER_MODE: ${LEDGER_MODE}
       AI_SERVICE_URL: http://ai:8000
       MFA_SECRET_KEY: ${MFA_SECRET_KEY}
@@ -201,7 +213,10 @@ services:
       # Dev runs over http://localhost; production keeps the default (Secure cookies).
       COOKIE_SECURE: 'false'
     # Keys created by scripts/bootstrap-env.sh (owned by the host user; the image runs as uid 1000 `node`).
-    volumes: ['./.data/keys:/run/lawvault/keys:ro']
+    volumes:
+      - './.data/keys:/run/lawvault/keys:ro'
+      # Upload quarantine (encrypted at rest) survives container restarts so uploads can resume.
+      - 'apiuploads:/var/lib/lawvault/uploads'
     ports: ['127.0.0.1:${API_PORT:-3000}:3000']
     networks: [internal, edge]
     mem_limit: 384m

@@ -21,6 +21,12 @@ export async function createApp(opts: { logger?: boolean } = {}): Promise<NestFa
     void reply.header(REQUEST_ID_HEADER, req.id);
     done();
   });
+  // tus PATCH bodies are raw byte streams: hand the stream to the upload handler unparsed (it enforces limits).
+  adapter
+    .getInstance()
+    .addContentTypeParser('application/offset+octet-stream', (_req, payload, done) => {
+      done(null, payload);
+    });
   const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter, {
     bufferLogs: true,
   });

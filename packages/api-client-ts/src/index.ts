@@ -4,4 +4,6 @@ export * from './http';
 export * from './generated/admin/admin';
 export * from './generated/audit/audit';
 export * from './generated/auth/auth';
+export * from './generated/cases/cases';
+export * from './generated/evidence/evidence';
 export * from './generated/model';

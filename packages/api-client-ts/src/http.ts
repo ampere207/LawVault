@@ -86,17 +86,26 @@ function buildInit(options: RequestInit): RequestInit {
   return { ...options, method, headers, credentials: 'include' };
 }
 
-/** orval mutator: resolves with the parsed JSON body (or undefined for 204), rejects with ApiError. */
 /** Sign-in steps: a 401 here is a real authentication failure, never a reason to refresh (and refreshing from
  * /auth/refresh itself would recurse). */
 const NO_REFRESH_RETRY = /^\/auth\/(login|refresh|mfa\/)/;
 
-export async function lvFetch<T>(url: string, options: RequestInit = {}): Promise<T> {
+/**
+ * Same auth, CSRF and refresh-once handling as {@link lvFetch}, but resolves with the raw `Response` — for byte
+ * streams such as evidence content, which the generated JSON calls cannot read. Rejects with ApiError.
+ */
+export async function lvFetchRaw(url: string, options: RequestInit = {}): Promise<Response> {
   const target = `${config.baseUrl}${url}`;
   let res = await fetch(target, buildInit(options));
   if (res.status === 401 && !NO_REFRESH_RETRY.test(url) && (await config.onUnauthorized()))
     res = await fetch(target, buildInit(options));
   if (!res.ok) throw new ApiError(await toProblem(res));
+  return res;
+}
+
+/** orval mutator: resolves with the parsed JSON body (or undefined for 204), rejects with ApiError. */
+export async function lvFetch<T>(url: string, options: RequestInit = {}): Promise<T> {
+  const res = await lvFetchRaw(url, options);
   if (res.status === 204 || res.headers.get('content-length') === '0') return undefined as T;
   return (await res.json()) as T;
 }

@@ -10,5 +10,7 @@ export default defineConfig({
     testTimeout: 120_000,
     hookTimeout: 240_000,
     fileParallelism: false,
+    // Logger options are read when modules load, before a suite sets its environment.
+    env: { LOG_LEVEL: 'silent' },
   },
 });

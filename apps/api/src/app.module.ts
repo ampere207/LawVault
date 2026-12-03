@@ -6,9 +6,18 @@ import { ProblemFilter } from './common/problem.filter';
 import { HealthModule } from './modules/health/health.module';
 import { InfraModule } from './infra/infra.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { EvidenceModule } from './modules/evidence/evidence.module';
+import { StorageModule } from './modules/storage/storage.module';
 
 @Module({
-  imports: [LoggerModule.forRoot(loggerParams), InfraModule, AuthModule, HealthModule],
+  imports: [
+    LoggerModule.forRoot(loggerParams),
+    InfraModule,
+    AuthModule,
+    StorageModule,
+    EvidenceModule,
+    HealthModule,
+  ],
   providers: [{ provide: APP_FILTER, useClass: ProblemFilter }],
 })
 export class AppModule {}
