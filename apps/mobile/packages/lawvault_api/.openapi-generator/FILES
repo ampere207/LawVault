@@ -2,6 +2,7 @@ lib/lawvault_api.dart
 lib/src/api.dart
 lib/src/api/admin_api.dart
 lib/src/api/analysis_api.dart
+lib/src/api/anomalies_api.dart
 lib/src/api/audit_api.dart
 lib/src/api/auth_api.dart
 lib/src/api/captures_api.dart
@@ -24,6 +25,13 @@ lib/src/model/add_case_member_request.dart
 lib/src/model/analysis_job.dart
 lib/src/model/analysis_run.dart
 lib/src/model/analysis_status.dart
+lib/src/model/anomaly.dart
+lib/src/model/anomaly_evidence.dart
+lib/src/model/anomaly_kind.dart
+lib/src/model/anomaly_list.dart
+lib/src/model/anomaly_list_counts.dart
+lib/src/model/anomaly_review.dart
+lib/src/model/anomaly_status.dart
 lib/src/model/audit_chain_report.dart
 lib/src/model/audit_event.dart
 lib/src/model/audit_page.dart

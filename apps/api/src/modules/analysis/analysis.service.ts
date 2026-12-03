@@ -76,7 +76,11 @@ export class AnalysisService {
       where: { id: jobId },
       data: { status: 'RUNNING', attempts: { increment: 1 }, startedAt: new Date(), error: null },
     });
-    const ev = await this.db.evidence.findUniqueOrThrow({ where: { id: job.evidenceId } });
+    const ev = await this.db.evidence.findUniqueOrThrow({
+      where: { id: job.evidenceId },
+      include: { metadata: true },
+    });
+    const m = ev.metadata;
     const exp = Math.floor(Date.now() / 1000) + config().AI_CONTENT_LINK_TTL_SEC;
     return {
       job: { id: job.id, pipeline: job.pipeline, attempts: updated.attempts },
@@ -89,6 +93,14 @@ export class AnalysisService {
         mimeType: ev.mimeType,
         mediaType: ev.mediaType,
         originalFilename: ev.originalFilename,
+        // Claims the tamper screening compares with embedded metadata (spec §13.6).
+        capturedAt: m?.capturedAt?.toISOString() ?? null,
+        capturedAtSource: m?.capturedAtSource ?? null,
+        receivedAt: (m?.receivedAt ?? ev.createdAt).toISOString(),
+        lat: m?.lat ?? null,
+        lon: m?.lon ?? null,
+        accuracyM: m?.accuracyM ?? null,
+        locationSource: m?.locationSource ?? null,
       },
       contentPath: `/internal/analysis/jobs/${job.id}/content?exp=${exp}&sig=${this.sign(job.id, ev.id, exp)}`,
     };

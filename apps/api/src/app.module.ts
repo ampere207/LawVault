@@ -7,6 +7,7 @@ import { HealthModule } from './modules/health/health.module';
 import { InfraModule } from './infra/infra.module';
 import { AnalysisModule } from './modules/analysis/analysis.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { AnomaliesModule } from './modules/anomalies/anomalies.module';
 import { CorrelationModule } from './modules/correlation/correlation.module';
 import { CaptureModule } from './modules/capture/capture.module';
 import { CustodyModule } from './modules/custody/custody.module';
@@ -26,6 +27,7 @@ import { StorageModule } from './modules/storage/storage.module';
     CaptureModule,
     AnalysisModule,
     CorrelationModule,
+    AnomaliesModule,
     CustodyModule,
     VerificationModule,
     HealthModule,

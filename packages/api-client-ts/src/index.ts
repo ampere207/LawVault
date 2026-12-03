@@ -15,4 +15,5 @@ export * from './generated/captures/captures';
 export * from './generated/analysis/analysis';
 export * from './generated/correlation/correlation';
 export * from './generated/graph/graph';
+export * from './generated/anomalies/anomalies';
 export * from './generated/model';

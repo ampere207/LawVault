@@ -1,6 +1,11 @@
 import 'package:lawvault_api/src/model/add_case_member_request.dart';
 import 'package:lawvault_api/src/model/analysis_job.dart';
 import 'package:lawvault_api/src/model/analysis_run.dart';
+import 'package:lawvault_api/src/model/anomaly.dart';
+import 'package:lawvault_api/src/model/anomaly_evidence.dart';
+import 'package:lawvault_api/src/model/anomaly_list.dart';
+import 'package:lawvault_api/src/model/anomaly_list_counts.dart';
+import 'package:lawvault_api/src/model/anomaly_review.dart';
 import 'package:lawvault_api/src/model/audit_chain_report.dart';
 import 'package:lawvault_api/src/model/audit_event.dart';
 import 'package:lawvault_api/src/model/audit_page.dart';
@@ -125,6 +130,21 @@ ReturnType deserialize<ReturnType, BaseType>(
     case 'AnalysisRun':
       return AnalysisRun.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'AnalysisStatus':
+    case 'Anomaly':
+      return Anomaly.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'AnomalyEvidence':
+      return AnomalyEvidence.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'AnomalyKind':
+    case 'AnomalyList':
+      return AnomalyList.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'AnomalyListCounts':
+      return AnomalyListCounts.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'AnomalyReview':
+      return AnomalyReview.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'AnomalyStatus':
     case 'AuditChainReport':
       return AuditChainReport.fromJson(value as Map<String, dynamic>)
           as ReturnType;

@@ -142,6 +142,45 @@ paths:
         - FORBIDDEN
         - MFA_REQUIRED
         - NOT_FOUND
+  /anomalies/{id}/review:
+    post:
+      operationId: reviewAnomaly
+      summary: Dismiss, escalate or confirm a screening flag, with a note.
+      tags:
+        - anomalies
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnomalyReview"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Anomaly"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND, VALIDATION_FAILED, CONFLICT."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+        - VALIDATION_FAILED
+        - CONFLICT
   /audit:
     get:
       operationId: auditList
@@ -582,6 +621,62 @@ paths:
         - MFA_REQUIRED
         - NOT_FOUND
         - VALIDATION_FAILED
+  /cases/{id}/anomalies:
+    get:
+      operationId: listCaseAnomalies
+      summary: Screening flags for a case (flagged for review, with the model and version that raised them).
+      tags:
+        - anomalies
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          required: false
+          description: "open (default): OPEN and ESCALATED; reviewed: DISMISSED and CONFIRMED."
+          schema:
+            type: string
+            enum:
+              - open
+              - reviewed
+              - all
+        - name: evidenceId
+          in: query
+          required: false
+          description: Only flags on this evidence item.
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          required: false
+          schema:
+            default: 100
+            type: integer
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnomalyList"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
   /cases/{id}/correlations:
     get:
       operationId: listCaseCorrelations
@@ -1851,6 +1946,152 @@ components:
         - FAILED
         - SKIPPED_UNSUPPORTED
       description: "SKIPPED_UNSUPPORTED: the format has no pipeline yet; recorded, never silently ignored."
+    Anomaly:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        caseId:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: "null"
+        evidence:
+          anyOf:
+            - type: object
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                code:
+                  type: string
+                title:
+                  type: string
+                mediaType:
+                  type: string
+              required:
+                - id
+                - code
+                - title
+                - mediaType
+            - type: "null"
+        kind:
+          $ref: "#/components/schemas/AnomalyKind"
+        rule:
+          type: string
+        score:
+          type: number
+          description: Strength of the signal in [0, 1]; not a probability of tampering.
+        summary:
+          type: string
+          description: Plain wording of what was flagged for review.
+        details:
+          type: object
+          propertyNames:
+            type: string
+          additionalProperties: {}
+        limitations:
+          type: string
+        engine:
+          type: string
+        modelVersion:
+          type: string
+        jobId:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: "null"
+        status:
+          $ref: "#/components/schemas/AnomalyStatus"
+        reviewNote:
+          type:
+            - string
+            - "null"
+        reviewedBy:
+          type:
+            - string
+            - "null"
+        reviewedAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - caseId
+        - evidence
+        - kind
+        - rule
+        - score
+        - summary
+        - details
+        - limitations
+        - engine
+        - modelVersion
+        - jobId
+        - status
+        - reviewNote
+        - reviewedBy
+        - reviewedAt
+        - createdAt
+    AnomalyKind:
+      type: string
+      enum:
+        - ELA_SUSPECT
+        - METADATA_INCONSISTENT
+        - DEEPFAKE_SUSPECT
+        - FORMAT_CHANGE
+        - LOCATION_TIME_CONFLICT
+        - INSIDER_ACCESS
+    AnomalyList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Anomaly"
+        counts:
+          type: object
+          properties:
+            open:
+              type: integer
+            reviewed:
+              type: integer
+          required:
+            - open
+            - reviewed
+      required:
+        - items
+        - counts
+    AnomalyReview:
+      type: object
+      properties:
+        decision:
+          type: string
+          enum:
+            - DISMISS
+            - ESCALATE
+            - CONFIRM
+          description: "DISMISS: explained / not a concern; ESCALATE: needs an expert examination; CONFIRM: the reviewer confirms the inconsistency is real (not that the evidence is fake)."
+        note:
+          type: string
+          minLength: 3
+          maxLength: 1000
+          description: Why — kept with the decision.
+      required:
+        - decision
+        - note
+    AnomalyStatus:
+      type: string
+      enum:
+        - OPEN
+        - DISMISSED
+        - ESCALATED
+        - CONFIRMED
     AuditChainReport:
       type: object
       properties:

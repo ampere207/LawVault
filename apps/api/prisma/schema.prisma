@@ -697,3 +697,49 @@ model CorrelationSuggestion {
   @@unique([aId, bId])
   @@index([caseId, status, uncertainty])
 }
+
+// Tamper screening (P2.6, spec §13.6): screening signals for human review; never block registration.
+enum AnomalyKind {
+  ELA_SUSPECT
+  METADATA_INCONSISTENT
+  DEEPFAKE_SUSPECT
+  FORMAT_CHANGE
+  LOCATION_TIME_CONFLICT
+  INSIDER_ACCESS
+}
+
+enum AnomalyStatus {
+  OPEN
+  DISMISSED
+  ESCALATED
+  CONFIRMED
+}
+
+/// One flag from a screening rule or model. evidenceId for content/metadata flags, userId for insider-access flags
+/// (Phase 4). A re-run replaces OPEN flags of the same rule; reviewed flags are never overwritten.
+model Anomaly {
+  id           String        @id @db.Uuid
+  caseId       String?       @db.Uuid
+  evidenceId   String?       @db.Uuid
+  userId       String?       @db.Uuid
+  kind         AnomalyKind
+  /// Stable rule id within the engine, e.g. exif-time-vs-claim.
+  rule         String
+  score        Float
+  summary      String
+  details      Json
+  limitations  String
+  engine       String
+  modelVersion String
+  /// Analysis job that produced it (provenance pointer).
+  jobId        String?       @db.Uuid
+  status       AnomalyStatus @default(OPEN)
+  reviewNote   String?
+  reviewedById String?       @db.Uuid
+  reviewedAt   DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@unique([evidenceId, rule])
+  @@index([caseId, status, createdAt])
+}
