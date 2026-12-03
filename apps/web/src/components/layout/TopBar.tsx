@@ -8,6 +8,7 @@ import {
   Sun,
   UserRound,
 } from 'lucide-react';
+import { useGetLedgerStatus } from '@lawvault/api-client-ts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useUi } from '@/app/ui-store';
@@ -25,16 +26,41 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
-/** Ledger connection indicator. P1.0 has no ledger, so it honestly says so (no fake pulse). */
-function LedgerPulse() {
+/**
+ * Ledger connection indicator (spec §19.4). Reads the API's live probe; it never pulses unless the ledger answered.
+ */
+export function LedgerPulse() {
+  const q = useGetLedgerStatus({ query: { refetchInterval: 30_000, retry: false } });
+  const s = q.data;
+  const [dot, label, tip] = !s
+    ? q.isError
+      ? [
+          'bg-state-unavailable',
+          'Ledger · status unknown',
+          'The ledger status could not be read from the API.',
+        ]
+      : ['bg-state-unavailable', 'Ledger · checking…', 'Checking the ledger connection.']
+    : s.state === 'UNAVAILABLE'
+      ? [
+          'bg-state-mismatch',
+          'Ledger · unreachable',
+          `The API cannot reach the ledger. ${s.pendingSubmissions} step(s) are queued and will be recorded when it is back.`,
+        ]
+      : [
+          s.pendingSubmissions > 0 ? 'bg-state-pending' : 'bg-state-verified',
+          s.mode === 'mock' ? 'Ledger · mock' : `Ledger · ${s.channel}`,
+          `${s.mode === 'mock' ? 'Mock ledger (development only).' : 'Connected to the permissioned ledger.'} ` +
+            `${s.pendingSubmissions} queued, ${s.failedSubmissions} refused. Checked ${new Date(s.checkedAt).toLocaleTimeString()}.`,
+        ];
   return (
-    <Tooltip content="No ledger connection in this build. Live block activity arrives with the Fabric network (P1.3).">
+    <Tooltip content={tip}>
       <button
         type="button"
+        aria-label={`${label}. ${tip}`}
         className="hidden cursor-help items-center gap-2 rounded-full border border-line-subtle px-3 py-1.5 text-caption text-text-secondary lg:inline-flex"
       >
-        <span aria-hidden className="size-2 rounded-full bg-state-unavailable" />
-        Ledger · not connected
+        <span aria-hidden className={`size-2 rounded-full ${dot}`} />
+        {label}
       </button>
     </Tooltip>
   );
@@ -118,9 +144,7 @@ export function TopBar() {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
           <DropdownMenuLabel>Your cases</DropdownMenuLabel>
-          <DropdownMenuItem disabled>
-            No cases yet — case management arrives in P1.2
-          </DropdownMenuItem>
+          <DropdownMenuItem disabled>Open a case from the Cases page</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 

@@ -2,6 +2,22 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
+// Top-bar ledger indicator (P1.8): a fixed, connected status so screenshots stay stable.
+test.beforeEach(async ({ page }) => {
+  await page.route('**/api/v1/ledger/status', (r) =>
+    r.fulfill({
+      json: {
+        mode: 'fabric',
+        state: 'CONNECTED',
+        channel: 'evidence-channel',
+        checkedAt: '2026-12-03T10:00:00.000Z',
+        pendingSubmissions: 0,
+        failedSubmissions: 0,
+      },
+    }),
+  );
+});
+
 const APP = 'http://127.0.0.1:4173';
 
 const MEERA = {
