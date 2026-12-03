@@ -10,6 +10,7 @@ import {
   PanelLeftOpen,
   QrCode,
   Settings2,
+  Smartphone,
   Stamp,
   type LucideIcon,
 } from 'lucide-react';
@@ -20,7 +21,16 @@ import { hasRole, useSession } from '@/features/auth/session';
 import { cn } from '@/lib/cn';
 
 interface NavItem {
-  to: '/' | '/cases' | '/custody' | '/approvals' | '/alerts' | '/verify' | '/legal' | '/admin';
+  to:
+    | '/'
+    | '/cases'
+    | '/custody'
+    | '/approvals'
+    | '/alerts'
+    | '/verify'
+    | '/legal'
+    | '/devices'
+    | '/admin';
   label: string;
   icon: LucideIcon;
   /** Shown only to these roles (the API enforces the same rule; hiding is a convenience, not the control). */
@@ -41,6 +51,12 @@ const NAV: NavItem[] = [
   { to: '/alerts', label: 'Alerts', icon: Bell },
   { to: '/verify', label: 'Verify', icon: QrCode },
   { to: '/legal', label: 'Legal', icon: BookOpenText },
+  {
+    to: '/devices',
+    label: 'Phones',
+    icon: Smartphone,
+    roles: ['FIELD_OFFICER', 'INVESTIGATOR', 'FORENSIC_ANALYST', 'SUPERVISOR'],
+  },
   { to: '/admin', label: 'Admin', icon: Settings2, roles: ['SYSTEM_ADMIN'] },
 ];
 
