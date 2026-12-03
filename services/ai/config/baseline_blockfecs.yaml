@@ -1,0 +1,45 @@
+# BlockFECS baseline correlation rule — values copied from the paper, never guessed.
+# Source: Igonor, O. S., Amin, M. B., & Garg, S. (2026). BlockFECS: A Blockchain-Based Proof-of-Concept System for
+# Metadata-Driven Evidence Correlation in Digital Forensics. Forensic Sciences 6(3), 59. doi:10.3390/forensicsci6030059
+# Read 2026-12-03 from https://www.mdpi.com/2673-6756/6/3/59 (HTML full text, MathJax source of Algorithm 1).
+# Gaps the paper leaves open are marked `assumption:` and explained in docs/adr/006-blockfecs-baseline.md.
+
+citation: "doi:10.3390/forensicsci6030059"
+
+weights:
+  # Algorithm 1 line 1; Table 2; §2.2 ("timestamp = 0.4, location = 0.3, device = 0.15, user = 0.1, file hash = 1.0")
+  time: 0.40
+  location: 0.30
+  device: 0.15
+  user: 0.10
+  hash: 1.00
+
+tolerances:
+  # Algorithm 1 line 2 (Δt = 3 min, Δm = 30 m); §3.1.1 ("timestamps within ±3 min and locations within 30 m")
+  time_minutes: 3
+  location_metres: 30
+
+similarity:
+  # Algorithm 1 lines 8–13
+  time: "1 if |t_a - t_b| <= Δt else 0"
+  location: "max(0, 1 - haversine(a, b) / Δm)"
+  device: "1 if device_a == device_b else 0"
+  user: "1 if user_a == user_b else 0"
+  hash: "1 if hash_a == hash_b and hash_a != '' else 0"
+  score: "w_t*simTime + w_l*simLoc + w_d*simDev + w_u*simUser + w_h*simHash"
+
+classes:
+  # Algorithm 1 lines 15–23 (checked in this order); §2.3.2 ranges: Duplicate >= 1.00, Related 0.70–0.99,
+  # Supplementary 0.40–0.69, Unrelated < 0.40.
+  duplicate_if_hash_match: true
+  related_min_score: 0.70
+  supplementary_min_score: 0.40
+
+reasons:
+  # Algorithm 1 lines 25–39; the location reason fires when simLoc > 0.8.
+  location_reason_min_sim: 0.8
+
+assumptions:
+  # Not stated in the paper — see ADR-006.
+  missing_field_similarity: 0 # a missing timestamp / location / device / user / hash never matches
+  earth_radius_metres: 6371008.8 # IUGG mean Earth radius for haversine

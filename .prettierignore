@@ -21,3 +21,5 @@ packages/api-client-ts/src/generated-zod/
 
 # local editor-plugin caches
 **/.impeccable/
+eval/results/
+docs/evaluation/E1-*.md

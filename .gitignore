@@ -23,6 +23,7 @@ swarm.key
 *.gguf
 services/ai/models/weights/
 eval/datasets/**/raw/
+eval/datasets/synth/out/
 evidence/
 # --- node / web ---
 node_modules/

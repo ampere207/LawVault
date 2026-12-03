@@ -126,6 +126,10 @@ api-client: ## zod contracts -> docs/api/openapi.yaml -> TS client + hooks (web)
 web-dev: ## Vite dev server for the React workspace (http://localhost:5173)
 	pnpm --filter @lawvault/web dev
 
+.PHONY: eval-baseline
+eval-baseline: ## E1 baseline: synthetic pairs -> BlockFECS rule -> docs/evaluation/E1-baseline-blockfecs.md
+	cd services/ai && uv run python ../../eval/harness/correlation/run_baseline.py
+
 .PHONY: verify-dev
 verify-dev: ## Public verify portal (http://localhost:4174)
 	pnpm --filter @lawvault/verify-portal dev

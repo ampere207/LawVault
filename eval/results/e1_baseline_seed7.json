@@ -1,0 +1,120 @@
+{
+  "clean": {
+    "items": 111,
+    "pairs": 6105,
+    "per_class": {
+      "DUPLICATE": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 8
+      },
+      "RELATED": {
+        "precision": 0.6774193548387096,
+        "recall": 1.0,
+        "f1": 0.8076923076923077,
+        "support": 42
+      },
+      "SUPPLEMENTARY": {
+        "precision": 1.0,
+        "recall": 0.15990453460620524,
+        "f1": 0.2757201646090535,
+        "support": 419
+      },
+      "UNRELATED": {
+        "precision": 0.9443699731903485,
+        "recall": 1.0,
+        "f1": 0.9713891761461565,
+        "support": 5636
+      }
+    },
+    "macro_f1": 0.7637004121118794,
+    "accuracy": 0.9423423423423424,
+    "confusion": {
+      "DUPLICATE": {
+        "DUPLICATE": 8,
+        "RELATED": 0,
+        "SUPPLEMENTARY": 0,
+        "UNRELATED": 0
+      },
+      "RELATED": {
+        "DUPLICATE": 0,
+        "RELATED": 42,
+        "SUPPLEMENTARY": 0,
+        "UNRELATED": 0
+      },
+      "SUPPLEMENTARY": {
+        "DUPLICATE": 0,
+        "RELATED": 20,
+        "SUPPLEMENTARY": 67,
+        "UNRELATED": 332
+      },
+      "UNRELATED": {
+        "DUPLICATE": 0,
+        "RELATED": 0,
+        "SUPPLEMENTARY": 0,
+        "UNRELATED": 5636
+      }
+    },
+    "latency_us_per_pair": 2.9800725633806313
+  },
+  "paper": {
+    "items": 155,
+    "pairs": 11935,
+    "per_class": {
+      "DUPLICATE": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 9
+      },
+      "RELATED": {
+        "precision": 0.56,
+        "recall": 0.2641509433962264,
+        "f1": 0.358974358974359,
+        "support": 53
+      },
+      "SUPPLEMENTARY": {
+        "precision": 0.48360655737704916,
+        "recall": 0.09640522875816994,
+        "f1": 0.16076294277929157,
+        "support": 612
+      },
+      "UNRELATED": {
+        "precision": 0.9511843110620596,
+        "recall": 0.9949382825681555,
+        "f1": 0.9725694444444444,
+        "support": 11261
+      }
+    },
+    "macro_f1": 0.6230766865495238,
+    "accuracy": 0.9456221198156682,
+    "confusion": {
+      "DUPLICATE": {
+        "DUPLICATE": 9,
+        "RELATED": 0,
+        "SUPPLEMENTARY": 0,
+        "UNRELATED": 0
+      },
+      "RELATED": {
+        "DUPLICATE": 0,
+        "RELATED": 14,
+        "SUPPLEMENTARY": 12,
+        "UNRELATED": 27
+      },
+      "SUPPLEMENTARY": {
+        "DUPLICATE": 0,
+        "RELATED": 5,
+        "SUPPLEMENTARY": 59,
+        "UNRELATED": 548
+      },
+      "UNRELATED": {
+        "DUPLICATE": 0,
+        "RELATED": 6,
+        "SUPPLEMENTARY": 51,
+        "UNRELATED": 11204
+      }
+    },
+    "latency_us_per_pair": 2.5685029745258094
+  }
+}
