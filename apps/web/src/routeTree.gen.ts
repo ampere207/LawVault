@@ -8,123 +8,123 @@
 // You should NOT make any changes in this file as it will be overwritten.
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
-import { Route as rootRouteImport } from './routes/__root'
-import { Route as AppRouteImport } from './routes/_app'
-import { Route as LoginRouteImport } from './routes/login'
-import { Route as AppIndexRouteImport } from './routes/_app/index'
-import { Route as AppAdminRouteImport } from './routes/_app/admin'
-import { Route as AppAlertsRouteImport } from './routes/_app/alerts'
-import { Route as AppApprovalsRouteImport } from './routes/_app/approvals'
-import { Route as AppLegalRouteImport } from './routes/_app/legal'
-import { Route as AppVerifyRouteImport } from './routes/_app/verify'
-import { Route as AppCasesIndexRouteImport } from './routes/_app/cases/index'
-import { Route as AppCasesCaseIdRouteImport } from './routes/_app/cases/$caseId'
-import { Route as AppCustodyIndexRouteImport } from './routes/_app/custody/index'
-import { Route as AppEvidenceEvidenceIdRouteImport } from './routes/_app/evidence/$evidenceId'
+import { Route as rootRouteImport } from './routes/__root';
+import { Route as AppRouteImport } from './routes/_app';
+import { Route as LoginRouteImport } from './routes/login';
+import { Route as AppIndexRouteImport } from './routes/_app/index';
+import { Route as AppAdminRouteImport } from './routes/_app/admin';
+import { Route as AppAlertsRouteImport } from './routes/_app/alerts';
+import { Route as AppApprovalsRouteImport } from './routes/_app/approvals';
+import { Route as AppLegalRouteImport } from './routes/_app/legal';
+import { Route as AppVerifyRouteImport } from './routes/_app/verify';
+import { Route as AppCasesIndexRouteImport } from './routes/_app/cases/index';
+import { Route as AppCasesCaseIdRouteImport } from './routes/_app/cases/$caseId';
+import { Route as AppCustodyIndexRouteImport } from './routes/_app/custody/index';
+import { Route as AppEvidenceEvidenceIdRouteImport } from './routes/_app/evidence/$evidenceId';
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AppRoute,
-} as any)
+} as any);
 const AppAdminRoute = AppAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
   getParentRoute: () => AppRoute,
-} as any)
+} as any);
 const AppAlertsRoute = AppAlertsRouteImport.update({
   id: '/alerts',
   path: '/alerts',
   getParentRoute: () => AppRoute,
-} as any)
+} as any);
 const AppApprovalsRoute = AppApprovalsRouteImport.update({
   id: '/approvals',
   path: '/approvals',
   getParentRoute: () => AppRoute,
-} as any)
+} as any);
 const AppLegalRoute = AppLegalRouteImport.update({
   id: '/legal',
   path: '/legal',
   getParentRoute: () => AppRoute,
-} as any)
+} as any);
 const AppVerifyRoute = AppVerifyRouteImport.update({
   id: '/verify',
   path: '/verify',
   getParentRoute: () => AppRoute,
-} as any)
+} as any);
 const AppCasesIndexRoute = AppCasesIndexRouteImport.update({
   id: '/cases/',
   path: '/cases/',
   getParentRoute: () => AppRoute,
-} as any)
+} as any);
 const AppCasesCaseIdRoute = AppCasesCaseIdRouteImport.update({
   id: '/cases/$caseId',
   path: '/cases/$caseId',
   getParentRoute: () => AppRoute,
-} as any)
+} as any);
 const AppCustodyIndexRoute = AppCustodyIndexRouteImport.update({
   id: '/custody/',
   path: '/custody/',
   getParentRoute: () => AppRoute,
-} as any)
+} as any);
 const AppEvidenceEvidenceIdRoute = AppEvidenceEvidenceIdRouteImport.update({
   id: '/evidence/$evidenceId',
   path: '/evidence/$evidenceId',
   getParentRoute: () => AppRoute,
-} as any)
+} as any);
 
 export interface FileRoutesByFullPath {
-  '/': typeof AppIndexRoute
-  '/login': typeof LoginRoute
-  '/admin': typeof AppAdminRoute
-  '/alerts': typeof AppAlertsRoute
-  '/approvals': typeof AppApprovalsRoute
-  '/legal': typeof AppLegalRoute
-  '/verify': typeof AppVerifyRoute
-  '/cases/$caseId': typeof AppCasesCaseIdRoute
-  '/evidence/$evidenceId': typeof AppEvidenceEvidenceIdRoute
-  '/cases/': typeof AppCasesIndexRoute
-  '/custody/': typeof AppCustodyIndexRoute
+  '/': typeof AppIndexRoute;
+  '/login': typeof LoginRoute;
+  '/admin': typeof AppAdminRoute;
+  '/alerts': typeof AppAlertsRoute;
+  '/approvals': typeof AppApprovalsRoute;
+  '/legal': typeof AppLegalRoute;
+  '/verify': typeof AppVerifyRoute;
+  '/cases/$caseId': typeof AppCasesCaseIdRoute;
+  '/evidence/$evidenceId': typeof AppEvidenceEvidenceIdRoute;
+  '/cases/': typeof AppCasesIndexRoute;
+  '/custody/': typeof AppCustodyIndexRoute;
 }
 export interface FileRoutesByTo {
-  '/login': typeof LoginRoute
-  '/admin': typeof AppAdminRoute
-  '/alerts': typeof AppAlertsRoute
-  '/approvals': typeof AppApprovalsRoute
-  '/legal': typeof AppLegalRoute
-  '/verify': typeof AppVerifyRoute
-  '/': typeof AppIndexRoute
-  '/cases/$caseId': typeof AppCasesCaseIdRoute
-  '/evidence/$evidenceId': typeof AppEvidenceEvidenceIdRoute
-  '/cases': typeof AppCasesIndexRoute
-  '/custody': typeof AppCustodyIndexRoute
+  '/login': typeof LoginRoute;
+  '/admin': typeof AppAdminRoute;
+  '/alerts': typeof AppAlertsRoute;
+  '/approvals': typeof AppApprovalsRoute;
+  '/legal': typeof AppLegalRoute;
+  '/verify': typeof AppVerifyRoute;
+  '/': typeof AppIndexRoute;
+  '/cases/$caseId': typeof AppCasesCaseIdRoute;
+  '/evidence/$evidenceId': typeof AppEvidenceEvidenceIdRoute;
+  '/cases': typeof AppCasesIndexRoute;
+  '/custody': typeof AppCustodyIndexRoute;
 }
 export interface FileRoutesById {
-  __root__: typeof rootRouteImport
-  '/_app': typeof AppRouteWithChildren
-  '/login': typeof LoginRoute
-  '/_app/admin': typeof AppAdminRoute
-  '/_app/alerts': typeof AppAlertsRoute
-  '/_app/approvals': typeof AppApprovalsRoute
-  '/_app/legal': typeof AppLegalRoute
-  '/_app/verify': typeof AppVerifyRoute
-  '/_app/': typeof AppIndexRoute
-  '/_app/cases/$caseId': typeof AppCasesCaseIdRoute
-  '/_app/evidence/$evidenceId': typeof AppEvidenceEvidenceIdRoute
-  '/_app/cases/': typeof AppCasesIndexRoute
-  '/_app/custody/': typeof AppCustodyIndexRoute
+  __root__: typeof rootRouteImport;
+  '/_app': typeof AppRouteWithChildren;
+  '/login': typeof LoginRoute;
+  '/_app/admin': typeof AppAdminRoute;
+  '/_app/alerts': typeof AppAlertsRoute;
+  '/_app/approvals': typeof AppApprovalsRoute;
+  '/_app/legal': typeof AppLegalRoute;
+  '/_app/verify': typeof AppVerifyRoute;
+  '/_app/': typeof AppIndexRoute;
+  '/_app/cases/$caseId': typeof AppCasesCaseIdRoute;
+  '/_app/evidence/$evidenceId': typeof AppEvidenceEvidenceIdRoute;
+  '/_app/cases/': typeof AppCasesIndexRoute;
+  '/_app/custody/': typeof AppCustodyIndexRoute;
 }
 export interface FileRouteTypes {
-  fileRoutesByFullPath: FileRoutesByFullPath
+  fileRoutesByFullPath: FileRoutesByFullPath;
   fullPaths:
     | '/'
     | '/login'
@@ -136,8 +136,8 @@ export interface FileRouteTypes {
     | '/cases/$caseId'
     | '/evidence/$evidenceId'
     | '/cases/'
-    | '/custody/'
-  fileRoutesByTo: FileRoutesByTo
+    | '/custody/';
+  fileRoutesByTo: FileRoutesByTo;
   to:
     | '/login'
     | '/admin'
@@ -149,7 +149,7 @@ export interface FileRouteTypes {
     | '/cases/$caseId'
     | '/evidence/$evidenceId'
     | '/cases'
-    | '/custody'
+    | '/custody';
   id:
     | '__root__'
     | '/_app'
@@ -163,114 +163,114 @@ export interface FileRouteTypes {
     | '/_app/cases/$caseId'
     | '/_app/evidence/$evidenceId'
     | '/_app/cases/'
-    | '/_app/custody/'
-  fileRoutesById: FileRoutesById
+    | '/_app/custody/';
+  fileRoutesById: FileRoutesById;
 }
 export interface RootRouteChildren {
-  AppRoute: typeof AppRouteWithChildren
-  LoginRoute: typeof LoginRoute
+  AppRoute: typeof AppRouteWithChildren;
+  LoginRoute: typeof LoginRoute;
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
     '/_app': {
-      id: '/_app'
-      path: ''
-      fullPath: '/'
-      preLoaderRoute: typeof AppRouteImport
-      parentRoute: typeof rootRouteImport
-    }
+      id: '/_app';
+      path: '';
+      fullPath: '/';
+      preLoaderRoute: typeof AppRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
     '/login': {
-      id: '/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
+      id: '/login';
+      path: '/login';
+      fullPath: '/login';
+      preLoaderRoute: typeof LoginRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
     '/_app/': {
-      id: '/_app/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof AppIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
+      id: '/_app/';
+      path: '/';
+      fullPath: '/';
+      preLoaderRoute: typeof AppIndexRouteImport;
+      parentRoute: typeof AppRoute;
+    };
     '/_app/admin': {
-      id: '/_app/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof AppAdminRouteImport
-      parentRoute: typeof AppRoute
-    }
+      id: '/_app/admin';
+      path: '/admin';
+      fullPath: '/admin';
+      preLoaderRoute: typeof AppAdminRouteImport;
+      parentRoute: typeof AppRoute;
+    };
     '/_app/alerts': {
-      id: '/_app/alerts'
-      path: '/alerts'
-      fullPath: '/alerts'
-      preLoaderRoute: typeof AppAlertsRouteImport
-      parentRoute: typeof AppRoute
-    }
+      id: '/_app/alerts';
+      path: '/alerts';
+      fullPath: '/alerts';
+      preLoaderRoute: typeof AppAlertsRouteImport;
+      parentRoute: typeof AppRoute;
+    };
     '/_app/approvals': {
-      id: '/_app/approvals'
-      path: '/approvals'
-      fullPath: '/approvals'
-      preLoaderRoute: typeof AppApprovalsRouteImport
-      parentRoute: typeof AppRoute
-    }
+      id: '/_app/approvals';
+      path: '/approvals';
+      fullPath: '/approvals';
+      preLoaderRoute: typeof AppApprovalsRouteImport;
+      parentRoute: typeof AppRoute;
+    };
     '/_app/legal': {
-      id: '/_app/legal'
-      path: '/legal'
-      fullPath: '/legal'
-      preLoaderRoute: typeof AppLegalRouteImport
-      parentRoute: typeof AppRoute
-    }
+      id: '/_app/legal';
+      path: '/legal';
+      fullPath: '/legal';
+      preLoaderRoute: typeof AppLegalRouteImport;
+      parentRoute: typeof AppRoute;
+    };
     '/_app/verify': {
-      id: '/_app/verify'
-      path: '/verify'
-      fullPath: '/verify'
-      preLoaderRoute: typeof AppVerifyRouteImport
-      parentRoute: typeof AppRoute
-    }
+      id: '/_app/verify';
+      path: '/verify';
+      fullPath: '/verify';
+      preLoaderRoute: typeof AppVerifyRouteImport;
+      parentRoute: typeof AppRoute;
+    };
     '/_app/cases/': {
-      id: '/_app/cases/'
-      path: '/cases'
-      fullPath: '/cases/'
-      preLoaderRoute: typeof AppCasesIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
+      id: '/_app/cases/';
+      path: '/cases';
+      fullPath: '/cases/';
+      preLoaderRoute: typeof AppCasesIndexRouteImport;
+      parentRoute: typeof AppRoute;
+    };
     '/_app/cases/$caseId': {
-      id: '/_app/cases/$caseId'
-      path: '/cases/$caseId'
-      fullPath: '/cases/$caseId'
-      preLoaderRoute: typeof AppCasesCaseIdRouteImport
-      parentRoute: typeof AppRoute
-    }
+      id: '/_app/cases/$caseId';
+      path: '/cases/$caseId';
+      fullPath: '/cases/$caseId';
+      preLoaderRoute: typeof AppCasesCaseIdRouteImport;
+      parentRoute: typeof AppRoute;
+    };
     '/_app/custody/': {
-      id: '/_app/custody/'
-      path: '/custody'
-      fullPath: '/custody/'
-      preLoaderRoute: typeof AppCustodyIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
+      id: '/_app/custody/';
+      path: '/custody';
+      fullPath: '/custody/';
+      preLoaderRoute: typeof AppCustodyIndexRouteImport;
+      parentRoute: typeof AppRoute;
+    };
     '/_app/evidence/$evidenceId': {
-      id: '/_app/evidence/$evidenceId'
-      path: '/evidence/$evidenceId'
-      fullPath: '/evidence/$evidenceId'
-      preLoaderRoute: typeof AppEvidenceEvidenceIdRouteImport
-      parentRoute: typeof AppRoute
-    }
+      id: '/_app/evidence/$evidenceId';
+      path: '/evidence/$evidenceId';
+      fullPath: '/evidence/$evidenceId';
+      preLoaderRoute: typeof AppEvidenceEvidenceIdRouteImport;
+      parentRoute: typeof AppRoute;
+    };
   }
 }
 
 interface AppRouteChildren {
-  AppAdminRoute: typeof AppAdminRoute
-  AppAlertsRoute: typeof AppAlertsRoute
-  AppApprovalsRoute: typeof AppApprovalsRoute
-  AppLegalRoute: typeof AppLegalRoute
-  AppVerifyRoute: typeof AppVerifyRoute
-  AppIndexRoute: typeof AppIndexRoute
-  AppCasesCaseIdRoute: typeof AppCasesCaseIdRoute
-  AppEvidenceEvidenceIdRoute: typeof AppEvidenceEvidenceIdRoute
-  AppCasesIndexRoute: typeof AppCasesIndexRoute
-  AppCustodyIndexRoute: typeof AppCustodyIndexRoute
+  AppAdminRoute: typeof AppAdminRoute;
+  AppAlertsRoute: typeof AppAlertsRoute;
+  AppApprovalsRoute: typeof AppApprovalsRoute;
+  AppLegalRoute: typeof AppLegalRoute;
+  AppVerifyRoute: typeof AppVerifyRoute;
+  AppIndexRoute: typeof AppIndexRoute;
+  AppCasesCaseIdRoute: typeof AppCasesCaseIdRoute;
+  AppEvidenceEvidenceIdRoute: typeof AppEvidenceEvidenceIdRoute;
+  AppCasesIndexRoute: typeof AppCasesIndexRoute;
+  AppCustodyIndexRoute: typeof AppCustodyIndexRoute;
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -284,14 +284,14 @@ const AppRouteChildren: AppRouteChildren = {
   AppEvidenceEvidenceIdRoute: AppEvidenceEvidenceIdRoute,
   AppCasesIndexRoute: AppCasesIndexRoute,
   AppCustodyIndexRoute: AppCustodyIndexRoute,
-}
+};
 
-const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
+const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren);
 
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   LoginRoute: LoginRoute,
-}
+};
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
-  ._addFileTypes<FileRouteTypes>()
+  ._addFileTypes<FileRouteTypes>();
