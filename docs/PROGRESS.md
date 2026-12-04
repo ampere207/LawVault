@@ -68,6 +68,42 @@
 
 Key library pins: see ADR-002 and each `package.json` / `pubspec.yaml`.
 
+## Panel demo: phone over the laptop's hotspot
+
+For showing the system to the panel on the laptop that hosts the stack. The phone reaches the API over the
+laptop's Windows Mobile Hotspot, so the demo needs no venue Wi-Fi and no USB cable. Untested on the demo
+laptop so far: do a full dry run the day before.
+
+1. **Stack.** Pull `main`, then `make up`, `make fabric-up`, `make seed`, and run `make ai-worker` and
+   `make web-dev` in their own terminals. Each laptop seeds its own personas: sign-in details are in that
+   laptop's `infra/.data/seed-output.txt`. Never copy `.env` or seed output between machines.
+2. **Hotspot.** Turn on Windows Mobile Hotspot and read the laptop's address on it with `ipconfig`
+   (usually `192.168.137.1`; use the real value below if it differs).
+3. **Expose the API (admin PowerShell, once).** WSL only answers the laptop itself, so forward the hotspot
+   address to it and open the port:
+   ```powershell
+   netsh interface portproxy add v4tov4 listenaddress=192.168.137.1 listenport=3000 connectaddress=127.0.0.1 connectport=3000
+   New-NetFirewallRule -DisplayName "LawVault API 3000" -Direction Inbound -Protocol TCP -LocalPort 3000 -Action Allow
+   ```
+   Check from the phone's browser: `http://192.168.137.1:3000/api/v1` must answer (any JSON reply, even an
+   error, means it is reachable).
+4. **APK.** `make mobile-sync`, then in the Windows copy's `apps/mobile`:
+   ```powershell
+   flutter build apk --debug -t lib/main_dev.dart --dart-define=API_BASE_URL=http://192.168.137.1:3000/api/v1
+   ```
+   Output: `build\app\outputs\flutter-apk\app-debug.apk`. Build it on the demo laptop: an APK built elsewhere
+   is fine technically, but the phone must sign in with the demo laptop's seeded personas.
+5. **Phone.** Join the hotspot, install the APK (allow unknown sources), sign in as the investigator, enrol the
+   phone, open a case once so it is cached.
+6. **Demo flow.** Capture on the phone → the item appears in the web workspace with its fingerprint, ledger
+   record and custody; scan its QR on the verify portal. Offline: turn the hotspot off, capture, turn it back
+   on and show the queued capture uploading.
+7. **After the review,** remove the forward and the firewall rule:
+   ```powershell
+   netsh interface portproxy delete v4tov4 listenaddress=192.168.137.1 listenport=3000
+   Remove-NetFirewallRule -DisplayName "LawVault API 3000"
+   ```
+
 ## Decisions log
 
 - 2026-12-02 — Dev split: everything in WSL arm64 except Android build/run and goldens (Windows Flutter). ADR-002.
