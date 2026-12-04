@@ -35,6 +35,7 @@ bootstrap: ## Install workspace deps, git hooks, local dev secrets, generate tok
 	./scripts/install-dev-tools.sh
 	./scripts/bootstrap-env.sh
 	pnpm install
+	cd apps/api && pnpm exec prisma generate
 	pnpm tokens
 	cd services/ai && uv sync
 	cd $(MOBILE) && $(FLUTTER) pub get && $(DART) run build_runner build --delete-conflicting-outputs
