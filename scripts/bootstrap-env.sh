@@ -30,6 +30,7 @@ else
     case "$key" in
       MFA_SECRET_KEY) line="MFA_SECRET_KEY=$(openssl rand -base64 32)" ;;
       SEED_PASSWORD) line="SEED_PASSWORD=dev-$(rand 12)" ;;
+      AI_SERVICE_TOKEN) line="AI_SERVICE_TOKEN=$(rand 32)" ;;
       *) [[ "$line" == *CHANGE_ME* ]] && { echo "bootstrap-env: no generator for new $key" >&2; exit 1; } ;;
     esac
     printf '%s\n' "$line" >> infra/.env
