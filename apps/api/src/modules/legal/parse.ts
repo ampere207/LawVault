@@ -24,10 +24,13 @@ export interface ParseResult {
 }
 
 const CHAPTER = /^\s*CHAPTER\s+([IVXLCDM]+[A-Z]?)\b\.?\s*(.*)$/;
-const SECTION = /^\s*(\d{1,3})([A-Z]{0,3})\.\s+(\S.*)$/;
+// Some printings put the dash straight after the number ("255.—Public servant …").
+const SECTION = /^\s*(\d{1,3})([A-Z]{0,3})\.(?:\s+|\s*[—–]+\s*)(\S.*)$/;
 const BODY_START = /BE\s+it\s+enacted/i;
-const BODY_END = /^\s*THE\s+(FIRST\s+|SECOND\s+|THIRD\s+)?SCHEDULE\b/;
-const DASH = /\s*(?:\.?[—–]|\.-|:-)\s*/;
+/** First line of a page that pdftext could read only in plain (not layout) mode. */
+export const PLAIN_PAGE = '[[plain-page]]';
+export const BODY_END = /^\s*THE\s+(FIRST\s+|SECOND\s+|THIRD\s+)?SCHEDULE\b/;
+const DASH = /\s*(?:\.?[—–]+|\.-|:-)\s*/;
 /** Above this many characters a section is split by sub-section. */
 export const SPLIT_AT = 1800;
 /** Largest jump in section numbers accepted (repealed/omitted sections). */
@@ -41,7 +44,10 @@ const clean = (s: string) =>
 
 export function parseAct(raw: string): ParseResult {
   const warnings: string[] = [];
-  const all = raw.replace(/\r\n?/g, '\n').split('\n');
+  const all = raw
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .filter((l) => l.trim() !== PLAIN_PAGE);
   const start = all.findIndex((l) => BODY_START.test(l));
   const lines = start >= 0 ? all.slice(start + 1) : all;
   if (start < 0) warnings.push('No "BE it enacted" line: parsed from the top of the file.');

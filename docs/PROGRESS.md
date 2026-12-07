@@ -6,8 +6,8 @@
 ## Current position
 
 - **Phase:** 3 — Legal & workspace (started 2026-12-07, maintainer decision; Phase 2 review scope unchanged)
-- **Milestone:** P3.1, P3.2 done 2026-12-07; P3.3 pipeline done, **blocked on official source files** (see
-  2026-12-07 P3.3 log). Next: register BNS/BNSS/BSA (+ legacy, mapping table), then P3.4.
+- **Milestone:** P3.1, P3.2 done 2026-12-07; P3.3: BNS + BSA loaded 2026-12-08, **BNSS, legacy Acts and mapping
+  table still needed** (see 2026-12-08 log). Next: BNSS source, then P3.4.
 - **Process (2026-12-03, maintainer request):** speed first — only this file is kept current; full test suites run at the end of each phase, typecheck before each commit.
 - **Branch:** `main` (no feature branches)
 - **Handoff:** see `docs/HANDOFF.md` for the detailed done/left list and known issues.
@@ -37,8 +37,8 @@
 
 - [x] **P3.1 Approvals & legal hold** — `go test ./core/` (approval_test.go), `test/evidence.e2e.test.ts` (P3.1 block), web Approvals inbox
 - [x] **P3.2 Map & tasking** — `test/tasks.e2e.test.ts`, `src/modules/tasks/conflicts.test.ts`, mobile `test/features/tasks/my_tasks_test.dart`
-- [~] **P3.3 Legal corpus & RAG** — pipeline + UI done and tested on a synthetic fixture (`test/legal.e2e.test.ts`,
-  `src/modules/legal/parse.test.ts`); acceptance (E8 run, real corpus) waits for the official files
+- [~] **P3.3 Legal corpus & RAG** — pipeline + UI done (`test/legal.e2e.test.ts`, `src/modules/legal/*.test.ts`);
+  BNS (358 §§) and BSA (170 §§) loaded via `make legal-ingest`; BNSS, IPC/CrPC/IEA, mapping table and E8 pending
 - [ ] P3.4 §63 certificate & compliance checker
 - [ ] P3.5 Dossier
 - [ ] P3.6 Public anchoring
@@ -161,6 +161,24 @@ correlation-train` once per machine before `make ai-worker`.
   (`PG_HOST_PORT`, `REDIS_HOST_PORT`).
 
 ## Session log
+
+### 2026-12-08 — P3.3 first real corpus (BNS, BSA)
+
+- India Code was unreachable from here (504 / timeouts). Sources registered in `docs/legal/sources.yaml`:
+  **BNS**: India Code consolidated text "as on 6 Oct 2025", file supplied by the maintainer.
+  **BSA**: Gazette of India Extraordinary No. 55 of 25 Dec 2023, as hosted by NCRB (MHA); this is the text as enacted.
+  Neither file is in git (`infra/.data/legal/`); each is pinned by its SHA-256.
+- **BNSS not loaded:** the copy supplied came from Indian Kanoon, which says on its face it "could not be verified".
+  It needs an India Code or Gazette copy (try NCRB Sankalan, as for the BSA).
+- Parser: also accepts `255.—Title` and a doubled dash. New `layout: gazette` (`gazette.ts`) for Gazette prints:
+  marginal-note titles (left/right column per page, glued notes), drops page headers, masthead and Act-citation
+  notes; `pdftext.py` now separates pages with `\f` and reads pages that layout mode cannot read in plain mode.
+- Checks: every section number present, 0 parser warnings for both Acts; a word count of the printed body against
+  the stored sections loses no statutory words (only the enacting formula, masthead, PART headings).
+- **Known gap:** about 10 BSA titles miss a middle fragment of the marginal note (e.g. §§ 3, 35, 36, 73, 120, 128,
+  141, 151, 159). Section texts are complete; titles only affect ranking and display. Fix before the demo.
+- The BSA Schedule (the §63(4)(c) certificate) is in the same Gazette file. It is the primary source for the P3.4
+  `[VERIFY]` Schedule fields.
 
 ### 2026-12-07 — P3.3 Legal corpus & RAG (pipeline; corpus pending)
 

@@ -5,6 +5,7 @@ import { parse as parseYaml } from 'yaml';
 import { z } from 'zod';
 import type { PrismaClient } from '../../generated/prisma/client';
 import { uuidv7 } from '../../infra/ids';
+import { normalizeGazette } from './gazette';
 import { parseAct, parseMappingCsv } from './parse';
 
 /** One entry of docs/legal/sources.yaml (spec §14.1). */
@@ -21,6 +22,8 @@ const Entry = z.object({
   file: z.string().min(1),
   sha256: z.string().regex(/^[0-9a-f]{64}$/, 'lowercase hex SHA-256 of the file as downloaded'),
   versionNote: z.string().min(3),
+  /** indiacode: "N. Title.—text" lines. gazette: Gazette of India print with marginal-note titles. */
+  layout: z.enum(['indiacode', 'gazette']).optional(), // default indiacode
 });
 const Registry = z.object({ sources: z.array(Entry).default([]) });
 export type RegistryEntry = z.infer<typeof Entry>;
@@ -87,7 +90,9 @@ export async function ingestRegistry(
     };
     if (e.kind === 'act') {
       const act = e.act ?? '';
-      const parsed = parseAct(text);
+      const g = e.layout === 'gazette' ? normalizeGazette(text) : null;
+      const parsed = parseAct(g ? g.text : text);
+      if (g) parsed.warnings.unshift(...g.warnings);
       if (parsed.sections.length === 0)
         throw new IngestRefused(`${e.key}: no sections found (${parsed.warnings.join(' ')})`);
       await db.$transaction(async (tx) => {

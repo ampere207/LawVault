@@ -18,4 +18,26 @@
 # transcribed from an official/authoritative comparative table ([VERIFY source], spec §14.2); record the
 # table's URL and hash here, and the CSV's own hash in a second field if it was transcribed by hand.
 
-sources: []
+sources:
+  - key: bns-2023
+    kind: act
+    act: BNS
+    title: The Bharatiya Nyaya Sanhita, 2023 (Act No. 45 of 2023)
+    # File supplied by the project team; cover and layout are India Code's consolidated print.
+    url: https://www.indiacode.nic.in/handle/123456789/20062
+    retrievedAt: 2026-12-07
+    file: infra/.data/legal/bns-2023.pdf
+    sha256: ff92dcc72778944011807644b6033b1140ddbe6d7e9f82ac32fd419dae03aa86
+    versionNote: India Code consolidated text as on 6 Oct 2025
+  - key: bsa-2023
+    kind: act
+    act: BSA
+    title: The Bharatiya Sakshya Adhiniyam, 2023 (Act No. 47 of 2023)
+    # Gazette of India Extraordinary, Part II Sec. 1, No. 55 of 25 Dec 2023 (CG-DL-E-25122023-250882),
+    # as hosted by NCRB (MHA) on its Sankalan portal.
+    url: https://www.ncrb.mha.gov.in/uploads/SankalanPortal/DownloadPDF/GazetteBSA2023.pdf
+    retrievedAt: 2026-12-07
+    file: infra/.data/legal/bsa-2023.pdf
+    sha256: 31ee68ea57b5303bf6697b5d8cb2004b9eb9180d7e9cbcbbdbf5bccab7cda5c1
+    versionNote: As enacted, Gazette of India 25 Dec 2023 (no later amendments)
+    layout: gazette

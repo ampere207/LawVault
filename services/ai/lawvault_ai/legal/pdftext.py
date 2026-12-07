@@ -10,16 +10,25 @@ import sys
 
 from pypdf import PdfReader
 
+PLAIN_PAGE = "[[plain-page]]"  # must match PLAIN_PAGE in apps/api/src/modules/legal/parse.ts
+
 
 def pdf_text(path: str) -> str:
+    """Pages are separated by a form feed. A page layout mode cannot read (it fails, or returns far less text
+    than plain mode, as on some Gazette first pages) is given in plain mode, marked with PLAIN_PAGE."""
     reader = PdfReader(path)
     pages = []
     for page in reader.pages:
+        plain = page.extract_text() or ""
         try:
-            pages.append(page.extract_text(extraction_mode="layout") or "")
-        except Exception:  # fall back to plain mode for pages layout mode cannot read
-            pages.append(page.extract_text() or "")
-    return "\n".join(pages)
+            layout = page.extract_text(extraction_mode="layout") or ""
+        except Exception:
+            layout = ""
+        if len(layout.split()) < 0.3 * len(plain.split()):
+            pages.append(f"{PLAIN_PAGE}\n{plain}")
+        else:
+            pages.append(layout)
+    return "\n\f".join(pages)
 
 
 if __name__ == "__main__":

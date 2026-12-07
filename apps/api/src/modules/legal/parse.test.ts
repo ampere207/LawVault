@@ -34,6 +34,19 @@ describe('parseAct (synthetic fixture, not law)', () => {
   });
 });
 
+describe('parseAct printing variants (synthetic, not law)', () => {
+  it('accepts a dash straight after the section number', () => {
+    const r = parseAct(
+      'BE it enacted as follows:\n1. First rule.—Text one.\n2.—Second rule spanning\n   two lines.—Text two.\n',
+    );
+    expect(r.warnings).toEqual([]);
+    expect(r.sections.map((s) => [s.section, s.title, s.text])).toEqual([
+      ['1', 'First rule', 'Text one.'],
+      ['2', 'Second rule spanning two lines', 'Text two.'],
+    ]);
+  });
+});
+
 describe('citations and mapping CSV', () => {
   it('reads common citation forms', () => {
     expect(parseCitation('BNS 303(2)')).toEqual({ act: 'BNS', section: '303', subsection: '2' });
