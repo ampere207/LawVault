@@ -29,6 +29,18 @@ sources:
     file: infra/.data/legal/bns-2023.pdf
     sha256: ff92dcc72778944011807644b6033b1140ddbe6d7e9f82ac32fd419dae03aa86
     versionNote: India Code consolidated text as on 6 Oct 2025
+  - key: bnss-2023
+    kind: act
+    act: BNSS
+    title: The Bharatiya Nagarik Suraksha Sanhita, 2023 (Act No. 46 of 2023)
+    # Gazette of India Extraordinary, Part II Sec. 1, No. 54 of 25 Dec 2023 (CG-DL-E-25122023-250884),
+    # as hosted by NCRB (MHA) on its Sankalan portal.
+    url: https://www.ncrb.mha.gov.in/uploads/SankalanPortal/DownloadPDF/GazetteBNSS2023.pdf
+    retrievedAt: 2026-12-08
+    file: infra/.data/legal/bnss-2023.pdf
+    sha256: 5e60e2afe30d0fe7eca4f8126301146b76c86a444e690581f81eb564843517fe
+    versionNote: As enacted, Gazette of India 25 Dec 2023 (no later amendments)
+    layout: gazette
   - key: bsa-2023
     kind: act
     act: BSA

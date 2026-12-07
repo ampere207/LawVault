@@ -7,6 +7,8 @@ import { BODY_END, PLAIN_PAGE } from './parse';
 
 const START = /^(\d{1,3})([A-Z]{0,3})\.\s+(\S.*)$/;
 const CITATION = /^\d{1,3}\s+of\s+\d{4}\.?$/;
+// An Act citation in the right margin ("23 of 1940.") is dropped first, so it is not taken for a note column.
+const RIGHT_CITATION = /\s{4,}\d{1,3}\s+of\s+\d{4}\.?\s*$/;
 const NOISE = [
   /THE GAZETTE OF INDIA EXTRAORDINARY/,
   /^\s*\d{1,3}\s*$/, // page number
@@ -40,6 +42,7 @@ export function normalizeGazette(raw: string): { text: string; warnings: string[
     open.note.push(f);
     if (f.endsWith('.')) open.done = true;
   };
+  const noteOpen = () => !!open && !(open as { done: boolean }).done;
   let ended = false; // after THE SCHEDULE nothing opens a section
   const addBody = (line: string) => {
     if (BODY_END.test(line)) ended = true;
@@ -56,9 +59,13 @@ export function normalizeGazette(raw: string): { text: string; warnings: string[
   };
 
   for (const page of raw.replace(/\r\n?/g, '\n').split('\f')) {
-    const lines = page.split('\n').filter((l) => !NOISE.some((re) => re.test(l)));
+    const lines = page
+      .split('\n')
+      .filter((l) => !NOISE.some((re) => re.test(l)))
+      .map((l) => l.replace(RIGHT_CITATION, ''));
     if (lines.find((l) => l.trim())?.trim() === PLAIN_PAGE) {
       let masthead = false;
+      const kept: string[] = [];
       for (const l of lines) {
         const t = l.trim();
         if (t === PLAIN_PAGE) continue;
@@ -67,9 +74,22 @@ export function normalizeGazette(raw: string): { text: string; warnings: string[
           if (MASTHEAD_TO.test(t)) masthead = false;
           continue;
         }
-        const o = open as { done: boolean } | null;
-        if (o && !o.done && t && t.length <= SHORT && !START.test(t)) addNote(t);
-        else addBody(l);
+        kept.push(l);
+      }
+      // Plain mode prints a note after the body as a run of short lines ending in a full stop; a short body
+      // line ("(b) to the tribal areas,") is followed by a long one instead.
+      const short = (t: string) => !!t && t.length <= SHORT && !START.test(t);
+      for (let i = 0; i < kept.length; i++) {
+        const t = (kept[i] ?? '').trim();
+        let j = i;
+        while (j < kept.length && short((kept[j] ?? '').trim())) j++;
+        const run = kept.slice(i, j).map((x) => x.trim());
+        // A short last body line ("the notification.") can precede the note: the note starts after it.
+        const from = run.slice(0, -1).findLastIndex((f) => f.endsWith('.')) + 1;
+        if (noteOpen() && run.length > 0 && from === 0 && run.at(-1)?.endsWith('.')) {
+          for (const f of run) addNote(f);
+          i = j - 1;
+        } else addBody(kept[i] ?? t);
       }
       continue;
     }
@@ -84,11 +104,10 @@ export function normalizeGazette(raw: string): { text: string; warnings: string[
       const col = (g[0].index ?? 0) + 1 + (g[0][1]?.length ?? 0);
       if (col >= 100) rightCols.push(col);
     }
-    // Fully justified lines also have wide gaps, but at scattered columns; notes line up.
+    // Only lines with a single wide gap count (justified lines have several); notes line up in one column.
     const rc = mode(rightCols);
     const near = rightCols.filter((c) => Math.abs(c - rc) <= 2);
-    const right = near.length >= 3 ? Math.min(...near) : Infinity;
-    const noteOpen = () => !!open && !(open as { done: boolean }).done;
+    const right = near.length >= 2 ? Math.min(...near) : Infinity;
     for (const l of lines) {
       let body = l;
       let rightNote = '';
