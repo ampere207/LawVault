@@ -131,6 +131,7 @@ describe('cases', () => {
       upload: true,
       edit: true,
       viewCompliance: true,
+      generateDossier: true,
     });
 
     const list = (await call('meera.investigator', 'GET', '/cases')).json() as {

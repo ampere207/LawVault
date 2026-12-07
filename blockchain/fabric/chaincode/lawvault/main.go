@@ -131,6 +131,10 @@ func (LawVault) RegisterDossier(c Ctx, req string) (string, error) {
 	return core.RegisterDossier(fab{c}, req)
 }
 func (LawVault) GetDossier(c Ctx, id string) (string, error) { return core.GetDossier(fab{c}, id) }
+func (LawVault) RecordAnchor(c Ctx, req string) (string, error) {
+	return core.RecordAnchor(fab{c}, req)
+}
+func (LawVault) GetAnchor(c Ctx, id string) (string, error) { return core.GetAnchor(fab{c}, id) }
 
 func main() {
 	cc, err := contractapi.NewChaincode(&LawVault{})

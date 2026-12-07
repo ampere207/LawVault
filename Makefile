@@ -253,6 +253,11 @@ compliance-check: ## P3.4 acceptance on the running stack: missing BNSS s.105 re
 	pnpm --filter @lawvault/api build >/dev/null
 	node apps/api/dist/scripts/compliance-check.js
 
+.PHONY: dossier-check
+dossier-check: ## P3.5 acceptance on the running stack: dossier PDF + manifest verified like a recipient would
+	pnpm --filter @lawvault/api build >/dev/null
+	node apps/api/dist/scripts/dossier-check.js
+
 .PHONY: graph-check eval-e2
 graph-check: ## P2.5 acceptance on the running stack: case graph through the API, every edge traceable (after analysis-check)
 	pnpm --filter @lawvault/api build >/dev/null

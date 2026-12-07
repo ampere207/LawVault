@@ -11,4 +11,5 @@ export type CaseDetailCan = {
   upload: boolean;
   edit: boolean;
   viewCompliance: boolean;
+  generateDossier: boolean;
 };

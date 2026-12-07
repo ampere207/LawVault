@@ -44,9 +44,15 @@ correlation = [
     "scikit-learn>=1.7",
     "xgboost-cpu>=3.0",
 ]
+dossier = [
+    "pyhanko>=0.38.2",
+    "segno>=1.6.6",
+    "typst>=0.15.2",
+    "pypdf>=6.0",
+]
 
 [tool.uv]
-default-groups = ["dev"]
+default-groups = ["dev", "dossier"]
 
 # CPU-only PyTorch wheels: avoids multi-GB CUDA libraries on a laptop with no NVIDIA GPU.
 [[tool.uv.index]]

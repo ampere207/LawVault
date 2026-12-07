@@ -40,7 +40,7 @@ export const PublicKeysSchema = z
         kid: z.string(),
         alg: z.literal('Ed25519'),
         publicKey: z.string().describe('Raw 32-byte key, base64url.'),
-        use: z.literal('qr'),
+        use: z.enum(['qr', 'dossier']),
       }),
     ),
   })
@@ -76,7 +76,8 @@ export const verificationRoutes = {
     operationId: 'publicKeys',
     method: 'get',
     path: '/public/keys',
-    summary: 'Public keys that sign QR tokens, so verifiers can check signatures themselves.',
+    summary:
+      'Public keys that sign QR tokens and dossier manifests, so verifiers can check them themselves.',
     tags: ['public'],
     auth: false,
     response: { status: 200, schema: PublicKeysSchema },

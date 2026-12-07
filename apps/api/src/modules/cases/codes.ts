@@ -5,7 +5,11 @@ import type { Prisma } from '../../generated/prisma/client';
  * sequence per kind and year (`lv_next_code`), so they are never reused, even when a transaction rolls back.
  * Years follow Asia/Kolkata, the jurisdiction's calendar.
  */
-const KINDS = { CASE: { prefix: 'LV-CASE', width: 4 }, EV: { prefix: 'LV-EV', width: 6 } } as const;
+const KINDS = {
+  CASE: { prefix: 'LV-CASE', width: 4 },
+  EV: { prefix: 'LV-EV', width: 6 },
+  DOS: { prefix: 'LV-DOS', width: 4 },
+} as const;
 
 export function istYear(d = new Date()) {
   return Number(

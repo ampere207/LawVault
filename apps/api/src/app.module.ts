@@ -18,6 +18,7 @@ import { VerificationModule } from './modules/verification/verification.module';
 import { StorageModule } from './modules/storage/storage.module';
 import { TasksModule } from './modules/tasks/tasks.module';
 import { LegalModule } from './modules/legal/legal.module';
+import { DossierModule } from './modules/dossier/dossier.module';
 
 @Module({
   imports: [
@@ -36,6 +37,7 @@ import { LegalModule } from './modules/legal/legal.module';
     TasksModule,
     LegalModule,
     VerificationModule,
+    DossierModule,
     HealthModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: ProblemFilter }],

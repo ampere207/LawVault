@@ -11,13 +11,15 @@ var (
 	reCaseCode = regexp.MustCompile(`^LV-CASE-\d{4}-\d{4,}$`)
 	reEvCode   = regexp.MustCompile(`^LV-EV-\d{4}-\d{6,}(-D\d{2,})?$`)
 	reID       = regexp.MustCompile(`^[A-Za-z0-9._:-]{1,100}$`)
+	reEvmTx    = regexp.MustCompile(`^0x[0-9a-f]{64}$`)
 )
 
 var (
-	mediaTypes = []string{"IMAGE", "VIDEO", "AUDIO", "DOCUMENT", "LOG", "IOT", "OTHER"}
-	sources    = []string{"DEVICE_SIGNED", "WEB_UPLOAD", "DERIVED", "IMPORTED"}
-	orgs       = []string{OrgPolice, OrgFSL, OrgCourt}
-	roles      = []string{"FIELD_OFFICER", "INVESTIGATOR", "FORENSIC_ANALYST", "SUPERVISOR", "LEGAL_REVIEWER"}
+	mediaTypes     = []string{"IMAGE", "VIDEO", "AUDIO", "DOCUMENT", "LOG", "IOT", "OTHER"}
+	sources        = []string{"DEVICE_SIGNED", "WEB_UPLOAD", "DERIVED", "IMPORTED"}
+	orgs           = []string{OrgPolice, OrgFSL, OrgCourt}
+	anchorNetworks = []string{"POLYGON_AMOY", "OTS"}
+	roles          = []string{"FIELD_OFFICER", "INVESTIGATOR", "FORENSIC_ANALYST", "SUPERVISOR", "LEGAL_REVIEWER"}
 )
 
 func need(field, v string, max int) error {

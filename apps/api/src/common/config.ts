@@ -79,6 +79,26 @@ const Env = z.object({
   TSA_CA_CERT_PATH: z.string().optional(),
   /** Enrolment codes stay valid this long. */
   DEVICE_ENROLL_TTL_SEC: z.coerce.number().int().positive().default(900),
+
+  /** Public anchoring (spec §9.8). noop: roots stay local (dev); amoy: Polygon Amoy; ots: OpenTimestamps. */
+  ANCHOR_MODE: z.enum(['noop', 'amoy', 'ots']).default('noop'),
+  AMOY_RPC_URL: z.string().optional(),
+  /** LawVaultAnchor contract address (scripts deploy it with `make anchor-deploy`). */
+  ANCHOR_CONTRACT: z
+    .string()
+    .regex(/^(0x[0-9a-fA-F]{40})?$/)
+    .optional(),
+  /** Anchor wallet key (testnet, faucet-funded). Never logged; read only by the anchor adapter. */
+  ANCHOR_PRIVATE_KEY: z.string().optional(),
+  /** Seconds between anchor batches; 0 = only on demand (`make anchor-now`). */
+  ANCHOR_INTERVAL: z.coerce.number().int().min(0).default(3600),
+  /** Block confirmations before an Amoy anchor is recorded on Fabric. */
+  ANCHOR_CONFIRMATIONS: z.coerce.number().int().min(1).default(5),
+  /** When Amoy fails: also stamp the root with OpenTimestamps. */
+  ANCHOR_FALLBACK: z.enum(['none', 'ots']).default('none'),
+  OTS_CALENDAR_URL: z.string().default('https://a.pool.opentimestamps.org'),
+  /** Block explorer for links shown to users. */
+  AMOY_EXPLORER_URL: z.string().default('https://amoy.polygonscan.com'),
 });
 export type Config = z.infer<typeof Env>;
 

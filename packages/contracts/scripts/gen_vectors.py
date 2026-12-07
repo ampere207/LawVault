@@ -115,7 +115,54 @@ def main() -> None:
         + "\n",
         encoding="utf-8",
     )
-    print(f"wrote {len(sha)} sha256 and {len(jcs)} jcs vectors to {OUT}")
+    merkle = merkle_cases()
+    (OUT / "merkle.json").write_text(
+        json.dumps(
+            {
+                "description": (
+                    "RFC 6962-style Merkle trees for public anchoring (spec 9.8): leafHash = SHA-256(0x00 || leaf), "
+                    "node = SHA-256(0x01 || left || right), an odd last node is promoted unchanged. Proof steps "
+                    "run leaf to root; position says which side the sibling is on."
+                ),
+                "generator": "packages/contracts/scripts/gen_vectors.py (hashlib; TS implementations must agree)",
+                "cases": merkle,
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    print(f"wrote {len(sha)} sha256, {len(jcs)} jcs and {len(merkle)} merkle vectors to {OUT}")
+
+
+def _h(b: bytes) -> bytes:
+    return hashlib.sha256(b).digest()
+
+
+def merkle_cases() -> list[dict]:
+    out = []
+    for n in [1, 2, 3, 5, 8]:
+        leaves = [_h(b"lawvault-leaf-%d" % k) for k in range(n)]
+        levels = [[_h(b"\x00" + leaf) for leaf in leaves]]
+        while len(levels[-1]) > 1:
+            lv = levels[-1]
+            levels.append(
+                [_h(b"\x01" + lv[i] + lv[i + 1]) if i + 1 < len(lv) else lv[i] for i in range(0, len(lv), 2)]
+            )
+        proofs = []
+        for k in range(n):
+            i, steps = k, []
+            for lv in levels[:-1]:
+                if i % 2 == 1:
+                    steps.append({"sibling": lv[i - 1].hex(), "position": "left"})
+                elif i + 1 < len(lv):
+                    steps.append({"sibling": lv[i + 1].hex(), "position": "right"})
+                i //= 2
+            proofs.append(steps)
+        out.append(
+            {"name": f"{n} leaves", "leaves": [x.hex() for x in leaves], "root": levels[-1][0].hex(), "proofs": proofs}
+        )
+    return out
 
 
 if __name__ == "__main__":

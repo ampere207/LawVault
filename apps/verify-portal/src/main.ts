@@ -1,13 +1,22 @@
 import './style.css';
 import {
   base64urlDecode,
+  checkDossierManifest,
   hashesEqual,
   parseQrToken,
   QrTokenError,
   sha256Hex,
   verifyQrToken,
 } from '@lawvault/lv-crypto-ts';
-import { ApiError, fetchKeys, fetchVerification, type PublicVerification } from './api';
+import {
+  ApiError,
+  fetchDossierVerification,
+  fetchKeys,
+  fetchVerification,
+  type PublicDossierVerification,
+  type PublicKey,
+  type PublicVerification,
+} from './api';
 
 const app = document.getElementById('app') ?? document.body;
 
@@ -102,9 +111,10 @@ async function verifyPage(token: string) {
     );
 
   let facts: PublicVerification;
+  let keys: PublicKey[];
   try {
-    const { keys } = await fetchKeys();
-    const key = keys.find((k) => k.kid === parsed.payload.k);
+    keys = (await fetchKeys()).keys;
+    const key = keys.find((k) => k.kid === parsed.payload.k && k.use === 'qr');
     if (!key || !(await verifyQrToken(parsed, base64urlDecode(key.publicKey))))
       return show(
         result(
@@ -113,6 +123,10 @@ async function verifyPage(token: string) {
           'This code was not signed by LawVault, or it has been altered. Do not rely on it.',
         ),
       );
+    if (parsed.payload.t === 'dos') {
+      const d = await fetchDossierVerification(token);
+      return dossierPage(d, keys);
+    }
     facts = await fetchVerification(token);
   } catch (e) {
     if (e instanceof ApiError && e.code === 'TOKEN_INVALID')
@@ -232,6 +246,172 @@ function dropZone(facts: PublicVerification) {
           h('dd', { class: 'mono' }, facts.sha256),
         ),
       );
+    } catch {
+      out.replaceChildren(
+        result(
+          'off',
+          'Could not read the file',
+          'Your browser could not read that file. Try choosing it again.',
+        ),
+      );
+    }
+  };
+  input.addEventListener('change', () => input.files?.[0] && void run(input.files[0]));
+  zone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    zone.classList.add('over');
+  });
+  zone.addEventListener('dragleave', () => zone.classList.remove('over'));
+  zone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    zone.classList.remove('over');
+    const f = e.dataTransfer?.files[0];
+    if (f) void run(f);
+  });
+  return h('section', { class: 'card' }, zone, out);
+}
+
+function dossierPage(d: PublicDossierVerification, keys: PublicKey[]) {
+  document.title = `LawVault · ${d.code}`;
+  const [lk, lt] = LEDGER_TEXT[d.ledger.state];
+  const key = keys.find((k) => k.kid === d.keyId && k.use === 'dossier');
+  const details = h(
+    'section',
+    { class: 'card', 'aria-labelledby': 'rec' },
+    h('h1', { id: 'rec' }, `Case dossier ${d.code}`),
+    h('span', { class: `badge ${lk}` }, lt),
+    h(
+      'dl',
+      {},
+      h('dt', {}, 'Generated'),
+      h('dd', {}, fmtDate(d.generatedAt)),
+      h('dt', {}, 'Evidence items'),
+      h('dd', {}, String(d.evidenceCount)),
+      h('dt', {}, 'Compliance flags printed in it'),
+      h('dd', {}, `${d.blockers} blocker(s), ${d.warnings} warning(s)`),
+      h('dt', {}, 'PDF SHA-256'),
+      h('dd', { class: 'mono' }, d.pdfSha256),
+      h('dt', {}, 'Manifest SHA-256'),
+      h('dd', { class: 'mono' }, d.manifestSha256),
+      h('dt', {}, 'Manifest signing key'),
+      h('dd', { class: 'mono' }, d.keyId),
+      h('dt', {}, 'Ledger transaction'),
+      h('dd', { class: 'mono' }, d.ledger.txId ?? '—'),
+      h('dt', {}, 'Public anchor'),
+      h('dd', {}, d.anchor ?? 'Not anchored yet'),
+    ),
+    h(
+      'p',
+      {},
+      'The PDF also carries a digital signature from a LawVault demo certificate authority, which is not a CCA-licensed one. A matching hash shows the file has not changed since LawVault registered it; it does not show that its content is true, and it does not decide admissibility.',
+    ),
+  );
+  const pdfCheck = fileCard(
+    'Check the dossier PDF',
+    'Choose the PDF file. It is fingerprinted on this device and never uploaded.',
+    'application/pdf',
+    async (file, bar) => {
+      const digest = await sha256Hex(file.stream() as ReadableStream<Uint8Array>, {
+        onProgress: (n) => (bar.value = n),
+      });
+      const ok = hashesEqual(digest, d.pdfSha256);
+      return [
+        ok
+          ? result(
+              'ok',
+              'Match — this is the registered PDF',
+              `Its SHA-256 equals the hash registered for ${d.code}.`,
+            )
+          : result(
+              'bad',
+              'Mismatch — this PDF is not the registered one',
+              'This copy differs from what was registered. Do not rely on it.',
+            ),
+        h('dl', {}, h('dt', {}, 'This file'), h('dd', { class: 'mono' }, digest)),
+      ];
+    },
+  );
+  const manifestCheck = fileCard(
+    'Check the manifest',
+    'Choose dossier-manifest.json. Its canonical hash and signature are checked on this device.',
+    'application/json,.json',
+    async (file) => {
+      if (!key)
+        return [
+          result(
+            'off',
+            'Signing key not published',
+            'LawVault does not list the key that signed this dossier, so the signature cannot be checked.',
+          ),
+        ];
+      const c = await checkDossierManifest(await file.text(), d, base64urlDecode(key.publicKey));
+      if (!c.readable)
+        return [
+          result(
+            'bad',
+            'Not a LawVault manifest',
+            'The file could not be read as a dossier manifest.',
+          ),
+        ];
+      const all = c.manifestHashMatches && c.signatureValid && c.keyIdMatches && c.pdfHashMatches;
+      const line = (ok: boolean, text: string) => h('li', {}, `${ok ? '✓' : '✗'} ${text}`);
+      return [
+        all
+          ? result(
+              'ok',
+              'Manifest verified',
+              `Its hash is the registered one and LawVault's signature is valid. It lists ${c.itemCount ?? 0} item(s) and ${c.warningCount ?? 0} compliance flag(s).`,
+            )
+          : result(
+              'bad',
+              'Manifest does not verify',
+              'At least one check failed. Do not rely on this manifest.',
+            ),
+        h(
+          'ul',
+          { class: 'checks' },
+          line(c.manifestHashMatches, 'Canonical SHA-256 equals the registered manifest hash'),
+          line(c.signatureValid, 'Ed25519 signature is valid for the published key'),
+          line(c.keyIdMatches, 'Signed by the key registered for this dossier'),
+          line(c.pdfHashMatches, 'Names the registered PDF hash'),
+        ),
+      ];
+    },
+  );
+  show(details, pdfCheck, manifestCheck);
+}
+
+/** A file picker / drop target whose result is computed locally by `check`. */
+function fileCard(
+  title: string,
+  help: string,
+  accept: string,
+  check: (file: File, bar: HTMLProgressElement) => Promise<Node[]>,
+) {
+  const id = `f-${title.replace(/\W+/g, '-').toLowerCase()}`;
+  const input = h('input', {
+    type: 'file',
+    id,
+    accept,
+    'aria-describedby': `${id}-help`,
+  }) as HTMLInputElement;
+  const out = h('div', { 'aria-live': 'polite' });
+  const zone = h(
+    'label',
+    { class: 'drop', for: id },
+    input,
+    h('strong', {}, title),
+    h('p', { id: `${id}-help` }, help),
+  );
+  const run = async (file: File) => {
+    const bar = h('progress', {
+      max: String(file.size || 1),
+      value: '0',
+      'aria-label': 'Checking',
+    }) as HTMLProgressElement;
+    out.replaceChildren(h('p', {}, `Checking ${file.name}…`), bar);
+    try {
+      out.replaceChildren(...(await check(file, bar)));
     } catch {
       out.replaceChildren(
         result(

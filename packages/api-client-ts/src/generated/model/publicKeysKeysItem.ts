@@ -5,11 +5,12 @@
  * Generated from apps/api/src/contracts by `make api-client`. Do not edit by hand. Errors are RFC 9457 problem details with a stable `code`. Web clients send `X-CSRF-Token` on refresh; mobile clients send `X-Client: mobile` to receive the refresh token in the body.
  * OpenAPI spec version: 0.1.0
  */
+import type { PublicKeysKeysItemUse } from './publicKeysKeysItemUse.ts';
 
 export type PublicKeysKeysItem = {
   kid: string;
   alg: 'Ed25519';
   /** Raw 32-byte key, base64url. */
   publicKey: string;
-  use: 'qr';
+  use: PublicKeysKeysItemUse;
 };

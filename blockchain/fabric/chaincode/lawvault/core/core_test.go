@@ -207,6 +207,57 @@ func TestRegistries(t *testing.T) {
 	}
 }
 
+func TestRecordAnchor(t *testing.T) {
+	l := NewMemLedger()
+	tx := "0x" + strings.Repeat("ab", 32)
+	ok := map[string]any{"idempotencyKey": "a1", "id": "anchor-1", "batchId": 1, "fromBlock": 3, "toBlock": 9, "eventCount": 12, "merkleRoot": sha, "network": "POLYGON_AMOY", "externalTxHash": tx}
+	out, err := RecordAnchor(l.As("PoliceMSP"), js(ok))
+	if err != nil || !strings.Contains(out, `"docType":"anchor"`) || !strings.Contains(out, `"org":"POLICE"`) {
+		t.Fatalf("record failed: %v %s", err, out)
+	}
+	again := map[string]any{}
+	for k, v := range ok {
+		again[k] = v
+	}
+	again["idempotencyKey"] = "a2"
+	if _, err := RecordAnchor(l.As("PoliceMSP"), js(again)); CodeOf(err) != "ALREADY_REGISTERED" {
+		t.Fatal("anchors are write-once")
+	}
+	if out2, err := RecordAnchor(l.As("PoliceMSP"), js(ok)); err != nil || out2 != out {
+		t.Fatal("same idempotency key must replay the first result")
+	}
+	for name, change := range map[string]map[string]any{
+		"bad root":       {"merkleRoot": "xyz"},
+		"bad network":    {"network": "ETHEREUM"},
+		"bad tx":         {"externalTxHash": "0x12"},
+		"no events":      {"eventCount": 0},
+		"reversed range": {"fromBlock": 10, "toBlock": 2},
+		"batch zero":     {"batchId": 0},
+	} {
+		req := map[string]any{}
+		for k, v := range ok {
+			req[k] = v
+		}
+		req["idempotencyKey"], req["id"] = "x-"+name, "anchor-"+strings.ReplaceAll(name, " ", "-")
+		for k, v := range change {
+			req[k] = v
+		}
+		if _, err := RecordAnchor(l.As("PoliceMSP"), js(req)); CodeOf(err) != "INVALID" {
+			t.Fatalf("%s: want INVALID, got %v", name, err)
+		}
+	}
+	ots := map[string]any{"idempotencyKey": "o1", "id": "anchor-2", "batchId": 2, "fromBlock": 9, "toBlock": 9, "eventCount": 1, "merkleRoot": sha, "network": "OTS", "externalTxHash": ""}
+	if _, err := RecordAnchor(l.As("FSLMSP"), js(ots)); err != nil {
+		t.Fatalf("OTS anchors carry no EVM tx: %v", err)
+	}
+	if _, err := RecordAnchor(l.As("OtherMSP"), js(map[string]any{"idempotencyKey": "z", "id": "anchor-3"})); CodeOf(err) != "FORBIDDEN_MSP" {
+		t.Fatal("unknown MSP refused")
+	}
+	if got, err := GetAnchor(l, "anchor-1"); err != nil || got != out {
+		t.Fatalf("GetAnchor: %v", err)
+	}
+}
+
 func TestDeviceSignedNeedsTrustedDevice(t *testing.T) {
 	l := NewMemLedger()
 	req := RegisterRequest{

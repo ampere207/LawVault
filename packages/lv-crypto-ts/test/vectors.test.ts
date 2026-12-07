@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
-import { canonicalize, sha256Hex, hashesEqual } from '../src/index.ts';
+import { canonicalize, sha256Hex, hashesEqual, verifyMerkleProof } from '../src/index.ts';
 
 const require = createRequire(import.meta.url);
 const load = (name: string) =>
@@ -93,4 +93,21 @@ describe('hashesEqual', () => {
     expect(hashesEqual('abc', 'abcd')).toBe(false);
     expect(hashesEqual('abc', 'abd')).toBe(false);
   });
+});
+
+describe('merkle vectors', () => {
+  const v = load('merkle.json') as {
+    cases: Array<{
+      name: string;
+      leaves: string[];
+      root: string;
+      proofs: Array<Array<{ sibling: string; position: 'left' | 'right' }>>;
+    }>;
+  };
+  for (const c of v.cases)
+    it(`${c.name}: every proof leads to the root; a wrong leaf does not`, async () => {
+      for (const [i, leaf] of c.leaves.entries())
+        expect(await verifyMerkleProof(leaf, c.proofs[i] ?? [], c.root)).toBe(true);
+      expect(await verifyMerkleProof('ff'.repeat(32), c.proofs[0] ?? [], c.root)).toBe(false);
+    });
 });

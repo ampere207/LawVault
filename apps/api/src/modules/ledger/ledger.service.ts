@@ -125,6 +125,11 @@ export class LedgerService implements OnApplicationBootstrap, OnModuleDestroy {
           },
         });
         this.log.warn(`ledger refused ${row.fn} (${row.id}): ${e.code}`);
+        if (row.fn === 'RegisterDossier')
+          await this.db.dossier.updateMany({
+            where: { outboxId: row.id, status: 'REGISTERING' },
+            data: { status: 'FAILED' },
+          });
         return true;
       }
       const attempts = row.attempts + 1;
@@ -166,6 +171,17 @@ export class LedgerService implements OnApplicationBootstrap, OnModuleDestroy {
         await tx.device.updateMany({
           where: { id, status: 'PENDING_LEDGER' },
           data: { status: 'ACTIVE', registeredTxId: out.txId },
+        });
+      }
+      if (row.fn === 'RegisterDossier') {
+        const d = r as unknown as { txId?: string; registeredAt?: string };
+        await tx.dossier.updateMany({
+          where: { outboxId: row.id, status: 'REGISTERING' },
+          data: {
+            status: 'REGISTERED',
+            registeredTxId: d.txId ?? out.txId,
+            registeredAt: d.registeredAt ? new Date(d.registeredAt) : new Date(),
+          },
         });
       }
       if (r.approval) await this.mirrorApproval(tx, r.approval);

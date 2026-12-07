@@ -25,6 +25,7 @@ import { GraphPanel } from '@/features/graph/GraphPanel';
 import { MapPanel } from '@/features/map/MapPanel';
 import { TasksPanel } from '@/features/map/TasksPanel';
 import { CompliancePanel } from '@/features/legal/CompliancePanel';
+import { DossierPanel } from '@/features/dossier/DossierPanel';
 import { SuggestPanel } from '@/features/legal/SuggestPanel';
 import { Loading, ProblemState } from '@/features/cases/states';
 import { UploadPanel } from '@/features/evidence/UploadPanel';
@@ -97,6 +98,11 @@ function Workspace({ c }: { c: CaseDetail }) {
               Compliance
             </Tabs.Trigger>
           )}
+          {c.can.viewCompliance && (
+            <Tabs.Trigger value="dossier" className={tab}>
+              Dossier
+            </Tabs.Trigger>
+          )}
           <Tabs.Trigger value="correlations" className={tab}>
             Correlations
           </Tabs.Trigger>
@@ -126,6 +132,11 @@ function Workspace({ c }: { c: CaseDetail }) {
         {c.can.viewCompliance && (
           <Tabs.Content value="compliance" className="focus-visible:outline-none">
             <CompliancePanel caseId={c.id} />
+          </Tabs.Content>
+        )}
+        {c.can.viewCompliance && (
+          <Tabs.Content value="dossier" className="focus-visible:outline-none">
+            <DossierPanel caseId={c.id} canGenerate={c.can.generateDossier} />
           </Tabs.Content>
         )}
         <Tabs.Content value="correlations" className="focus-visible:outline-none">

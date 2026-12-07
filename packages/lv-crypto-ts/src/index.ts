@@ -6,7 +6,13 @@ export {
   type HashOptions,
 } from './sha256.ts';
 export { canonicalize, canonicalBytes } from './jcs.ts';
-export { verifyMerkleProof, type MerkleProof } from './merkle.ts';
+export {
+  anchorLeaf,
+  merkleRootFromProof,
+  verifyMerkleProof,
+  type AnchorLeafFields,
+  type MerkleStep,
+} from './merkle.ts';
 export {
   base64urlDecode,
   base64urlEncode,
@@ -18,3 +24,9 @@ export {
   type QrPayload,
   type QrToken,
 } from './qr.ts';
+export {
+  checkDossierManifest,
+  verifyEd25519,
+  type ManifestCheck,
+  type RegisteredDossier,
+} from './dossier.ts';

@@ -9,6 +9,7 @@ export * from './cases/cases.ts';
 export * from './correlation/correlation.ts';
 export * from './custody/custody.ts';
 export * from './devices/devices.ts';
+export * from './dossier/dossier.ts';
 export * from './evidence/evidence.ts';
 export * from './graph/graph.ts';
 export * from './ledger/ledger.ts';

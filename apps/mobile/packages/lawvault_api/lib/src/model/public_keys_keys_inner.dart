@@ -78,7 +78,9 @@ enum PublicKeysKeysInnerAlgEnum {
 
 enum PublicKeysKeysInnerUseEnum {
   @JsonValue(r'qr')
-  qr(r'qr');
+  qr(r'qr'),
+  @JsonValue(r'dossier')
+  dossier(r'dossier');
 
   const PublicKeysKeysInnerUseEnum(this.value);
 

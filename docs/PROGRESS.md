@@ -8,7 +8,7 @@
 - **Phase:** 3 — Legal & workspace (started 2026-12-07, maintainer decision; Phase 2 review scope unchanged)
 - **Milestone:** P3.1, P3.2 done 2026-12-07; P3.3: all six Acts and NCRB old→new tables loaded 2026-12-08; only
   E8 (gold questions need legal input) left. P3.4 done 2026-12-08 (browser review of the two new screens
-  pending). Next: P3.5 Dossier.
+  pending). P3.5 Dossier done 2026-12-08. Next: P3.6 Public anchoring.
 - **Process (2026-12-03, maintainer request):** speed first — only this file is kept current; full test suites run at the end of each phase, typecheck before each commit.
 - **Branch:** `main` (no feature branches)
 - **Handoff:** see `docs/HANDOFF.md` for the detailed done/left list and known issues.
@@ -43,7 +43,7 @@
   `make legal-ingest`; E8 pending
 - [x] **P3.4 §63 certificate & compliance checker** — `make compliance-check`, `test/compliance.e2e.test.ts`,
       `src/modules/legal/{compliance,sec63}/*.test.ts`, web `features/legal/compliance.test.tsx`
-- [ ] P3.5 Dossier
+- [x] **P3.5 Dossier** — `make dossier-check`, `test/dossier.e2e.test.ts`, AI `tests/test_dossier.py`
 - [ ] P3.6 Public anchoring
 - [ ] P3.7 Resilience monitor
 
@@ -164,6 +164,47 @@ correlation-train` once per machine before `make ai-worker`.
   (`PG_HOST_PORT`, `REDIS_HOST_PORT`).
 
 ## Session log
+
+### 2026-12-08 — P3.5 Case dossier
+
+- **PDF** rendered by the AI service (`POST /dossier/render`, service token): Typst template
+  (`services/ai/lawvault_ai/dossier/template.typ`, bundled Fraunces/Inter/JetBrains Mono under OFL) with sections
+  1–12 and Appendix A. The model is passed as data, never evaluated as markup; output is deterministic
+  (`date: none`). Compliance findings are printed as BLOCKER / WARNING / NEEDS A PERSON chips, and missing values
+  as dashed "missing" chips. Evidence text is shown as plain text.
+- **PAdES signature** by pyHanko, field `LawVaultDossier`, using a **demo CA** ("LawVault Demo CA - not a
+  CCA-licensed CA"). The signer key is kept in the `aidossierpki` volume (0600); the CA key is discarded after it
+  issues the signer cert. A court submission needs a real DSC from a CCA-licensed CA.
+- **Pipeline** (`apps/api/src/modules/dossier`):
+  1. model → `contentSha256` = SHA-256(JCS(model));
+  2. QR token `t:'dos'`;
+  3. TSA stamp over contentSha256;
+  4. render + sign;
+  5. pdfSha256, then the PDF is sealed with the case KEK;
+  6. manifest (`lawvault-dossier-manifest/1`) → JCS → manifestSha256, Ed25519 signature (Vault transit key
+     `lawvault-dossier`), published in `/public/keys` with `use: 'dossier'`;
+  7. ledger `RegisterDossier` through the outbox.
+
+  `Dossier` rows are write-once (DB trigger); only the registration fields change.
+
+- **Recipient check:** PDF download re-verifies the stored bytes before serving (KEY_RELEASE audited); the web
+  panel re-hashes in the browser and refuses to save on mismatch. The verify portal's dossier page (`t==='dos'`)
+  checks a dropped PDF against the registered hash and a dropped manifest (JCS hash, Ed25519 signature, key id,
+  PDF hash) via `lv-crypto-ts/checkDossierManifest`.
+- **Acceptance:** `make dossier-check` (live stack) passed:
+  - case LV-CASE-2026-0015, LV-DOS-2026-0001, registered on Fabric;
+  - PDF hash matches; warnings and "capture time missing" are printed in the PDF;
+  - PAdES intact over the entire file; a one-byte change breaks both the hash and the signature;
+  - manifest hash and signature valid; the public QR check is CONFIRMED and carries no case content.
+
+  Tests: `test/dossier.e2e.test.ts` (who may generate, idempotency, 403s), AI `tests/test_dossier.py`, web
+  `features/dossier/dossier.test.tsx`, `lv-crypto-ts` `dossier.test.ts`.
+
+- **Deviations:**
+  - The TSA token covers `contentSha256` (the model), not a PDF document timestamp.
+  - The web UI generates whole-case dossiers only; the API accepts an `evidenceIds` selection.
+  - Manifest items carry `anchor: null` until P3.6 anchoring.
+- **Not done:** browser review of the Dossier tab (needs the maintainer to sign in).
 
 ### 2026-12-08 — P3.4 §63 certificate & compliance checker
 

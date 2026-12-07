@@ -9,6 +9,7 @@ export * from './cases/cases.zod.ts';
 export * from './correlation/correlation.zod.ts';
 export * from './custody/custody.zod.ts';
 export * from './devices/devices.zod.ts';
+export * from './dossier/dossier.zod.ts';
 export * from './evidence/evidence.zod.ts';
 export * from './graph/graph.zod.ts';
 export * from './ledger/ledger.zod.ts';

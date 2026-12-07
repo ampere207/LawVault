@@ -18,7 +18,7 @@ import type {
   UseQueryResult,
 } from '@tanstack/react-query';
 
-import type { Problem, PublicKeys, PublicVerification } from '../model';
+import type { Problem, PublicDossierVerification, PublicKeys, PublicVerification } from '../model';
 
 import { lvFetch } from '../../http.ts';
 
@@ -39,12 +39,148 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+export const getPublicVerifyDossierUrl = (token: string) => {
+  return `/public/dossiers/verify/${token}`;
+};
+
+/**
+ * @summary Public (no login, rate-limited): registered hashes of the dossier a QR token names, checked against the ledger.
+ */
+export const publicVerifyDossier = async (
+  token: string,
+  options?: Parameters<typeof lvFetch>[1],
+): Promise<PublicDossierVerification> => {
+  return lvFetch<PublicDossierVerification>(getPublicVerifyDossierUrl(token), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getPublicVerifyDossierQueryKey = (token: string) => {
+  return [`/public/dossiers/verify/${token}`] as const;
+};
+
+export const getPublicVerifyDossierQueryOptions = <
+  TData = Awaited<ReturnType<typeof publicVerifyDossier>>,
+  TError = Problem,
+>(
+  token: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof publicVerifyDossier>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getPublicVerifyDossierQueryKey(token);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof publicVerifyDossier>>> = ({ signal }) =>
+    publicVerifyDossier(token, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: token !== null && token !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof publicVerifyDossier>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type PublicVerifyDossierQueryResult = NonNullable<
+  Awaited<ReturnType<typeof publicVerifyDossier>>
+>;
+export type PublicVerifyDossierQueryError = Problem;
+
+/** @summary Public (no login, rate-limited): registered hashes of the dossier a QR token names, checked against the ledger. */
+export function usePublicVerifyDossier<
+  TData = Awaited<ReturnType<typeof publicVerifyDossier>>,
+  TError = Problem,
+>(
+  token: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof publicVerifyDossier>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof publicVerifyDossier>>,
+          TError,
+          Awaited<ReturnType<typeof publicVerifyDossier>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Public (no login, rate-limited): registered hashes of the dossier a QR token names, checked against the ledger. */
+export function usePublicVerifyDossier<
+  TData = Awaited<ReturnType<typeof publicVerifyDossier>>,
+  TError = Problem,
+>(
+  token: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof publicVerifyDossier>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof publicVerifyDossier>>,
+          TError,
+          Awaited<ReturnType<typeof publicVerifyDossier>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Public (no login, rate-limited): registered hashes of the dossier a QR token names, checked against the ledger. */
+export function usePublicVerifyDossier<
+  TData = Awaited<ReturnType<typeof publicVerifyDossier>>,
+  TError = Problem,
+>(
+  token: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof publicVerifyDossier>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Public (no login, rate-limited): registered hashes of the dossier a QR token names, checked against the ledger. */
+export function usePublicVerifyDossier<
+  TData = Awaited<ReturnType<typeof publicVerifyDossier>>,
+  TError = Problem,
+>(
+  token: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof publicVerifyDossier>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getPublicVerifyDossierQueryOptions(token, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getPublicKeysUrl = () => {
   return `/public/keys`;
 };
 
 /**
- * @summary Public keys that sign QR tokens, so verifiers can check signatures themselves.
+ * @summary Public keys that sign QR tokens and dossier manifests, so verifiers can check them themselves.
  */
 export const publicKeys = async (options?: Parameters<typeof lvFetch>[1]): Promise<PublicKeys> => {
   return lvFetch<PublicKeys>(getPublicKeysUrl(), {
@@ -81,7 +217,7 @@ export const getPublicKeysQueryOptions = <
 export type PublicKeysQueryResult = NonNullable<Awaited<ReturnType<typeof publicKeys>>>;
 export type PublicKeysQueryError = Problem;
 
-/** @summary Public keys that sign QR tokens, so verifiers can check signatures themselves. */
+/** @summary Public keys that sign QR tokens and dossier manifests, so verifiers can check them themselves. */
 export function usePublicKeys<TData = Awaited<ReturnType<typeof publicKeys>>, TError = Problem>(
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof publicKeys>>, TError, TData>> &
@@ -97,7 +233,7 @@ export function usePublicKeys<TData = Awaited<ReturnType<typeof publicKeys>>, TE
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Public keys that sign QR tokens, so verifiers can check signatures themselves. */
+/** @summary Public keys that sign QR tokens and dossier manifests, so verifiers can check them themselves. */
 export function usePublicKeys<TData = Awaited<ReturnType<typeof publicKeys>>, TError = Problem>(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof publicKeys>>, TError, TData>> &
@@ -113,7 +249,7 @@ export function usePublicKeys<TData = Awaited<ReturnType<typeof publicKeys>>, TE
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Public keys that sign QR tokens, so verifiers can check signatures themselves. */
+/** @summary Public keys that sign QR tokens and dossier manifests, so verifiers can check them themselves. */
 export function usePublicKeys<TData = Awaited<ReturnType<typeof publicKeys>>, TError = Problem>(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof publicKeys>>, TError, TData>>;
@@ -121,7 +257,7 @@ export function usePublicKeys<TData = Awaited<ReturnType<typeof publicKeys>>, TE
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Public keys that sign QR tokens, so verifiers can check signatures themselves. */
+/** @summary Public keys that sign QR tokens and dossier manifests, so verifiers can check them themselves. */
 export function usePublicKeys<TData = Awaited<ReturnType<typeof publicKeys>>, TError = Problem>(
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof publicKeys>>, TError, TData>>;

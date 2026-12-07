@@ -9,5 +9,6 @@ import { VerificationService } from './verification.service';
   imports: [EvidenceModule],
   controllers: [VerificationController],
   providers: [QrService, VerificationService],
+  exports: [QrService],
 })
 export class VerificationModule {}

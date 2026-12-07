@@ -8,7 +8,41 @@
 import * as zod from 'zod';
 
 /**
- * @summary Public keys that sign QR tokens, so verifiers can check signatures themselves.
+ * @summary Public (no login, rate-limited): registered hashes of the dossier a QR token names, checked against the ledger.
+ */
+export const publicVerifyDossierPathTokenMin = 20;
+export const publicVerifyDossierPathTokenMax = 1400;
+
+export const PublicVerifyDossierParams = zod.object({
+  token: zod.string().min(publicVerifyDossierPathTokenMin).max(publicVerifyDossierPathTokenMax),
+});
+
+export const publicVerifyDossierResponsePdfSha256RegExp = new RegExp('^[0-9a-f]{64}$');
+export const publicVerifyDossierResponseManifestSha256RegExp = new RegExp('^[0-9a-f]{64}$');
+export const publicVerifyDossierResponseSignerCertSha256RegExp = new RegExp('^[0-9a-f]{64}$');
+
+export const PublicVerifyDossierResponse = zod.object({
+  kind: zod.enum(['DOSSIER']),
+  code: zod.string(),
+  generatedAt: zod.iso.datetime({ offset: true }),
+  evidenceCount: zod.int(),
+  pdfSha256: zod.string().regex(publicVerifyDossierResponsePdfSha256RegExp),
+  manifestSha256: zod.string().regex(publicVerifyDossierResponseManifestSha256RegExp),
+  keyId: zod.string(),
+  signerCertSha256: zod.string().regex(publicVerifyDossierResponseSignerCertSha256RegExp),
+  blockers: zod.int(),
+  warnings: zod.int(),
+  ledger: zod.object({
+    state: zod
+      .enum(['CONFIRMED', 'DIFFERS', 'UNAVAILABLE', 'NOT_REGISTERED'])
+      .describe('CONFIRMED: the ledger record holds these PDF and manifest hashes right now.'),
+    txId: zod.string().nullable(),
+  }),
+  anchor: zod.string().nullable(),
+});
+
+/**
+ * @summary Public keys that sign QR tokens and dossier manifests, so verifiers can check them themselves.
  */
 export const PublicKeysResponse = zod.object({
   keys: zod.array(
@@ -16,7 +50,7 @@ export const PublicKeysResponse = zod.object({
       kid: zod.string(),
       alg: zod.literal('Ed25519'),
       publicKey: zod.string().describe('Raw 32-byte key, base64url.'),
-      use: zod.literal('qr'),
+      use: zod.enum(['qr', 'dossier']),
     }),
   ),
 });

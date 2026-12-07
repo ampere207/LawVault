@@ -26,3 +26,5 @@ export { anomalyRoutes } from './anomalies';
 export * from './anomalies';
 export { complianceRoutes } from './compliance';
 export * from './compliance';
+export { dossierRoutes } from './dossier';
+export * from './dossier';

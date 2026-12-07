@@ -921,3 +921,52 @@ model Sec63Certificate {
   @@unique([evidenceId, part, version])
   @@index([caseId])
 }
+
+// Case dossier (P3.5, spec §15)
+enum DossierStatus {
+  /// Rendered, signed and stored; RegisterDossier is in the ledger outbox.
+  REGISTERING
+  REGISTERED
+  /// The ledger refused the registration (the outbox row says why). The files stay, unregistered.
+  FAILED
+}
+
+/// A generated case dossier. Every generation is a new row; content columns are write-once (trigger) and only the
+/// ledger registration fields move. The PDF is stored encrypted (LVENC1 under the case KEK) like evidence.
+model Dossier {
+  id               String        @id @db.Uuid
+  /// LV-DOS-YYYY-NNNN
+  code             String        @unique
+  caseId           String        @db.Uuid
+  status           DossierStatus @default(REGISTERING)
+  evidenceIds      String[]
+  ruleSet          String
+  generator        String
+  /// SHA-256 of the JCS-canonical render model (what the PDF was made from); the QR token carries its prefix.
+  contentSha256    String
+  pdfSha256        String
+  pdfSize          Int
+  /// dossier-manifest.json without its signature block (spec §15.2).
+  manifest         Json
+  /// SHA-256 of the JCS-canonical manifest: the value registered on the ledger and signed.
+  manifestSha256   String
+  /// Ed25519 signature over the JCS-canonical manifest, base64url.
+  signature        String
+  keyId            String
+  /// SHA-256 (DER) of the certificate behind the PDF's PAdES signature (demo CA, not CCA-licensed).
+  signerCertSha256 String
+  blockers         Int
+  warnings         Int
+  /// { objects, ciphertextSha256, ciphertextSize, dekWrapped, kekId, kekVersion } from EvidenceVault.seal.
+  storage          Json
+  tsaName          String?
+  tsaGenTime       DateTime?
+  tsaToken         Bytes?
+  outboxId         String        @db.Uuid
+  registeredTxId   String?
+  registeredAt     DateTime?
+  createdById      String        @db.Uuid
+  createdAt        DateTime      @default(now())
+
+  @@index([caseId, createdAt])
+}

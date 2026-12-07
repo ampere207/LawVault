@@ -6,6 +6,7 @@ import type { Actor } from '../../policy/policy';
 import { AuditService } from '../audit/audit.service';
 import { actorFields, CaseAccess, evidenceShared, type Meta } from '../cases/case-access.service';
 import { LedgerPort } from '../ledger/ports';
+import { DossierSigner } from '../dossier/ports';
 import { QrService } from './qr.service';
 
 const invalid = () =>
@@ -26,6 +27,7 @@ export class VerificationService {
     private readonly audit: AuditService,
     private readonly qr: QrService,
     private readonly ledger: LedgerPort,
+    private readonly dossierKey: DossierSigner,
   ) {}
 
   async issue(actor: Actor, id: string, meta: Meta) {
@@ -62,7 +64,8 @@ export class VerificationService {
     return { token, url: `${config().VERIFY_BASE_URL.replace(/\/$/, '')}/v/${token}` };
   }
 
-  keys() {
+  async keys() {
+    const dossier = await this.dossierKey.publicKey();
     return {
       keys: [
         {
@@ -71,6 +74,7 @@ export class VerificationService {
           publicKey: this.qr.publicRaw.toString('base64url'),
           use: 'qr' as const,
         },
+        { ...dossier, alg: 'Ed25519' as const, use: 'dossier' as const },
       ],
     };
   }

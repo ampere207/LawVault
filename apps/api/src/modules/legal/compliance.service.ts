@@ -55,6 +55,22 @@ export class ComplianceService {
 
   async report(actor: Actor, caseId: string, meta: Meta) {
     await this.access.authorize(actor, 'dossier.view', caseId, meta);
+    const r = await this.evaluateCase(caseId);
+    await this.audit.record({
+      ...actorFields(actor),
+      action: 'compliance.evaluate',
+      resourceType: 'Case',
+      resourceId: caseId,
+      caseId,
+      result: 'ALLOW',
+      reason: `${r.ruleSet}: ${r.summary.blockers} blocker(s), ${r.summary.warnings} warning(s)`,
+      ...meta,
+    });
+    return r;
+  }
+
+  /** The rule results for a case, unaudited: callers authorize and audit (report, dossier generation). */
+  async evaluateCase(caseId: string) {
     const rules = complianceRules();
     const snap = await this.snapshot(caseId);
     const refs = await this.refs(rules.rules.flatMap((r) => (r.legalRef ? [r.legalRef] : [])));
@@ -82,16 +98,6 @@ export class ComplianceService {
       );
     const flagged = (sev: string) =>
       results.filter((r) => r.status === 'FLAG' && r.severity === sev).length;
-    await this.audit.record({
-      ...actorFields(actor),
-      action: 'compliance.evaluate',
-      resourceType: 'Case',
-      resourceId: caseId,
-      caseId,
-      result: 'ALLOW',
-      reason: `${rules.ruleSet}: ${flagged('BLOCKER')} blocker(s), ${flagged('WARN')} warning(s)`,
-      ...meta,
-    });
     return {
       caseId,
       ruleSet: rules.ruleSet,

@@ -930,6 +930,77 @@ paths:
         - MFA_REQUIRED
         - NOT_FOUND
         - ANALYSIS_UNAVAILABLE
+  /cases/{id}/dossiers:
+    get:
+      operationId: listDossiers
+      summary: Dossiers generated for a case, newest first.
+      tags:
+        - dossier
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DossierList"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+    post:
+      operationId: createDossier
+      summary: "Generate a dossier: Typst PDF (PAdES-signed), signed manifest, encrypted storage, ledger registration. Send an Idempotency-Key header."
+      tags:
+        - dossier
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateDossierRequest"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Dossier"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND, VALIDATION_FAILED, NO_EVIDENCE, RENDERER_UNAVAILABLE, STORAGE_UNAVAILABLE."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+        - VALIDATION_FAILED
+        - NO_EVIDENCE
+        - RENDERER_UNAVAILABLE
+        - STORAGE_UNAVAILABLE
   /cases/{id}/evidence:
     get:
       operationId: listCaseEvidence
@@ -1579,6 +1650,102 @@ paths:
         - VALIDATION_FAILED
         - ENROLL_CODE_INVALID
         - KEY_INVALID
+  /dossiers/{id}:
+    get:
+      operationId: getDossier
+      summary: One dossier.
+      tags:
+        - dossier
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Dossier"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+  /dossiers/{id}/manifest:
+    get:
+      operationId: getDossierManifest
+      summary: "dossier-manifest.json: the manifest and its Ed25519 signature."
+      tags:
+        - dossier
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DossierManifestFile"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+  /dossiers/{id}/pdf:
+    get:
+      operationId: getDossierPdf
+      summary: The signed PDF, served only after the stored copy decrypts and matches pdfSha256 (X-Dossier-Sha256 carries it for re-hashing).
+      tags:
+        - dossier
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK (raw bytes)
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND, INTEGRITY_MISMATCH, STORAGE_UNAVAILABLE."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+        - INTEGRITY_MISMATCH
+        - STORAGE_UNAVAILABLE
   /evidence/{id}:
     get:
       operationId: getEvidence
@@ -2387,10 +2554,41 @@ paths:
         - UNAUTHENTICATED
         - FORBIDDEN
         - MFA_REQUIRED
+  /public/dossiers/verify/{token}:
+    get:
+      operationId: publicVerifyDossier
+      summary: "Public (no login, rate-limited): registered hashes of the dossier a QR token names, checked against the ledger."
+      tags:
+        - public
+      security: []
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 20
+            maxLength: 1400
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicDossierVerification"
+        default:
+          description: "Problem details. Possible codes: TOKEN_INVALID, RATE_LIMITED."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - TOKEN_INVALID
+        - RATE_LIMITED
   /public/keys:
     get:
       operationId: publicKeys
-      summary: Public keys that sign QR tokens, so verifiers can check signatures themselves.
+      summary: Public keys that sign QR tokens and dossier manifests, so verifiers can check them themselves.
       tags:
         - public
       security: []
@@ -3386,11 +3584,14 @@ components:
               type: boolean
             viewCompliance:
               type: boolean
+            generateDossier:
+              type: boolean
           required:
             - manageMembers
             - upload
             - edit
             - viewCompliance
+            - generateDossier
       required:
         - id
         - code
@@ -4057,6 +4258,17 @@ components:
       required:
         - title
         - policeStation
+    CreateDossierRequest:
+      type: object
+      properties:
+        evidenceIds:
+          description: Items to include; default every item of the case that has not been disposed.
+          minItems: 1
+          maxItems: 1000
+          type: array
+          items:
+            type: string
+            format: uuid
     CreateTaskRequest:
       type: object
       properties:
@@ -4522,6 +4734,259 @@ components:
         - ACTIVE
         - REVOKED
       description: "PENDING_LEDGER: saved, waiting for the ledger registry; captures are accepted once ACTIVE."
+    Dossier:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          description: LV-DOS-YYYY-NNNN
+        caseId:
+          type: string
+          format: uuid
+        status:
+          $ref: "#/components/schemas/DossierStatus"
+        evidenceCount:
+          type: integer
+        ruleSet:
+          type: string
+        generator:
+          type: string
+        contentSha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+          description: SHA-256 of the JCS-canonical model the PDF was rendered from.
+        pdfSha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        pdfSize:
+          type: integer
+        manifestSha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+          description: SHA-256 of the JCS-canonical manifest (registered and signed).
+        keyId:
+          type: string
+          description: Ed25519 manifest-signing key id (see /public/keys).
+        signerCertSha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+          description: SHA-256 of the PAdES signing certificate (LawVault demo CA, not a CCA-licensed CA).
+        blockers:
+          type: integer
+        warnings:
+          type: integer
+        tsa:
+          anyOf:
+            - type: object
+              properties:
+                name:
+                  type: string
+                genTime:
+                  type: string
+                  format: date-time
+              required:
+                - name
+                - genTime
+            - type: "null"
+          description: RFC 3161 timestamp over contentSha256; null when no TSA answered.
+        registeredTxId:
+          type:
+            - string
+            - "null"
+        registeredAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+        createdBy:
+          anyOf:
+            - $ref: "#/components/schemas/PersonRef"
+            - type: "null"
+        createdAt:
+          type: string
+          format: date-time
+        verifyUrl:
+          type: string
+          description: Verify-portal link printed as the cover QR code.
+      required:
+        - id
+        - code
+        - caseId
+        - status
+        - evidenceCount
+        - ruleSet
+        - generator
+        - contentSha256
+        - pdfSha256
+        - pdfSize
+        - manifestSha256
+        - keyId
+        - signerCertSha256
+        - blockers
+        - warnings
+        - tsa
+        - registeredTxId
+        - registeredAt
+        - createdBy
+        - createdAt
+        - verifyUrl
+    DossierList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Dossier"
+      required:
+        - items
+    DossierManifest:
+      type: object
+      properties:
+        format:
+          type: string
+          const: lawvault-dossier-manifest/1
+        dossierId:
+          type: string
+          format: uuid
+        code:
+          type: string
+        caseCode:
+          type: string
+        generatedAt:
+          type: string
+          format: date-time
+        generator:
+          type: string
+        ruleSet:
+          type: string
+        contentSha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        pdfSha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        signerCertSha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        tsa:
+          anyOf:
+            - type: object
+              properties:
+                name:
+                  type: string
+                genTime:
+                  type: string
+                  format: date-time
+                tokenSha256:
+                  type: string
+                  pattern: ^[0-9a-f]{64}$
+              required:
+                - name
+                - genTime
+                - tokenSha256
+            - type: "null"
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              evidenceId:
+                type: string
+                format: uuid
+              code:
+                type: string
+              sha256:
+                type: string
+                pattern: ^[0-9a-f]{64}$
+              ledgerTx:
+                type:
+                  - string
+                  - "null"
+              custodyEvents:
+                type: integer
+              lastCustodySeq:
+                type: integer
+              anchor:
+                type:
+                  - string
+                  - "null"
+            required:
+              - evidenceId
+              - code
+              - sha256
+              - ledgerTx
+              - custodyEvents
+              - lastCustodySeq
+              - anchor
+        warnings:
+          type: array
+          items:
+            type: object
+            properties:
+              rule:
+                type: string
+              severity:
+                type: string
+                enum:
+                  - INFO
+                  - WARN
+                  - BLOCKER
+              evidenceIds:
+                type: array
+                items:
+                  type: string
+                  format: uuid
+            required:
+              - rule
+              - severity
+              - evidenceIds
+      required:
+        - format
+        - dossierId
+        - code
+        - caseCode
+        - generatedAt
+        - generator
+        - ruleSet
+        - contentSha256
+        - pdfSha256
+        - signerCertSha256
+        - tsa
+        - items
+        - warnings
+    DossierManifestFile:
+      type: object
+      properties:
+        manifest:
+          $ref: "#/components/schemas/DossierManifest"
+        signature:
+          type: object
+          properties:
+            alg:
+              type: string
+              const: Ed25519
+            kid:
+              type: string
+            value:
+              type: string
+              description: base64url signature over the JCS-canonical manifest bytes.
+          required:
+            - alg
+            - kid
+            - value
+      required:
+        - manifest
+        - signature
+    DossierStatus:
+      type: string
+      enum:
+        - REGISTERING
+        - REGISTERED
+        - FAILED
+      description: "REGISTERING: RegisterDossier is queued for the ledger. FAILED: the ledger refused it."
     EnrollableUsers:
       type: object
       properties:
@@ -5698,6 +6163,70 @@ components:
         - status
         - code
       description: RFC 9457 problem details with a stable `code`.
+    PublicDossierVerification:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+            - DOSSIER
+        code:
+          type: string
+        generatedAt:
+          type: string
+          format: date-time
+        evidenceCount:
+          type: integer
+        pdfSha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        manifestSha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        keyId:
+          type: string
+        signerCertSha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        blockers:
+          type: integer
+        warnings:
+          type: integer
+        ledger:
+          type: object
+          properties:
+            state:
+              type: string
+              enum:
+                - CONFIRMED
+                - DIFFERS
+                - UNAVAILABLE
+                - NOT_REGISTERED
+              description: "CONFIRMED: the ledger record holds these PDF and manifest hashes right now."
+            txId:
+              type:
+                - string
+                - "null"
+          required:
+            - state
+            - txId
+        anchor:
+          type:
+            - string
+            - "null"
+      required:
+        - kind
+        - code
+        - generatedAt
+        - evidenceCount
+        - pdfSha256
+        - manifestSha256
+        - keyId
+        - signerCertSha256
+        - blockers
+        - warnings
+        - ledger
+        - anchor
     PublicKeys:
       type: object
       properties:
@@ -5716,7 +6245,9 @@ components:
                 description: Raw 32-byte key, base64url.
               use:
                 type: string
-                const: qr
+                enum:
+                  - qr
+                  - dossier
             required:
               - kid
               - alg

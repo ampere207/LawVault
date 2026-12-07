@@ -71,6 +71,11 @@ type Req = Record<string, unknown> & {
 };
 
 const fail = (code: string, msg: string) => new LedgerRuleError(code, msg);
+// Chaincode validate.go patterns.
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const SHA256 = /^[0-9a-f]{64}$/;
+const CASE_CODE = /^LV-CASE-\d{4}-\d{4,}$/;
+const ID = /^[A-Za-z0-9._:-]{1,100}$/;
 
 /**
  * In-process ledger for tests and Fabric-less dev. Implements the rules the API relies on with the chaincode's error
@@ -84,6 +89,8 @@ export class MockLedger extends LedgerPort {
   private readonly idem = new Map<string, string>();
   private readonly devices = new Map<string, { id: string; org: OrgCode; revoked: boolean }>();
   private readonly approvals = new Map<string, LedgerApproval>();
+  /** Write-once registry records (chaincode registry.go putNew), keyed "TYPE:id". */
+  private readonly records = new Map<string, Record<string, unknown>>();
   /** Test clock offset (ms) so expiry can be exercised. */
   clockSkewMs = 0;
   private now = () => new Date(Date.now() + this.clockSkewMs);
@@ -106,6 +113,13 @@ export class MockLedger extends LedgerPort {
 
   evaluate(_org: OrgCode, fn: string, arg: string): Promise<string> {
     if (this.down) return Promise.reject(new LedgerUnavailable('mock ledger is down'));
+    if (fn === 'GetDossier' || fn === 'GetAnchor') {
+      const type = fn === 'GetDossier' ? 'DOSSIER' : 'ANCHOR';
+      const rec = this.records.get(`${type}:${arg}`);
+      return rec
+        ? Promise.resolve(JSON.stringify(rec))
+        : Promise.reject(fail('NOT_FOUND', `${type} ${arg} not found`));
+    }
     const e = this.evidence.get(arg);
     if (!e) return Promise.reject(fail('NOT_FOUND', `evidence ${arg} is not registered`));
     if (fn === 'GetEvidence') return Promise.resolve(JSON.stringify(e));
@@ -116,6 +130,8 @@ export class MockLedger extends LedgerPort {
 
   private apply(org: OrgCode, fn: string, r: Req, txId: string): LedgerReceipt {
     if (fn === 'RegisterDevice' || fn === 'RevokeDevice') return this.device(org, fn, r, txId);
+    if (fn === 'RegisterDossier') return this.dossier(org, r, txId);
+    if (fn === 'RecordAnchor') return this.anchor(org, r, txId);
     if (fn === 'CreateApproval' || fn === 'DecideApproval' || fn === 'CancelApproval')
       return { approval: this.approval(org, fn, r, txId) } as unknown as LedgerReceipt;
     if (fn === 'RegisterEvidence') {
@@ -411,6 +427,70 @@ export class MockLedger extends LedgerPort {
       d.revoked = true;
     }
     return { ...this.devices.get(id), txId } as unknown as LedgerReceipt;
+  }
+
+  /** RegisterDossier (chaincode registry.go): same field checks, write-once by id. */
+  private dossier(org: OrgCode, r: Req, txId: string): LedgerReceipt {
+    const id = String(r.id);
+    if (!ID.test(id)) throw fail('INVALID', 'id is malformed');
+    if (this.records.has(`DOSSIER:${id}`))
+      throw fail('ALREADY_REGISTERED', `DOSSIER ${id} already exists`);
+    if (!CASE_CODE.test(String(r.caseCode))) throw fail('INVALID', 'caseCode is malformed');
+    for (const f of ['pdfSha256', 'manifestSha256'] as const)
+      if (!SHA256.test(String(r[f]))) throw fail('INVALID', `${f} is malformed`);
+    const gv = String(r.generatorVersion ?? '');
+    if (!gv || gv.length > 50) throw fail('INVALID', 'generatorVersion is required');
+    const ids = r.evidenceIds;
+    if (!Array.isArray(ids) || ids.length === 0 || ids.length > 1000)
+      throw fail('INVALID', 'evidenceIds must hold 1 to 1000 ids');
+    if (!ids.every((x) => typeof x === 'string' && UUID.test(x)))
+      throw fail('INVALID', 'evidenceId is malformed');
+    const rec = {
+      docType: 'dossier',
+      id,
+      caseCode: r.caseCode,
+      pdfSha256: r.pdfSha256,
+      manifestSha256: r.manifestSha256,
+      evidenceIds: ids,
+      generatorVersion: gv,
+      org,
+      registeredAt: this.now().toISOString(),
+      txId,
+    };
+    this.records.set(`DOSSIER:${id}`, rec);
+    return structuredClone(rec) as unknown as LedgerReceipt;
+  }
+
+  /** RecordAnchor (chaincode registry.go): write-once public-anchor record. */
+  private anchor(org: OrgCode, r: Req, txId: string): LedgerReceipt {
+    const id = String(r.id);
+    if (!ID.test(id)) throw fail('INVALID', 'id is malformed');
+    if (this.records.has(`ANCHOR:${id}`))
+      throw fail('ALREADY_REGISTERED', `ANCHOR ${id} already exists`);
+    if (!SHA256.test(String(r.merkleRoot))) throw fail('INVALID', 'merkleRoot is malformed');
+    if (r.network !== 'POLYGON_AMOY' && r.network !== 'OTS')
+      throw fail('INVALID', 'network is not allowed');
+    if (r.network === 'POLYGON_AMOY' && !/^0x[0-9a-f]{64}$/.test(String(r.externalTxHash)))
+      throw fail('INVALID', 'externalTxHash is malformed');
+    const n = (k: string) => Number(r[k] ?? 0);
+    if (n('batchId') < 1 || n('eventCount') < 1 || n('toBlock') < n('fromBlock'))
+      throw fail('INVALID', 'batchId, eventCount or block range is out of bounds');
+    const rec = {
+      docType: 'anchor',
+      id,
+      batchId: n('batchId'),
+      fromBlock: n('fromBlock'),
+      toBlock: n('toBlock'),
+      eventCount: n('eventCount'),
+      merkleRoot: r.merkleRoot,
+      network: r.network,
+      externalTxHash: r.externalTxHash ?? '',
+      org,
+      recordedAt: this.now().toISOString(),
+      txId,
+    };
+    this.records.set(`ANCHOR:${id}`, rec);
+    return structuredClone(rec) as unknown as LedgerReceipt;
   }
 
   private append(

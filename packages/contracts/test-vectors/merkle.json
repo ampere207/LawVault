@@ -1,0 +1,278 @@
+{
+  "description": "RFC 6962-style Merkle trees for public anchoring (spec 9.8): leafHash = SHA-256(0x00 || leaf), node = SHA-256(0x01 || left || right), an odd last node is promoted unchanged. Proof steps run leaf to root; position says which side the sibling is on.",
+  "generator": "packages/contracts/scripts/gen_vectors.py (hashlib; TS implementations must agree)",
+  "cases": [
+    {
+      "name": "1 leaves",
+      "leaves": [
+        "e58c5bbc79fd6eaea3a62e5d77a8d32df8111bb1006da39d8e9d788be4c0e388"
+      ],
+      "root": "e8f64e0d63212d13c67dff2588465535c03ec64abd5008a6d4b1d7b3a18c1cb2",
+      "proofs": [
+        []
+      ]
+    },
+    {
+      "name": "2 leaves",
+      "leaves": [
+        "e58c5bbc79fd6eaea3a62e5d77a8d32df8111bb1006da39d8e9d788be4c0e388",
+        "b3acc5080ac0ae61bc5f4f033f6311ef170841f10ae20d1215a7a4ec2b9e0775"
+      ],
+      "root": "eddfc756f13562b4ce2ac8b3e9887bac07afa9b6a6152b62a628548a1d2fb789",
+      "proofs": [
+        [
+          {
+            "sibling": "686e5ebac3ade4301cda17d255cf4d9ae11a1b785e3f8b8b3817b0ebd9c62966",
+            "position": "right"
+          }
+        ],
+        [
+          {
+            "sibling": "e8f64e0d63212d13c67dff2588465535c03ec64abd5008a6d4b1d7b3a18c1cb2",
+            "position": "left"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "3 leaves",
+      "leaves": [
+        "e58c5bbc79fd6eaea3a62e5d77a8d32df8111bb1006da39d8e9d788be4c0e388",
+        "b3acc5080ac0ae61bc5f4f033f6311ef170841f10ae20d1215a7a4ec2b9e0775",
+        "5e99d0785612f453bfc4908c8a418b789dd968393157e565cb32ccc4f6498973"
+      ],
+      "root": "d7da99d5ce35d0054709d922eccf531298130df277f0cbf5628a3e682b0fbcf0",
+      "proofs": [
+        [
+          {
+            "sibling": "686e5ebac3ade4301cda17d255cf4d9ae11a1b785e3f8b8b3817b0ebd9c62966",
+            "position": "right"
+          },
+          {
+            "sibling": "fca20c1f10ecf12fb28721634539db4e15dc63e4a863c72a4b0ac940088fb31f",
+            "position": "right"
+          }
+        ],
+        [
+          {
+            "sibling": "e8f64e0d63212d13c67dff2588465535c03ec64abd5008a6d4b1d7b3a18c1cb2",
+            "position": "left"
+          },
+          {
+            "sibling": "fca20c1f10ecf12fb28721634539db4e15dc63e4a863c72a4b0ac940088fb31f",
+            "position": "right"
+          }
+        ],
+        [
+          {
+            "sibling": "eddfc756f13562b4ce2ac8b3e9887bac07afa9b6a6152b62a628548a1d2fb789",
+            "position": "left"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "5 leaves",
+      "leaves": [
+        "e58c5bbc79fd6eaea3a62e5d77a8d32df8111bb1006da39d8e9d788be4c0e388",
+        "b3acc5080ac0ae61bc5f4f033f6311ef170841f10ae20d1215a7a4ec2b9e0775",
+        "5e99d0785612f453bfc4908c8a418b789dd968393157e565cb32ccc4f6498973",
+        "d0c01a78ca63a5c253853035b892be15f38fae43ebeb1a2904ab98eafcb1a671",
+        "b88c2e099b7de2c69ed94eb5a8af1d80b21831e562434bd581880b133ced4501"
+      ],
+      "root": "aae09b80e13165a6c5844f70b4d9169e8c5d58e909c763e6e625465be8e1c406",
+      "proofs": [
+        [
+          {
+            "sibling": "686e5ebac3ade4301cda17d255cf4d9ae11a1b785e3f8b8b3817b0ebd9c62966",
+            "position": "right"
+          },
+          {
+            "sibling": "585d53d7a664679ef52c88c61a55425c87d18c56610776da22daa7d8a11eac42",
+            "position": "right"
+          },
+          {
+            "sibling": "b95b6e3c2f35062a62f619e87430c63869031ed5a384d6918a48b95e7df77db6",
+            "position": "right"
+          }
+        ],
+        [
+          {
+            "sibling": "e8f64e0d63212d13c67dff2588465535c03ec64abd5008a6d4b1d7b3a18c1cb2",
+            "position": "left"
+          },
+          {
+            "sibling": "585d53d7a664679ef52c88c61a55425c87d18c56610776da22daa7d8a11eac42",
+            "position": "right"
+          },
+          {
+            "sibling": "b95b6e3c2f35062a62f619e87430c63869031ed5a384d6918a48b95e7df77db6",
+            "position": "right"
+          }
+        ],
+        [
+          {
+            "sibling": "15e883cddaeeb4c1f850cdd1b7d4687b9298a795d5ce408b03b5f258328973d5",
+            "position": "right"
+          },
+          {
+            "sibling": "eddfc756f13562b4ce2ac8b3e9887bac07afa9b6a6152b62a628548a1d2fb789",
+            "position": "left"
+          },
+          {
+            "sibling": "b95b6e3c2f35062a62f619e87430c63869031ed5a384d6918a48b95e7df77db6",
+            "position": "right"
+          }
+        ],
+        [
+          {
+            "sibling": "fca20c1f10ecf12fb28721634539db4e15dc63e4a863c72a4b0ac940088fb31f",
+            "position": "left"
+          },
+          {
+            "sibling": "eddfc756f13562b4ce2ac8b3e9887bac07afa9b6a6152b62a628548a1d2fb789",
+            "position": "left"
+          },
+          {
+            "sibling": "b95b6e3c2f35062a62f619e87430c63869031ed5a384d6918a48b95e7df77db6",
+            "position": "right"
+          }
+        ],
+        [
+          {
+            "sibling": "476fe8fd3a2f7f174dd00a47b5ae5081d3517252a21e0c59555c3d49de033008",
+            "position": "left"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "8 leaves",
+      "leaves": [
+        "e58c5bbc79fd6eaea3a62e5d77a8d32df8111bb1006da39d8e9d788be4c0e388",
+        "b3acc5080ac0ae61bc5f4f033f6311ef170841f10ae20d1215a7a4ec2b9e0775",
+        "5e99d0785612f453bfc4908c8a418b789dd968393157e565cb32ccc4f6498973",
+        "d0c01a78ca63a5c253853035b892be15f38fae43ebeb1a2904ab98eafcb1a671",
+        "b88c2e099b7de2c69ed94eb5a8af1d80b21831e562434bd581880b133ced4501",
+        "5e8d23039b6e47dd7d29ec7be33dc87eec6c0428b1890d96233394ba5dfb02e2",
+        "5ad608f49b60b63390c0908022c8be4576c3f0239c7dbff797897086fef595d6",
+        "4b9fb0215ef3310016a43b665bc23bba3a82305a141fa1aaf88465dba6983cfb"
+      ],
+      "root": "3b01b4debf4d7e768982da500f2f61954b4ff8230a797176bcf012642395cee2",
+      "proofs": [
+        [
+          {
+            "sibling": "686e5ebac3ade4301cda17d255cf4d9ae11a1b785e3f8b8b3817b0ebd9c62966",
+            "position": "right"
+          },
+          {
+            "sibling": "585d53d7a664679ef52c88c61a55425c87d18c56610776da22daa7d8a11eac42",
+            "position": "right"
+          },
+          {
+            "sibling": "695e14db05636a65d1f67e2cbeb59f40e103b8c348d0d21833bcd8e890d232ab",
+            "position": "right"
+          }
+        ],
+        [
+          {
+            "sibling": "e8f64e0d63212d13c67dff2588465535c03ec64abd5008a6d4b1d7b3a18c1cb2",
+            "position": "left"
+          },
+          {
+            "sibling": "585d53d7a664679ef52c88c61a55425c87d18c56610776da22daa7d8a11eac42",
+            "position": "right"
+          },
+          {
+            "sibling": "695e14db05636a65d1f67e2cbeb59f40e103b8c348d0d21833bcd8e890d232ab",
+            "position": "right"
+          }
+        ],
+        [
+          {
+            "sibling": "15e883cddaeeb4c1f850cdd1b7d4687b9298a795d5ce408b03b5f258328973d5",
+            "position": "right"
+          },
+          {
+            "sibling": "eddfc756f13562b4ce2ac8b3e9887bac07afa9b6a6152b62a628548a1d2fb789",
+            "position": "left"
+          },
+          {
+            "sibling": "695e14db05636a65d1f67e2cbeb59f40e103b8c348d0d21833bcd8e890d232ab",
+            "position": "right"
+          }
+        ],
+        [
+          {
+            "sibling": "fca20c1f10ecf12fb28721634539db4e15dc63e4a863c72a4b0ac940088fb31f",
+            "position": "left"
+          },
+          {
+            "sibling": "eddfc756f13562b4ce2ac8b3e9887bac07afa9b6a6152b62a628548a1d2fb789",
+            "position": "left"
+          },
+          {
+            "sibling": "695e14db05636a65d1f67e2cbeb59f40e103b8c348d0d21833bcd8e890d232ab",
+            "position": "right"
+          }
+        ],
+        [
+          {
+            "sibling": "a7f965ed4859d85adb2a31e964308062328c819d74040ba102840acbe0b0fc1e",
+            "position": "right"
+          },
+          {
+            "sibling": "272f1f2f9341387222ced2d1c9b90c602fb94941967901bd8b44ddda29cdb255",
+            "position": "right"
+          },
+          {
+            "sibling": "476fe8fd3a2f7f174dd00a47b5ae5081d3517252a21e0c59555c3d49de033008",
+            "position": "left"
+          }
+        ],
+        [
+          {
+            "sibling": "b95b6e3c2f35062a62f619e87430c63869031ed5a384d6918a48b95e7df77db6",
+            "position": "left"
+          },
+          {
+            "sibling": "272f1f2f9341387222ced2d1c9b90c602fb94941967901bd8b44ddda29cdb255",
+            "position": "right"
+          },
+          {
+            "sibling": "476fe8fd3a2f7f174dd00a47b5ae5081d3517252a21e0c59555c3d49de033008",
+            "position": "left"
+          }
+        ],
+        [
+          {
+            "sibling": "0f010b878c1e74847abfb0a89ac7e7d3ac95a81b6fb6134e6f677b3448613a23",
+            "position": "right"
+          },
+          {
+            "sibling": "50ad14a7a44fc8169515826c72590afd4acbaea7d4b8422c9b83231098d43d5b",
+            "position": "left"
+          },
+          {
+            "sibling": "476fe8fd3a2f7f174dd00a47b5ae5081d3517252a21e0c59555c3d49de033008",
+            "position": "left"
+          }
+        ],
+        [
+          {
+            "sibling": "0ea16e275ed050629ad52446fa6b05152929134a263194df64b07336d1391fbf",
+            "position": "left"
+          },
+          {
+            "sibling": "50ad14a7a44fc8169515826c72590afd4acbaea7d4b8422c9b83231098d43d5b",
+            "position": "left"
+          },
+          {
+            "sibling": "476fe8fd3a2f7f174dd00a47b5ae5081d3517252a21e0c59555c3d49de033008",
+            "position": "left"
+          }
+        ]
+      ]
+    }
+  ]
+}

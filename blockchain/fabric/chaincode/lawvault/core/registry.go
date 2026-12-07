@@ -232,3 +232,52 @@ func RegisterDossier(l Ledger, raw string) (string, error) {
 }
 
 func GetDossier(l Ledger, id string) (string, error) { return getRecord(l, "DOSSIER", id) }
+
+// Anchor records a public anchor of a batch of ledger events (spec §9.8), written after the external
+// transaction has the configured confirmations. The root is what the public chain holds for batchId.
+type Anchor struct {
+	DocType        string `json:"docType"`
+	ID             string `json:"id"`
+	BatchID        uint64 `json:"batchId"`
+	FromBlock      uint64 `json:"fromBlock"`
+	ToBlock        uint64 `json:"toBlock"`
+	EventCount     uint64 `json:"eventCount"`
+	MerkleRoot     string `json:"merkleRoot"`
+	Network        string `json:"network"`
+	ExternalTxHash string `json:"externalTxHash"`
+	Org            string `json:"org"`
+	RecordedAt     string `json:"recordedAt"`
+	TxID           string `json:"txId"`
+}
+
+// RecordAnchor stores an anchor record, write-once per id.
+func RecordAnchor(l Ledger, raw string) (string, error) {
+	var r struct {
+		IdempotencyKey string `json:"idempotencyKey"`
+		Anchor
+	}
+	if err := json.Unmarshal([]byte(raw), &r); err != nil {
+		return "", fail("INVALID", "request is not valid JSON")
+	}
+	return putNew(l, r.IdempotencyKey, "ANCHOR", r.ID, "AnchorRecorded", func(org, at string) (any, error) {
+		if err := match("merkleRoot", r.MerkleRoot, reSha256); err != nil {
+			return nil, err
+		}
+		if err := oneOf("network", r.Network, anchorNetworks); err != nil {
+			return nil, err
+		}
+		if r.Network == "POLYGON_AMOY" {
+			if err := match("externalTxHash", r.ExternalTxHash, reEvmTx); err != nil {
+				return nil, err
+			}
+		}
+		if r.BatchID < 1 || r.EventCount < 1 || r.ToBlock < r.FromBlock {
+			return nil, fail("INVALID", "batchId, eventCount or block range is out of bounds")
+		}
+		a := r.Anchor
+		a.DocType, a.Org, a.RecordedAt, a.TxID = "anchor", org, at, l.TxID()
+		return a, nil
+	})
+}
+
+func GetAnchor(l Ledger, id string) (string, error) { return getRecord(l, "ANCHOR", id) }

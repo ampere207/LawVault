@@ -6,7 +6,7 @@ COPY pyproject.toml uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev --no-install-project
 COPY lawvault_ai ./lawvault_ai
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev
-RUN useradd --system --uid 10001 ai
+RUN useradd --system --uid 10001 ai && mkdir -p /var/lib/lawvault/dossier-pki && chown ai /var/lib/lawvault/dossier-pki
 USER ai
 EXPOSE 8000
 CMD ["/app/.venv/bin/uvicorn", "lawvault_ai.main:app", "--host", "0.0.0.0", "--port", "8000"]

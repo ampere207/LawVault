@@ -53,6 +53,7 @@ import 'package:lawvault_api/src/model/correlation_suggestion.dart';
 import 'package:lawvault_api/src/model/create_approval_request.dart';
 import 'package:lawvault_api/src/model/create_capture_request.dart';
 import 'package:lawvault_api/src/model/create_case_request.dart';
+import 'package:lawvault_api/src/model/create_dossier_request.dart';
 import 'package:lawvault_api/src/model/create_task_request.dart';
 import 'package:lawvault_api/src/model/create_upload_request.dart';
 import 'package:lawvault_api/src/model/create_user_request.dart';
@@ -70,6 +71,15 @@ import 'package:lawvault_api/src/model/decide_approval_request.dart';
 import 'package:lawvault_api/src/model/derivative.dart';
 import 'package:lawvault_api/src/model/device.dart';
 import 'package:lawvault_api/src/model/device_list.dart';
+import 'package:lawvault_api/src/model/dossier.dart';
+import 'package:lawvault_api/src/model/dossier_list.dart';
+import 'package:lawvault_api/src/model/dossier_manifest.dart';
+import 'package:lawvault_api/src/model/dossier_manifest_file.dart';
+import 'package:lawvault_api/src/model/dossier_manifest_file_signature.dart';
+import 'package:lawvault_api/src/model/dossier_manifest_items_inner.dart';
+import 'package:lawvault_api/src/model/dossier_manifest_tsa.dart';
+import 'package:lawvault_api/src/model/dossier_manifest_warnings_inner.dart';
+import 'package:lawvault_api/src/model/dossier_tsa.dart';
 import 'package:lawvault_api/src/model/enroll_code.dart';
 import 'package:lawvault_api/src/model/enroll_code_request.dart';
 import 'package:lawvault_api/src/model/enrollable_users.dart';
@@ -112,6 +122,8 @@ import 'package:lawvault_api/src/model/mfa_enroll_response.dart';
 import 'package:lawvault_api/src/model/mfa_verify_request.dart';
 import 'package:lawvault_api/src/model/person_ref.dart';
 import 'package:lawvault_api/src/model/problem.dart';
+import 'package:lawvault_api/src/model/public_dossier_verification.dart';
+import 'package:lawvault_api/src/model/public_dossier_verification_ledger.dart';
 import 'package:lawvault_api/src/model/public_keys.dart';
 import 'package:lawvault_api/src/model/public_keys_keys_inner.dart';
 import 'package:lawvault_api/src/model/public_verification.dart';
@@ -336,6 +348,9 @@ ReturnType deserialize<ReturnType, BaseType>(
     case 'CreateCaseRequest':
       return CreateCaseRequest.fromJson(value as Map<String, dynamic>)
           as ReturnType;
+    case 'CreateDossierRequest':
+      return CreateDossierRequest.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
     case 'CreateTaskRequest':
       return CreateTaskRequest.fromJson(value as Map<String, dynamic>)
           as ReturnType;
@@ -385,6 +400,35 @@ ReturnType deserialize<ReturnType, BaseType>(
     case 'DeviceList':
       return DeviceList.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'DeviceStatus':
+    case 'Dossier':
+      return Dossier.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'DossierList':
+      return DossierList.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'DossierManifest':
+      return DossierManifest.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'DossierManifestFile':
+      return DossierManifestFile.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'DossierManifestFileSignature':
+      return DossierManifestFileSignature.fromJson(
+            value as Map<String, dynamic>,
+          )
+          as ReturnType;
+    case 'DossierManifestItemsInner':
+      return DossierManifestItemsInner.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'DossierManifestTsa':
+      return DossierManifestTsa.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'DossierManifestWarningsInner':
+      return DossierManifestWarningsInner.fromJson(
+            value as Map<String, dynamic>,
+          )
+          as ReturnType;
+    case 'DossierStatus':
+    case 'DossierTsa':
+      return DossierTsa.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'EnrollCode':
       return EnrollCode.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'EnrollCodeRequest':
@@ -506,6 +550,14 @@ ReturnType deserialize<ReturnType, BaseType>(
       return PersonRef.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'Problem':
       return Problem.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'PublicDossierVerification':
+      return PublicDossierVerification.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'PublicDossierVerificationLedger':
+      return PublicDossierVerificationLedger.fromJson(
+            value as Map<String, dynamic>,
+          )
+          as ReturnType;
     case 'PublicKeys':
       return PublicKeys.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'PublicKeysKeysInner':

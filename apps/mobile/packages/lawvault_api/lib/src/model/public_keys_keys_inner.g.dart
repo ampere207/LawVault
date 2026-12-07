@@ -125,4 +125,5 @@ const _$PublicKeysKeysInnerAlgEnumEnumMap = {
 
 const _$PublicKeysKeysInnerUseEnumEnumMap = {
   PublicKeysKeysInnerUseEnum.qr: 'qr',
+  PublicKeysKeysInnerUseEnum.dossier: 'dossier',
 };

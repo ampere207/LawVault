@@ -15,6 +15,8 @@ abstract class _$CaseDetailCanCWProxy {
 
   CaseDetailCan viewCompliance(bool viewCompliance);
 
+  CaseDetailCan generateDossier(bool generateDossier);
+
   /// This function **does support** nullification of nullable fields. All `null` values passed to `non-nullable` fields will be ignored. You can also use `CaseDetailCan(...).copyWith.fieldName(...)` to override fields one at a time with nullification support.
   ///
   /// Usage
@@ -26,6 +28,7 @@ abstract class _$CaseDetailCanCWProxy {
     bool upload,
     bool edit,
     bool viewCompliance,
+    bool generateDossier,
   });
 }
 
@@ -50,6 +53,10 @@ class _$CaseDetailCanCWProxyImpl implements _$CaseDetailCanCWProxy {
       this(viewCompliance: viewCompliance);
 
   @override
+  CaseDetailCan generateDossier(bool generateDossier) =>
+      this(generateDossier: generateDossier);
+
+  @override
   /// This function **does support** nullification of nullable fields. All `null` values passed to `non-nullable` fields will be ignored. You can also use `CaseDetailCan(...).copyWith.fieldName(...)` to override fields one at a time with nullification support.
   ///
   /// Usage
@@ -61,6 +68,7 @@ class _$CaseDetailCanCWProxyImpl implements _$CaseDetailCanCWProxy {
     Object? upload = const $CopyWithPlaceholder(),
     Object? edit = const $CopyWithPlaceholder(),
     Object? viewCompliance = const $CopyWithPlaceholder(),
+    Object? generateDossier = const $CopyWithPlaceholder(),
   }) {
     return CaseDetailCan(
       manageMembers: manageMembers == const $CopyWithPlaceholder()
@@ -79,6 +87,10 @@ class _$CaseDetailCanCWProxyImpl implements _$CaseDetailCanCWProxy {
           ? _value.viewCompliance
           // ignore: cast_nullable_to_non_nullable
           : viewCompliance as bool,
+      generateDossier: generateDossier == const $CopyWithPlaceholder()
+          ? _value.generateDossier
+          // ignore: cast_nullable_to_non_nullable
+          : generateDossier as bool,
     );
   }
 }
@@ -102,6 +114,7 @@ CaseDetailCan _$CaseDetailCanFromJson(Map<String, dynamic> json) =>
           'upload',
           'edit',
           'viewCompliance',
+          'generateDossier',
         ],
       );
       final val = CaseDetailCan(
@@ -109,6 +122,7 @@ CaseDetailCan _$CaseDetailCanFromJson(Map<String, dynamic> json) =>
         upload: $checkedConvert('upload', (v) => v as bool),
         edit: $checkedConvert('edit', (v) => v as bool),
         viewCompliance: $checkedConvert('viewCompliance', (v) => v as bool),
+        generateDossier: $checkedConvert('generateDossier', (v) => v as bool),
       );
       return val;
     });
@@ -119,4 +133,5 @@ Map<String, dynamic> _$CaseDetailCanToJson(CaseDetailCan instance) =>
       'upload': instance.upload,
       'edit': instance.edit,
       'viewCompliance': instance.viewCompliance,
+      'generateDossier': instance.generateDossier,
     };

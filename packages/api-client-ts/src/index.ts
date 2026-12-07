@@ -19,4 +19,5 @@ export * from './generated/analysis/analysis';
 export * from './generated/correlation/correlation';
 export * from './generated/graph/graph';
 export * from './generated/anomalies/anomalies';
+export * from './generated/dossier/dossier';
 export * from './generated/model';

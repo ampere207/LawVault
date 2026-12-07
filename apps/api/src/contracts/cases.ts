@@ -44,6 +44,7 @@ export const CaseDetailSchema = CaseSummarySchema.extend({
     upload: z.boolean(),
     edit: z.boolean(),
     viewCompliance: z.boolean(),
+    generateDossier: z.boolean(),
   }),
 }).meta({ id: 'CaseDetail' });
 

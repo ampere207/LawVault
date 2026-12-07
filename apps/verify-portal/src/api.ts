@@ -19,7 +19,22 @@ export interface PublicKey {
   kid: string;
   alg: 'Ed25519';
   publicKey: string;
-  use: 'qr';
+  use: 'qr' | 'dossier';
+}
+/** PublicDossierVerification: registered hashes of a dossier, no case content. */
+export interface PublicDossierVerification {
+  kind: 'DOSSIER';
+  code: string;
+  generatedAt: string;
+  evidenceCount: number;
+  pdfSha256: string;
+  manifestSha256: string;
+  keyId: string;
+  signerCertSha256: string;
+  blockers: number;
+  warnings: number;
+  ledger: PublicVerification['ledger'];
+  anchor: string | null;
 }
 
 export class ApiError extends Error {
@@ -46,3 +61,5 @@ async function get<T>(path: string): Promise<T> {
 export const fetchKeys = () => get<{ keys: PublicKey[] }>('/public/keys');
 export const fetchVerification = (token: string) =>
   get<PublicVerification>(`/public/verify/${encodeURIComponent(token)}`);
+export const fetchDossierVerification = (token: string) =>
+  get<PublicDossierVerification>(`/public/dossiers/verify/${encodeURIComponent(token)}`);
