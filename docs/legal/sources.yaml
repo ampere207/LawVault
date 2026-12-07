@@ -80,3 +80,34 @@ sources:
     sha256: 245aa9bdeb3031c47a88bc7c64e859217cc3c1da5599f418debf7122b055729d
     versionNote: NCRB (MHA) Sankalan portal correspondence table, as published on 8 Dec 2026
     format: ncrb-html
+  - key: ipc-1860
+    kind: act
+    act: IPC
+    title: The Indian Penal Code, 1860 (Act No. 45 of 1860)
+    # India Code consolidated print as republished by WIPO Lex (IN158). Not India Code itself (unreachable when
+    # retrieved); a non-official copy, used with the maintainer's approval. State amendments are not loaded.
+    url: https://www.wipo.int/wipolex/en/legislation/details/22981
+    retrievedAt: 2026-12-08
+    file: infra/.data/legal/ipc-wipo.pdf
+    sha256: 1f81d285b4bc912b335596ffbba44280d49169a56c0d21572c8bf3f6b6fedd4e
+    versionNote: India Code print via WIPO Lex, amended up to Act 34 of 2019 (repealed by BNS from 1 Jul 2024)
+  - key: crpc-1973
+    kind: act
+    act: CRPC
+    title: The Code of Criminal Procedure, 1973 (Act No. 2 of 1974)
+    # India Code consolidated print as republished by WIPO Lex (IN160); see ipc-1860.
+    url: https://www.wipo.int/wipolex/en/legislation/details/22983
+    retrievedAt: 2026-12-08
+    file: infra/.data/legal/crpc-wipo.pdf
+    sha256: 2a2f5f11908b73864aee39767422909c62465b89b92e4135c4bc5a46dc03f08b
+    versionNote: India Code print via WIPO Lex, amended up to Act 34 of 2019 (repealed by BNSS from 1 Jul 2024)
+  - key: iea-1872
+    kind: act
+    act: IEA
+    title: The Indian Evidence Act, 1872 (Act No. 1 of 1872)
+    # India Code consolidated print as republished by WIPO Lex (IN162); see ipc-1860.
+    url: https://www.wipo.int/wipolex/en/legislation/details/22985
+    retrievedAt: 2026-12-08
+    file: infra/.data/legal/iea-wipo.pdf
+    sha256: 8e5a2b2734a40f6b0d00651dda1cb48769d845359d85fdb4618c5d34d07a55f5
+    versionNote: India Code print last updated 13-3-2020, via WIPO Lex (repealed by BSA from 1 Jul 2024)

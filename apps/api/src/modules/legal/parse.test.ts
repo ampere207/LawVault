@@ -47,6 +47,44 @@ describe('parseAct printing variants (synthetic, not law)', () => {
   });
 });
 
+describe('parseAct India Code consolidated prints (synthetic, not law)', () => {
+  const toc = Array.from({ length: 22 }, (_, i) => `    ${i + 1}. Rule ${i + 1}.`);
+  toc.splice(3, 0, '    3A. Inserted rule.');
+  const raw = [
+    'THE OLD TEST CODE',
+    'ARRANGEMENT OF SECTIONS',
+    ...toc,
+    '     Preamble.—WHEREAS it is expedient to test; It is hereby enacted as follows:—',
+    '     1. Rule 1.—Text one.',
+    '1. Subs. by Act 9 of 1999, s. 2.',
+    '     2. Rule 2.—Text two.',
+    '                         STATE AMENDMENT',
+    'Testland.—',
+    '     2A. Local rule.—Not central text.',
+    '     1[3.  Rule 3.—Text three.',
+    '     2[3A Inserted rule.—Text three A.',
+    '     14. Rule 4.—Text four.',
+    ...Array.from({ length: 18 }, (_, i) => `     ${i + 5}. Rule ${i + 5}.—Text ${i + 5}.`),
+  ].join('\n');
+  const r = parseAct(raw);
+  const text = (s: string) => r.sections.find((x) => x.section === s)?.text;
+
+  it('starts at the preamble, keeps only sections listed in the arrangement, drops footnotes', () => {
+    expect(r.sections.map((s) => s.section)).toEqual([
+      '1',
+      '2',
+      '3',
+      '3A',
+      '4',
+      ...Array.from({ length: 18 }, (_, i) => String(i + 5)),
+    ]);
+    expect(text('1')).toBe('Text one.');
+    expect(text('2')).toBe('Text two.');
+    expect(text('3A')).toBe('Text three A.');
+    expect(text('4')).toBe('Text four.');
+  });
+});
+
 describe('citations and mapping CSV', () => {
   it('reads common citation forms', () => {
     expect(parseCitation('BNS 303(2)')).toEqual({ act: 'BNS', section: '303', subsection: '2' });

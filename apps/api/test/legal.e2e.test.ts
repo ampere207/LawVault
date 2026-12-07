@@ -78,6 +78,16 @@ describe('legal corpus (P3.3)', () => {
     ]);
     const again = await ingestRegistry(env.db, entries(), DIR, noPdf);
     expect(again.every((r) => r.status === 'unchanged')).toBe(true);
+    // After a parser change, --reparse rebuilds the rows from the same file under the same source record.
+    const sourcesBefore = await env.db.legalSource.findMany({ orderBy: { key: 'asc' } });
+    const re = await ingestRegistry(env.db, entries(), DIR, noPdf, { reparse: true });
+    expect(re.map((r) => [r.key, r.status, r.count])).toEqual([
+      ['test-act', 'reparsed', 7],
+      ['test-mapping', 'reparsed', 2],
+    ]);
+    expect(await env.db.legalSource.findMany({ orderBy: { key: 'asc' } })).toEqual(sourcesBefore);
+    expect(await env.db.legalSection.count({ where: { current: true } })).toBe(7);
+    expect(await env.db.sectionMapping.count({ where: { current: true } })).toBe(2);
     const src = (await call('meera.investigator', 'GET', '/legal/sources')).json();
     expect(src.items).toEqual(
       expect.arrayContaining([

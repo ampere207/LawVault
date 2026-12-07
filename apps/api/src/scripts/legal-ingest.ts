@@ -18,7 +18,10 @@ const extract = (path: string) =>
   );
 
 async function main() {
-  const registry = resolve(ROOT, process.argv[2] ?? 'docs/legal/sources.yaml');
+  const registry = resolve(
+    ROOT,
+    process.argv.slice(2).find((a) => !a.startsWith('--')) ?? 'docs/legal/sources.yaml',
+  );
   const entries = readRegistry(registry);
   if (entries.length === 0) {
     console.log(`legal-ingest: ${registry} lists no sources yet — nothing to do.`);
@@ -28,7 +31,9 @@ async function main() {
     adapter: new PrismaPg({ connectionString: config().DATABASE_URL }),
   });
   try {
-    const reports = await ingestRegistry(db, entries, ROOT, extract);
+    const reports = await ingestRegistry(db, entries, ROOT, extract, {
+      reparse: process.argv.includes('--reparse'),
+    });
     for (const r of reports) {
       console.log(`${r.key.padEnd(24)} ${r.status.padEnd(10)} ${r.count} rows`);
       for (const w of r.warnings) console.log(`  ! ${w}`);

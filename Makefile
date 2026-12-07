@@ -232,8 +232,8 @@ analysis-check: ## P2.3 acceptance on the running stack: photo/video/text fixtur
 	node apps/api/dist/scripts/analysis-check.js infra/.data/analysis-fixtures
 
 .PHONY: legal-ingest
-legal-ingest: ## P3.3: load the statutes registered in docs/legal/sources.yaml (refuses files whose SHA-256 differs)
-	@$(HOST_ENV) && pnpm --filter @lawvault/api build >/dev/null && LAWVAULT_ROOT=$(CURDIR) node apps/api/dist/scripts/legal-ingest.js
+legal-ingest: ## P3.3: load the statutes in docs/legal/sources.yaml (refuses files whose SHA-256 differs; REPARSE=1 rebuilds rows after a parser change)
+	@$(HOST_ENV) && pnpm --filter @lawvault/api build >/dev/null && LAWVAULT_ROOT=$(CURDIR) node apps/api/dist/scripts/legal-ingest.js $(if $(REPARSE),--reparse,)
 
 .PHONY: eval-e8
 eval-e8: ## E8 legal retrieval (Recall@k, MRR, citation validity) on the ingested corpus -> eval/results/e8_legal.json

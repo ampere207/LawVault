@@ -32,7 +32,7 @@ export type RegistryEntry = z.infer<typeof Entry>;
 
 export interface IngestReport {
   key: string;
-  status: 'ingested' | 'unchanged';
+  status: 'ingested' | 'reparsed' | 'unchanged';
   count: number;
   warnings: string[];
 }
@@ -56,6 +56,9 @@ export async function ingestRegistry(
   entries: RegistryEntry[],
   root: string,
   extract: TextExtractor,
+  /** Re-parse files already loaded (same hash, still current) after a parser change. Rows are derived data:
+   * they are rebuilt from the same pinned file under the same source record. */
+  opts: { reparse?: boolean } = {},
 ): Promise<IngestReport[]> {
   const loaded = entries.map((e) => {
     if (e.kind === 'act' && !e.act) throw new IngestRefused(`${e.key}: an act entry needs "act"`);
@@ -74,12 +77,13 @@ export async function ingestRegistry(
     const known = await db.legalSource.findUnique({
       where: { key_fileSha256: { key: e.key, fileSha256: e.sha256 } },
     });
-    if (known) {
+    if (known && !(opts.reparse && known.current)) {
       reports.push({ key: e.key, status: 'unchanged', count: 0, warnings: [] });
       continue;
     }
     const text = path.toLowerCase().endsWith('.pdf') ? extract(path) : bytes.toString('utf8');
-    const sourceId = uuidv7();
+    const sourceId = known?.id ?? uuidv7();
+    const status = known ? 'reparsed' : 'ingested';
     const source = {
       id: sourceId,
       key: e.key,
@@ -98,22 +102,26 @@ export async function ingestRegistry(
       if (parsed.sections.length === 0)
         throw new IngestRefused(`${e.key}: no sections found (${parsed.warnings.join(' ')})`);
       await db.$transaction(async (tx) => {
-        await tx.legalSource.updateMany({
-          where: { act, current: true },
-          data: { current: false },
-        });
-        await tx.legalSection.updateMany({
-          where: { act, current: true },
-          data: { current: false },
-        });
-        await tx.legalSource.create({ data: source });
+        if (known) {
+          await tx.legalSection.deleteMany({ where: { sourceId } });
+        } else {
+          await tx.legalSource.updateMany({
+            where: { act, current: true },
+            data: { current: false },
+          });
+          await tx.legalSection.updateMany({
+            where: { act, current: true },
+            data: { current: false },
+          });
+          await tx.legalSource.create({ data: source });
+        }
         await tx.legalSection.createMany({
           data: parsed.sections.map((s) => ({ id: uuidv7(), sourceId, act, ...s })),
         });
       });
       reports.push({
         key: e.key,
-        status: 'ingested',
+        status,
         count: parsed.sections.length,
         warnings: parsed.warnings,
       });
@@ -122,24 +130,28 @@ export async function ingestRegistry(
       if (parsed.rows.length === 0)
         throw new IngestRefused(`${e.key}: no mapping rows (${parsed.warnings.join(' ')})`);
       await db.$transaction(async (tx) => {
-        const old = await tx.legalSource.findMany({ where: { key: e.key, current: true } });
-        const oldIds = old.map((o) => o.id);
-        await tx.legalSource.updateMany({
-          where: { id: { in: oldIds } },
-          data: { current: false },
-        });
-        await tx.sectionMapping.updateMany({
-          where: { sourceId: { in: oldIds } },
-          data: { current: false },
-        });
-        await tx.legalSource.create({ data: source });
+        if (known) {
+          await tx.sectionMapping.deleteMany({ where: { sourceId } });
+        } else {
+          const old = await tx.legalSource.findMany({ where: { key: e.key, current: true } });
+          const oldIds = old.map((o) => o.id);
+          await tx.legalSource.updateMany({
+            where: { id: { in: oldIds } },
+            data: { current: false },
+          });
+          await tx.sectionMapping.updateMany({
+            where: { sourceId: { in: oldIds } },
+            data: { current: false },
+          });
+          await tx.legalSource.create({ data: source });
+        }
         await tx.sectionMapping.createMany({
           data: parsed.rows.map((r) => ({ id: uuidv7(), sourceId, ...r })),
         });
       });
       reports.push({
         key: e.key,
-        status: 'ingested',
+        status,
         count: parsed.rows.length,
         warnings: parsed.warnings,
       });

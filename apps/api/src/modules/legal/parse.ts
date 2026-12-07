@@ -24,9 +24,15 @@ export interface ParseResult {
 }
 
 const CHAPTER = /^\s*CHAPTER\s+([IVXLCDM]+[A-Z]?)\b\.?\s*(.*)$/;
-// Some printings put the dash straight after the number ("255.—Public servant …").
-const SECTION = /^\s*(\d{1,3})([A-Z]{0,3})\.(?:\s+|\s*[—–]+\s*)(\S.*)$/;
-const BODY_START = /BE\s+it\s+enacted/i;
+// Some printings put the dash straight after the number ("255.—Public servant …"). India Code marks a substituted
+// or inserted section with its amendment footnote number: "1[24.  Public Prosecutors.—".
+// Some older sections are numbered with a hyphen ("171-I."); stored without it ("171I"), as NCRB writes them.
+const SECTION =
+  /^\s*(?:\d{1,2}\[)?(\d{1,3})(?:-(?=[A-Z]))?([A-Z]{0,3})\.(?:\s+|\s*[—–]+\s*|(?=[[A-Z]))(\S.*)$/;
+const LOOSE = /^\s*(\d{1,2}\[)?(\d{1,5})([A-Z]{0,3})\.?\s+(\S.*)$/;
+const STATE_AMENDMENT = /^\s*STATE\s+AMENDMENTS?\s*$/i;
+// Body start: the enacting formula, or the preamble of older Acts ("Preamble.—WHEREAS it is expedient …").
+const BODY_START = /BE\s+it\s+enacted|Preamble\.\s*[—–-]+\s*WHEREAS/i;
 /** First line of a page that pdftext could read only in plain (not layout) mode. */
 export const PLAIN_PAGE = '[[plain-page]]';
 export const BODY_END = /^\s*THE\s+(FIRST\s+|SECOND\s+|THIRD\s+)?SCHEDULE\b/;
@@ -49,8 +55,26 @@ export function parseAct(raw: string): ParseResult {
     .split('\n')
     .filter((l) => l.trim() !== PLAIN_PAGE);
   const start = all.findIndex((l) => BODY_START.test(l));
-  const lines = start >= 0 ? all.slice(start + 1) : all;
+  const body = start >= 0 ? all.slice(start + 1) : all;
   if (start < 0) warnings.push('No "BE it enacted" line: parsed from the top of the file.');
+  // India Code prints indent section starts and put numbered footnotes ("5. Subs. by Act 10 of 1927 …") at
+  // column 0. When most section-like lines are indented, a numbered line at column 0 is a footnote: dropped.
+  const candidates = all.filter((l) => SECTION.test(l)); // whole file: the body alone can be footnote-heavy
+  const indented =
+    candidates.length >= 20 &&
+    candidates.filter((l) => /^\s/.test(l)).length / candidates.length > 0.6;
+  const lines = indented ? body.filter((l) => !(SECTION.test(l) && /^\S/.test(l))) : body;
+  // India Code consolidated prints also carry STATE AMENDMENT blocks, whose inserted sections ("379A. Snatching"
+  // for Gujarat) are not part of the central Act. The arrangement of sections before the body lists only the
+  // central sections: when there is one, only its sections can start a section, and a state block is skipped
+  // up to the next of them.
+  const toc = new Set<string>();
+  for (const l of start > 0 ? all.slice(0, start) : []) {
+    const t = SECTION.exec(l);
+    if (t?.[1]) toc.add(`${t[1]}${t[2] ?? ''}`);
+  }
+  const central = (sec: string) => toc.size < 20 || toc.has(sec);
+  let stateBlock = false;
 
   type Open = { num: number; suffix: string; chapter: string | null; head: string; body: string[] };
   const out: Open[] = [];
@@ -62,6 +86,10 @@ export function parseAct(raw: string): ParseResult {
 
   for (const line of lines) {
     if (BODY_END.test(line)) break;
+    if (STATE_AMENDMENT.test(line)) {
+      stateBlock = true;
+      continue;
+    }
     const ch = CHAPTER.exec(line);
     if (ch?.[1]) {
       chapter = `CHAPTER ${ch[1]}${ch[2] ? ` — ${clean(ch[2])}` : ''}`;
@@ -85,7 +113,8 @@ export function parseAct(raw: string): ParseResult {
         (num > last && num <= last + MAX_GAP) ||
         (num === last && suffix > lastSuffix) ||
         (last === 0 && num <= MAX_GAP);
-      if (next) {
+      if (next && central(`${num}${suffix}`)) {
+        stateBlock = false;
         if (num > last + 1 && last > 0)
           warnings.push(`Section numbers jump from ${last} to ${num}: check the printed Act.`);
         cur = { num, suffix, chapter, head: m[3], body: [] };
@@ -95,7 +124,31 @@ export function parseAct(raw: string): ParseResult {
         continue;
       }
     }
-    if (cur) cur.body.push(line);
+    // Print quirks, accepted only for the very next section (next number, or next letter of the same number):
+    // a footnote mark glued to the number ("1161. Right of …" for 161, "1138A." for 138A) or a missing full
+    // stop after an amendment bracket ("1[17 “Government”").
+    const loose = LOOSE.exec(line);
+    if (loose?.[2] && loose[4] !== undefined && /^\s/.test(line) && last > 0) {
+      const [, bracket, digits, suffix = ''] = loose;
+      const found = [1, 2, 3]
+        .map((k) => digits.slice(-k))
+        .filter((d) => (bracket ? d === digits : d.length < digits.length) && !d.startsWith('0'))
+        .map(Number)
+        .find(
+          (n) =>
+            ((n === last + 1 && suffix === '') || (n === last && suffix > lastSuffix)) &&
+            central(`${n}${suffix}`),
+        );
+      if (found !== undefined) {
+        stateBlock = false;
+        cur = { num: found, suffix, chapter, head: loose[4], body: [] };
+        out.push(cur);
+        last = found;
+        lastSuffix = suffix;
+        continue;
+      }
+    }
+    if (cur && !stateBlock) cur.body.push(line);
   }
 
   const sections: ParsedSection[] = [];
