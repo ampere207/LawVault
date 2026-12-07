@@ -116,6 +116,7 @@ export const CreateCaseResponse = zod.object({
     manageMembers: zod.boolean(),
     upload: zod.boolean(),
     edit: zod.boolean(),
+    viewCompliance: zod.boolean(),
   }),
 });
 
@@ -151,6 +152,7 @@ export const GetCaseResponse = zod.object({
     manageMembers: zod.boolean(),
     upload: zod.boolean(),
     edit: zod.boolean(),
+    viewCompliance: zod.boolean(),
   }),
 });
 
@@ -227,6 +229,7 @@ export const UpdateCaseResponse = zod.object({
     manageMembers: zod.boolean(),
     upload: zod.boolean(),
     edit: zod.boolean(),
+    viewCompliance: zod.boolean(),
   }),
 });
 

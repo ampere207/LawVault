@@ -10,4 +10,5 @@ export type CaseDetailCan = {
   manageMembers: boolean;
   upload: boolean;
   edit: boolean;
+  viewCompliance: boolean;
 };

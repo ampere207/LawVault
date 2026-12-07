@@ -14,6 +14,10 @@ export const TimeSourceSchema = z
   .enum(['DEVICE', 'SERVER', 'TSA', 'LEDGER', 'EXIF', 'MANUAL', 'EXTERNAL'])
   .meta({ id: 'TimeSource' });
 export const TaskStatusSchema = z.enum(['OPEN', 'DONE', 'CANCELLED']).meta({ id: 'TaskStatus' });
+export const TaskKindSchema = z
+  .enum(['GENERAL', 'SEARCH_SEIZURE', 'SCENE_VISIT'])
+  .describe('SEARCH_SEIZURE and SCENE_VISIT tasks are checked by the BNSS recording rules.')
+  .meta({ id: 'TaskKind' });
 
 const Lat = z.number().min(-90).max(90);
 const Lon = z.number().min(-180).max(180);
@@ -24,6 +28,7 @@ export const TaskSchema = z
     caseId: z.uuid(),
     caseCode: z.string(),
     title: z.string(),
+    kind: TaskKindSchema,
     instructions: z.string().nullable(),
     lat: z.number(),
     lon: z.number(),
@@ -50,6 +55,7 @@ export const TaskListSchema = z
 export const CreateTaskRequest = z
   .object({
     title: z.string().trim().min(3).max(200),
+    kind: TaskKindSchema.default('GENERAL'),
     instructions: z.string().trim().max(2000).optional(),
     lat: Lat,
     lon: Lon,
@@ -62,6 +68,7 @@ export const CreateTaskRequest = z
 export const UpdateTaskRequest = z
   .object({
     title: z.string().trim().min(3).max(200).optional(),
+    kind: TaskKindSchema.optional(),
     instructions: z.string().trim().max(2000).nullable().optional(),
     lat: Lat.optional(),
     lon: Lon.optional(),

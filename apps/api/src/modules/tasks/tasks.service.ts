@@ -165,6 +165,7 @@ export class TasksService {
         id: uuidv7(),
         caseId,
         title: b.title,
+        kind: b.kind,
         instructions: b.instructions ?? null,
         lat: b.lat,
         lon: b.lon,
@@ -187,6 +188,7 @@ export class TasksService {
     if (b.assigneeId) await this.assertMember(t.caseId, b.assigneeId);
     const data: Prisma.TaskUpdateInput = {
       ...(b.title !== undefined ? { title: b.title } : {}),
+      ...(b.kind !== undefined ? { kind: b.kind } : {}),
       ...(b.instructions !== undefined ? { instructions: b.instructions } : {}),
       ...(b.lat !== undefined ? { lat: b.lat } : {}),
       ...(b.lon !== undefined ? { lon: b.lon } : {}),
@@ -320,6 +322,7 @@ export class TasksService {
         caseId: r.caseId,
         caseCode: codes.get(r.caseId) ?? '',
         title: r.title,
+        kind: r.kind,
         instructions: r.instructions,
         lat: r.lat,
         lon: r.lon,

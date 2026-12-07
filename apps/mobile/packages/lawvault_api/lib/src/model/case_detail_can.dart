@@ -23,6 +23,8 @@ class CaseDetailCan {
     required this.upload,
 
     required this.edit,
+
+    required this.viewCompliance,
   });
 
   @JsonKey(name: r'manageMembers', required: true, includeIfNull: false)
@@ -34,16 +36,24 @@ class CaseDetailCan {
   @JsonKey(name: r'edit', required: true, includeIfNull: false)
   final bool edit;
 
+  @JsonKey(name: r'viewCompliance', required: true, includeIfNull: false)
+  final bool viewCompliance;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is CaseDetailCan &&
           other.manageMembers == manageMembers &&
           other.upload == upload &&
-          other.edit == edit;
+          other.edit == edit &&
+          other.viewCompliance == viewCompliance;
 
   @override
-  int get hashCode => manageMembers.hashCode + upload.hashCode + edit.hashCode;
+  int get hashCode =>
+      manageMembers.hashCode +
+      upload.hashCode +
+      edit.hashCode +
+      viewCompliance.hashCode;
 
   factory CaseDetailCan.fromJson(Map<String, dynamic> json) =>
       _$CaseDetailCanFromJson(json);

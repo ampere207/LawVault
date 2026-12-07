@@ -22,6 +22,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  ComplianceReport,
   LegalMapping,
   LegalSearchResult,
   LegalSection,
@@ -30,7 +31,10 @@ import type {
   LegalSuggestion,
   MapLegacySectionParams,
   Problem,
+  SaveSec63Request,
   SearchLegalParams,
+  Sec63Certificate,
+  Sec63Part,
 } from '../model';
 
 import { lvFetch } from '../../http.ts';
@@ -86,6 +90,132 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getGetCaseComplianceUrl = (id: string) => {
+  return `/cases/${id}/compliance`;
+};
+
+/**
+ * @summary Evaluate the procedural compliance rules for a case (flags for review, not legal advice).
+ */
+export const getCaseCompliance = async (
+  id: string,
+  options?: Parameters<typeof lvFetch>[1],
+): Promise<ComplianceReport> => {
+  return lvFetch<ComplianceReport>(getGetCaseComplianceUrl(id), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getGetCaseComplianceQueryKey = (id: string) => {
+  return [`/cases/${id}/compliance`] as const;
+};
+
+export const getGetCaseComplianceQueryOptions = <
+  TData = Awaited<ReturnType<typeof getCaseCompliance>>,
+  TError = Problem,
+>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getCaseCompliance>>, TError, TData>>;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetCaseComplianceQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getCaseCompliance>>> = ({ signal }) =>
+    getCaseCompliance(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getCaseCompliance>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetCaseComplianceQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getCaseCompliance>>
+>;
+export type GetCaseComplianceQueryError = Problem;
+
+/** @summary Evaluate the procedural compliance rules for a case (flags for review, not legal advice). */
+export function useGetCaseCompliance<
+  TData = Awaited<ReturnType<typeof getCaseCompliance>>,
+  TError = Problem,
+>(
+  id: string,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getCaseCompliance>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCaseCompliance>>,
+          TError,
+          Awaited<ReturnType<typeof getCaseCompliance>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Evaluate the procedural compliance rules for a case (flags for review, not legal advice). */
+export function useGetCaseCompliance<
+  TData = Awaited<ReturnType<typeof getCaseCompliance>>,
+  TError = Problem,
+>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getCaseCompliance>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCaseCompliance>>,
+          TError,
+          Awaited<ReturnType<typeof getCaseCompliance>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Evaluate the procedural compliance rules for a case (flags for review, not legal advice). */
+export function useGetCaseCompliance<
+  TData = Awaited<ReturnType<typeof getCaseCompliance>>,
+  TError = Problem,
+>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getCaseCompliance>>, TError, TData>>;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Evaluate the procedural compliance rules for a case (flags for review, not legal advice). */
+export function useGetCaseCompliance<
+  TData = Awaited<ReturnType<typeof getCaseCompliance>>,
+  TError = Problem,
+>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getCaseCompliance>>, TError, TData>>;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetCaseComplianceQueryOptions(id, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export const getSuggestLegalSectionsUrl = (id: string) => {
   return `/cases/${id}/legal/suggest`;
@@ -171,6 +301,238 @@ export const useSuggestLegalSections = <TError = Problem, TContext = unknown>(
   TContext
 > => {
   return useMutation(getSuggestLegalSectionsMutationOptions(options), queryClient);
+};
+export const getGetSec63CertificateUrl = (id: string, part: Sec63Part) => {
+  return `/evidence/${id}/sec63/${part}`;
+};
+
+/**
+ * @summary BSA s.63 Schedule certificate part for an item: template, auto-filled suggestions, latest saved version.
+ */
+export const getSec63Certificate = async (
+  id: string,
+  part: Sec63Part,
+  options?: Parameters<typeof lvFetch>[1],
+): Promise<Sec63Certificate> => {
+  return lvFetch<Sec63Certificate>(getGetSec63CertificateUrl(id, part), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getGetSec63CertificateQueryKey = (id: string, part: Sec63Part) => {
+  return [`/evidence/${id}/sec63/${part}`] as const;
+};
+
+export const getGetSec63CertificateQueryOptions = <
+  TData = Awaited<ReturnType<typeof getSec63Certificate>>,
+  TError = Problem,
+>(
+  id: string,
+  part: Sec63Part,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getSec63Certificate>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetSec63CertificateQueryKey(id, part);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getSec63Certificate>>> = ({ signal }) =>
+    getSec63Certificate(id, part, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined && part !== null && part !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getSec63Certificate>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetSec63CertificateQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getSec63Certificate>>
+>;
+export type GetSec63CertificateQueryError = Problem;
+
+/** @summary BSA s.63 Schedule certificate part for an item: template, auto-filled suggestions, latest saved version. */
+export function useGetSec63Certificate<
+  TData = Awaited<ReturnType<typeof getSec63Certificate>>,
+  TError = Problem,
+>(
+  id: string,
+  part: Sec63Part,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getSec63Certificate>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSec63Certificate>>,
+          TError,
+          Awaited<ReturnType<typeof getSec63Certificate>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary BSA s.63 Schedule certificate part for an item: template, auto-filled suggestions, latest saved version. */
+export function useGetSec63Certificate<
+  TData = Awaited<ReturnType<typeof getSec63Certificate>>,
+  TError = Problem,
+>(
+  id: string,
+  part: Sec63Part,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getSec63Certificate>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSec63Certificate>>,
+          TError,
+          Awaited<ReturnType<typeof getSec63Certificate>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary BSA s.63 Schedule certificate part for an item: template, auto-filled suggestions, latest saved version. */
+export function useGetSec63Certificate<
+  TData = Awaited<ReturnType<typeof getSec63Certificate>>,
+  TError = Problem,
+>(
+  id: string,
+  part: Sec63Part,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getSec63Certificate>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary BSA s.63 Schedule certificate part for an item: template, auto-filled suggestions, latest saved version. */
+export function useGetSec63Certificate<
+  TData = Awaited<ReturnType<typeof getSec63Certificate>>,
+  TError = Problem,
+>(
+  id: string,
+  part: Sec63Part,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getSec63Certificate>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetSec63CertificateQueryOptions(id, part, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getSaveSec63CertificateUrl = (id: string, part: Sec63Part) => {
+  return `/evidence/${id}/sec63/${part}`;
+};
+
+/**
+ * @summary Save a new version of a certificate part. LawVault never signs: FINAL marks it ready for the person to sign.
+ */
+export const saveSec63Certificate = async (
+  id: string,
+  part: Sec63Part,
+  saveSec63Request: SaveSec63Request,
+  options?: Parameters<typeof lvFetch>[1],
+): Promise<Sec63Certificate> => {
+  return lvFetch<Sec63Certificate>(getSaveSec63CertificateUrl(id, part), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(saveSec63Request),
+  });
+};
+
+export const getSaveSec63CertificateMutationKey = () => ['saveSec63Certificate'] as const;
+
+export const getSaveSec63CertificateMutationOptions = <
+  TError = Problem,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveSec63Certificate>>,
+    TError,
+    SaveSec63CertificateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof lvFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof saveSec63Certificate>>,
+  TError,
+  SaveSec63CertificateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSaveSec63CertificateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof saveSec63Certificate>>,
+    SaveSec63CertificateMutationVariables
+  > = (props) => {
+    const { id, part, data } = props ?? {};
+
+    return saveSec63Certificate(id, part, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SaveSec63CertificateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof saveSec63Certificate>>
+>;
+export type SaveSec63CertificateMutationBody = SaveSec63Request;
+export type SaveSec63CertificateMutationError = Problem;
+export type SaveSec63CertificateMutationVariables = {
+  id: string;
+  part: Sec63Part;
+  data: SaveSec63Request;
+};
+
+/** @summary Save a new version of a certificate part. LawVault never signs: FINAL marks it ready for the person to sign. */
+export const useSaveSec63Certificate = <TError = Problem, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof saveSec63Certificate>>,
+      TError,
+      SaveSec63CertificateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof saveSec63Certificate>>,
+  TError,
+  SaveSec63CertificateMutationVariables,
+  TContext
+> => {
+  return useMutation(getSaveSec63CertificateMutationOptions(options), queryClient);
 };
 export const getMapLegacySectionUrl = (params: MapLegacySectionParams) => {
   const normalizedParams = new URLSearchParams();

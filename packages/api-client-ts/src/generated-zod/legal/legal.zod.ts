@@ -8,6 +8,65 @@
 import * as zod from 'zod';
 
 /**
+ * @summary Evaluate the procedural compliance rules for a case (flags for review, not legal advice).
+ */
+export const GetCaseComplianceParams = zod.object({
+  id: zod.uuid(),
+});
+
+export const GetCaseComplianceResponse = zod.object({
+  caseId: zod.uuid(),
+  ruleSet: zod.string(),
+  evaluatedAt: zod.iso.datetime({ offset: true }),
+  summary: zod.object({
+    blockers: zod.int(),
+    warnings: zod.int(),
+    info: zod.int(),
+    notEvaluated: zod.int(),
+    passed: zod.int(),
+  }),
+  results: zod.array(
+    zod.object({
+      ruleId: zod.string(),
+      title: zod.string(),
+      severity: zod.enum(['INFO', 'WARN', 'BLOCKER']),
+      status: zod
+        .enum(['PASS', 'FLAG', 'NOT_EVALUATED'])
+        .describe('NOT_EVALUATED: LawVault lacks the data to decide; a person must.'),
+      legalRef: zod
+        .union([
+          zod.object({
+            citation: zod.string().describe('e.g. "BNSS §105".'),
+            act: zod.string(),
+            section: zod.string(),
+            subsection: zod.string().nullable(),
+            title: zod
+              .string()
+              .nullable()
+              .describe('Stored title; null when that section is not in the corpus.'),
+            inCorpus: zod.boolean(),
+            sourceKey: zod.string().nullable(),
+            versionNote: zod.string().nullable(),
+          }),
+          zod.null(),
+        ])
+        .describe('null for procedural (non-statutory) rules.'),
+      message: zod.string(),
+      remediation: zod.string(),
+      findings: zod.array(
+        zod.object({
+          evidenceIds: zod.array(zod.uuid()),
+          taskIds: zod.array(zod.uuid()),
+          detail: zod.string(),
+        }),
+      ),
+      verifiedByCounsel: zod.boolean(),
+    }),
+  ),
+  notice: zod.string(),
+});
+
+/**
  * @summary Candidate sections for a case, each with an exact citation and quoted excerpt. Suggestion for review.
  */
 export const SuggestLegalSectionsParams = zod.object({
@@ -73,6 +132,233 @@ export const SuggestLegalSectionsResponse = zod.object({
     .describe(
       'Candidates removed because the cited section is not in the stored corpus (expected 0).',
     ),
+});
+
+/**
+ * @summary BSA s.63 Schedule certificate part for an item: template, auto-filled suggestions, latest saved version.
+ */
+export const GetSec63CertificateParams = zod.object({
+  id: zod.uuid(),
+  part: zod.enum(['A', 'B']),
+});
+
+export const getSec63CertificateResponseLatestOneFieldsTextMaxOne = 4000;
+
+export const getSec63CertificateResponseLatestOneFieldsTicksItemMax = 100;
+
+export const getSec63CertificateResponseLatestOneFieldsTicksMaxOne = 20;
+
+export const GetSec63CertificateResponse = zod.object({
+  evidenceId: zod.uuid(),
+  evidenceCode: zod.string(),
+  part: zod.enum(['A', 'B']),
+  template: zod.object({
+    version: zod.string(),
+    reference: zod.string(),
+    sourceKey: zod.string(),
+    sourceSha256: zod.string(),
+    heading: zod.array(zod.string()),
+    title: zod.string(),
+    filledBy: zod.string(),
+    lines: zod.array(zod.string()).describe('Printed lines; {key} marks a blank.'),
+  }),
+  fields: zod.array(
+    zod.object({
+      key: zod.string(),
+      label: zod.string(),
+      type: zod.enum(['text', 'multi', 'date', 'time']),
+      required: zod.boolean(),
+      options: zod.union([zod.array(zod.string()), zod.null()]),
+      requiredWhen: zod.union([zod.record(zod.string(), zod.string()), zod.null()]),
+      suggested: zod
+        .union([
+          zod.object({
+            text: zod.string().nullable(),
+            ticks: zod.union([zod.array(zod.string()), zod.null()]),
+            source: zod.string(),
+          }),
+          zod.null(),
+        ])
+        .describe(
+          'Auto-filled from the register, device record or ledger; null = the signer must fill it.',
+        ),
+    }),
+  ),
+  context: zod.array(
+    zod.object({
+      label: zod.string(),
+      value: zod.string(),
+      source: zod.string(),
+    }),
+  ),
+  latest: zod.union([
+    zod.object({
+      version: zod.int(),
+      status: zod.enum(['DRAFT', 'FINAL']),
+      templateVersion: zod.string(),
+      fields: zod.object({
+        text: zod.record(
+          zod.string(),
+          zod.string().max(getSec63CertificateResponseLatestOneFieldsTextMaxOne),
+        ),
+        ticks: zod.record(
+          zod.string(),
+          zod
+            .array(zod.string().max(getSec63CertificateResponseLatestOneFieldsTicksItemMax))
+            .max(getSec63CertificateResponseLatestOneFieldsTicksMaxOne),
+        ),
+      }),
+      contentSha256: zod.string(),
+      author: zod.union([
+        zod.object({
+          id: zod.uuid(),
+          name: zod.string(),
+          username: zod.string(),
+          org: zod.enum(['POLICE', 'FSL', 'COURT']),
+        }),
+        zod.null(),
+      ]),
+      createdAt: zod.iso.datetime({ offset: true }),
+    }),
+    zod.null(),
+  ]),
+  history: zod.array(
+    zod.object({
+      version: zod.int(),
+      status: zod.enum(['DRAFT', 'FINAL']),
+      createdAt: zod.iso.datetime({ offset: true }),
+    }),
+  ),
+  canEdit: zod.boolean(),
+  notice: zod.string(),
+});
+
+/**
+ * @summary Save a new version of a certificate part. LawVault never signs: FINAL marks it ready for the person to sign.
+ */
+export const SaveSec63CertificateParams = zod.object({
+  id: zod.uuid(),
+  part: zod.enum(['A', 'B']),
+});
+
+export const saveSec63CertificateBodyFieldsTextMaxOne = 4000;
+
+export const saveSec63CertificateBodyFieldsTicksItemMax = 100;
+
+export const saveSec63CertificateBodyFieldsTicksMaxOne = 20;
+
+export const saveSec63CertificateBodyBaseVersionMin = 0;
+
+export const SaveSec63CertificateBody = zod.object({
+  fields: zod.object({
+    text: zod.record(zod.string(), zod.string().max(saveSec63CertificateBodyFieldsTextMaxOne)),
+    ticks: zod.record(
+      zod.string(),
+      zod
+        .array(zod.string().max(saveSec63CertificateBodyFieldsTicksItemMax))
+        .max(saveSec63CertificateBodyFieldsTicksMaxOne),
+    ),
+  }),
+  status: zod
+    .enum(['DRAFT', 'FINAL'])
+    .describe(
+      'FINAL: the text is ready for the named person to sign on paper. Needs every required field.',
+    ),
+  baseVersion: zod
+    .int()
+    .min(saveSec63CertificateBodyBaseVersionMin)
+    .describe('Latest version the editor started from (0 if none); a stale base is refused.'),
+});
+
+export const saveSec63CertificateResponseLatestOneFieldsTextMaxOne = 4000;
+
+export const saveSec63CertificateResponseLatestOneFieldsTicksItemMax = 100;
+
+export const saveSec63CertificateResponseLatestOneFieldsTicksMaxOne = 20;
+
+export const SaveSec63CertificateResponse = zod.object({
+  evidenceId: zod.uuid(),
+  evidenceCode: zod.string(),
+  part: zod.enum(['A', 'B']),
+  template: zod.object({
+    version: zod.string(),
+    reference: zod.string(),
+    sourceKey: zod.string(),
+    sourceSha256: zod.string(),
+    heading: zod.array(zod.string()),
+    title: zod.string(),
+    filledBy: zod.string(),
+    lines: zod.array(zod.string()).describe('Printed lines; {key} marks a blank.'),
+  }),
+  fields: zod.array(
+    zod.object({
+      key: zod.string(),
+      label: zod.string(),
+      type: zod.enum(['text', 'multi', 'date', 'time']),
+      required: zod.boolean(),
+      options: zod.union([zod.array(zod.string()), zod.null()]),
+      requiredWhen: zod.union([zod.record(zod.string(), zod.string()), zod.null()]),
+      suggested: zod
+        .union([
+          zod.object({
+            text: zod.string().nullable(),
+            ticks: zod.union([zod.array(zod.string()), zod.null()]),
+            source: zod.string(),
+          }),
+          zod.null(),
+        ])
+        .describe(
+          'Auto-filled from the register, device record or ledger; null = the signer must fill it.',
+        ),
+    }),
+  ),
+  context: zod.array(
+    zod.object({
+      label: zod.string(),
+      value: zod.string(),
+      source: zod.string(),
+    }),
+  ),
+  latest: zod.union([
+    zod.object({
+      version: zod.int(),
+      status: zod.enum(['DRAFT', 'FINAL']),
+      templateVersion: zod.string(),
+      fields: zod.object({
+        text: zod.record(
+          zod.string(),
+          zod.string().max(saveSec63CertificateResponseLatestOneFieldsTextMaxOne),
+        ),
+        ticks: zod.record(
+          zod.string(),
+          zod
+            .array(zod.string().max(saveSec63CertificateResponseLatestOneFieldsTicksItemMax))
+            .max(saveSec63CertificateResponseLatestOneFieldsTicksMaxOne),
+        ),
+      }),
+      contentSha256: zod.string(),
+      author: zod.union([
+        zod.object({
+          id: zod.uuid(),
+          name: zod.string(),
+          username: zod.string(),
+          org: zod.enum(['POLICE', 'FSL', 'COURT']),
+        }),
+        zod.null(),
+      ]),
+      createdAt: zod.iso.datetime({ offset: true }),
+    }),
+    zod.null(),
+  ]),
+  history: zod.array(
+    zod.object({
+      version: zod.int(),
+      status: zod.enum(['DRAFT', 'FINAL']),
+      createdAt: zod.iso.datetime({ offset: true }),
+    }),
+  ),
+  canEdit: zod.boolean(),
+  notice: zod.string(),
 });
 
 /**

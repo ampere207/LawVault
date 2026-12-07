@@ -14,6 +14,7 @@ Task _task(
   'caseId': '0190c0de-0000-7000-8000-000000000001',
   'caseCode': 'LV-CASE-2026-0001',
   'title': 'Task $id',
+  'kind': 'GENERAL',
   'instructions': null,
   'lat': 12.31,
   'lon': 76.63,

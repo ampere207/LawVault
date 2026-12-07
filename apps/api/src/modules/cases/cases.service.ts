@@ -75,6 +75,7 @@ export class CasesService {
         manageMembers: can(actor, 'caseMembers.manage', ctx).allow,
         edit: can(actor, 'caseMembers.manage', ctx).allow,
         upload: open && can(actor, 'evidence.upload', { ...ctx, originOrg: actor.org }).allow,
+        viewCompliance: can(actor, 'dossier.view', ctx).allow,
       },
     };
   }

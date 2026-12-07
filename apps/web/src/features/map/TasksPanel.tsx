@@ -12,6 +12,7 @@ import { useState } from 'react';
 import { EmptyState } from '@/components/ds/EmptyState';
 import { Button } from '@/components/ui/button';
 import { errorMessage } from '@/features/auth/errors';
+import { TASK_KIND } from '@/features/cases/labels';
 import { Loading, ProblemState } from '@/features/cases/states';
 import { formatInstant } from '@/lib/format';
 
@@ -74,6 +75,11 @@ function TaskRow({ t, caseId }: { t: Task; caseId: string }) {
       <div className="flex min-w-0 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-semibold">{t.title}</span>
+          {t.kind !== 'GENERAL' && (
+            <span className="rounded-input border border-line-strong px-2 py-0.5 text-caption">
+              {TASK_KIND[t.kind]}
+            </span>
+          )}
           <span className={`rounded-input border px-2 py-0.5 text-caption ${STATUS_STYLE[state]}`}>
             {state.toLowerCase()}
           </span>

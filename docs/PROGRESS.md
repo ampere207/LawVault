@@ -7,7 +7,8 @@
 
 - **Phase:** 3 — Legal & workspace (started 2026-12-07, maintainer decision; Phase 2 review scope unchanged)
 - **Milestone:** P3.1, P3.2 done 2026-12-07; P3.3: all six Acts and NCRB old→new tables loaded 2026-12-08; only
-  E8 (gold questions need legal input) left. Next: P3.4.
+  E8 (gold questions need legal input) left. P3.4 done 2026-12-08 (browser review of the two new screens
+  pending). Next: P3.5 Dossier.
 - **Process (2026-12-03, maintainer request):** speed first — only this file is kept current; full test suites run at the end of each phase, typecheck before each commit.
 - **Branch:** `main` (no feature branches)
 - **Handoff:** see `docs/HANDOFF.md` for the detailed done/left list and known issues.
@@ -40,7 +41,8 @@
 - [~] **P3.3 Legal corpus & RAG** — pipeline + UI done (`test/legal.e2e.test.ts`, `src/modules/legal/*.test.ts`);
   BNS (358 §§), BNSS (531), BSA (170), IPC (575), CrPC (535), IEA (185) and NCRB old→new tables loaded via
   `make legal-ingest`; E8 pending
-- [ ] P3.4 §63 certificate & compliance checker
+- [x] **P3.4 §63 certificate & compliance checker** — `make compliance-check`, `test/compliance.e2e.test.ts`,
+      `src/modules/legal/{compliance,sec63}/*.test.ts`, web `features/legal/compliance.test.tsx`
 - [ ] P3.5 Dossier
 - [ ] P3.6 Public anchoring
 - [ ] P3.7 Resilience monitor
@@ -162,6 +164,49 @@ correlation-train` once per machine before `make ai-worker`.
   (`PG_HOST_PORT`, `REDIS_HOST_PORT`).
 
 ## Session log
+
+### 2026-12-08 — P3.4 §63 certificate & compliance checker
+
+- **§63 template** (`apps/api/src/modules/legal/sec63/template.yaml`, version `sec63-schedule-2023.1`): THE
+  SCHEDULE [See section 63(4)(c)], Part A (party) and Part B (expert), copied line by line from the text extracted
+  from the registered BSA Gazette file (`bsa-2023`, SHA-256 pinned in the template). Blanks are `{field}` keys; Part
+  B has no lawful-control statement, as printed. The loader refuses a line whose blank has no field definition.
+- **Auto-fill** uses only recorded facts, each with its source: SHA-256 value and algorithm, "Mobile" and the model
+  for items from an enrolled phone (the model is a device claim), evidence/ledger details under "other relevant
+  information", integrity checks for Part B, and the signer's account name. Parentage, address, lawful control,
+  serial/IMEI and the date, time and place of signing are left for the signer and shown as needed.
+- **Certificates are versioned and append-only** (`Sec63Certificate`, DB trigger blocks UPDATE/DELETE). Each save is
+  a new version, using `baseVersion` to catch edits made at the same time. FINAL means "ready for the named person
+  to sign on paper" and needs every required field; LawVault never signs. The audit log keeps the version, status
+  and content hash only, not the field values (they hold personal details).
+- **Who:** new policy actions `sec63.partA` (investigator/supervisor on the case) and `sec63.partB` (FSL analyst
+  the item is shared with). Viewing needs `evidence.viewMeta`; the compliance report needs `dossier.view`.
+- **Rule engine** (`compliance/rules.yaml`, rule set `compliance-2026.12.1`, `engine.ts`): all 12 spec rules. Each
+  rule has id, title, legalRef, severity, appliesTo, check (a named TS function), message, remediation and
+  `verifiedByCounsel: false`. The report looks each legalRef up in the loaded corpus and shows the stored title,
+  or "not in the loaded legal corpus"; it never fills one in. Results are PASS / FLAG / NOT_EVALUATED.
+  R-BNSS176 is always NOT_EVALUATED: the duty depends on the offence's punishment (7+ years) and a State
+  notification date (BNSS 176(3) as stored), which LawVault does not hold.
+- **R-BNSS105** checks DONE tasks of the new kind `SEARCH_SEIZURE` (`Task.kind`: GENERAL / SEARCH_SEIZURE /
+  SCENE_VISIT, set on the web task form). A linked VIDEO item counts as the recording; whether it really shows the
+  search is for a person to confirm (said in the remediation text).
+- Severities chosen by us (spec gives none): BLOCKER for R-INT-FAIL and R-APPROVAL, INFO for R-BNSS176 and
+  R-META-MISSING, WARN for the rest. Parameters: custody gap 48 h, integrity recency 30 days.
+- **Acceptance:** `make compliance-check` (running stack) creates a case whose search task has only a photo:
+  R-BNSS105 warns, names the task, cites BNSS §105 from the corpus; a second task with a video is not flagged.
+  The same is in `test/compliance.e2e.test.ts`, with negative tests (analyst/officer 403, Part A by FSL 403,
+  Part B by police 403, stale version 409, incomplete FINAL 422, DB UPDATE refused).
+- **Web:** Compliance tab on the case page (shown when `can.viewCompliance`); s.63 certificate panel on the
+  evidence page with the printed text, inline blanks (dashed violet = suggestion, amber = still needed), facts on
+  record with their sources, Save draft / Mark ready to sign, read-only for others.
+- Deviations: template and rules live under `apps/api/src/modules/legal/` (spec says `legal/…`), like the P3.3
+  TypeScript move; the API build now copies `src/**/*.yaml` to `dist` (`copy-assets.mjs`) and `yaml` is a runtime
+  dependency. Certificate values travel as `{text, ticks}` maps (the Dart generator cannot handle a
+  string-or-list union). The mobile task cache skips rows from older app versions that lack `kind`.
+- **Not done:** browser review of the two screens at 1024/1440/1920 (the seed password could not be read in
+  this session; needs the maintainer to sign in to the preview). Once an FSL analyst returns an item to police they
+  can no longer edit its Part B (only the current holder can). No PDF output yet: that comes with the P3.5 dossier.
+- Stored BNSS §105 title reads "audio- video" (line-break hyphen from the Gazette text); add to the title gaps.
 
 ### 2026-12-08 — P3.3 legacy Acts (IPC, CrPC, IEA)
 

@@ -1,0 +1,101 @@
+# BSA 2023 s.63(4)(c) certificate: THE SCHEDULE, transcribed line by line from the registered source below
+# (Gazette of India Extraordinary, 25 Dec 2023, pp. 46-47; text taken from the extracted PDF, not typed from memory).
+# Printed blanks are written as {fieldKey}; everything else on a line is the printed text. Change nothing here
+# without a new `version` (certificates record the version they were made with).
+version: sec63-schedule-2023.1
+source:
+  key: bsa-2023
+  sha256: 31ee68ea57b5303bf6697b5d8cb2004b9eb9180d7e9cbcbbdbf5bccab7cda5c1
+  reference: The Bharatiya Sakshya Adhiniyam, 2023, THE SCHEDULE [See section 63(4)(c)]
+heading:
+  - THE SCHEDULE
+  - '[See section 63(4)(c)]'
+  - CERTIFICATE
+
+fields:
+  name: { label: Name, type: text, required: true }
+  relation: { label: Son/daughter/spouse of, type: text, required: true }
+  residence: { label: Residing/employed at, type: text, required: true }
+  sources:
+    label: Device/digital record source
+    type: multi
+    required: true
+    options: [Computer / Storage Media, DVR, Mobile, Flash Drive, CD/DVD, Server, Cloud, Other]
+  sourceOther:
+    { label: 'Other (source)', type: text, required: false, requiredWhen: { sources: Other } }
+  makeModel: { label: Make & Model, type: text, required: false }
+  color: { label: Color, type: text, required: false }
+  serial: { label: Serial Number, type: text, required: false }
+  deviceIds: { label: IMEI/UIN/UID/MAC/Cloud ID, type: text, required: false }
+  otherInfo:
+    {
+      label: Other relevant information about the device/digital record,
+      type: text,
+      required: false,
+    }
+  control:
+    label: The digital device or the source of the digital record is
+    type: multi
+    required: true
+    options: [Owned, Maintained, Managed, Operated]
+  hashValue: { label: HASH value/s, type: text, required: true }
+  hashAlgorithms:
+    label: Algorithm
+    type: multi
+    required: true
+    options: [SHA1, SHA256, MD5, Other]
+  hashAlgorithmOther:
+    {
+      label: 'Other (algorithm)',
+      type: text,
+      required: false,
+      requiredWhen: { hashAlgorithms: Other },
+    }
+  date: { label: Date (DD/MM/YYYY), type: date, required: true }
+  time: { label: Time (IST), type: time, required: true }
+  place: { label: Place, type: text, required: true }
+
+parts:
+  A:
+    title: PART A
+    filledBy: (To be filled by the Party)
+    lines:
+      - 'I, {name} (Name), Son/daughter/spouse of {relation} residing/employed at {residence} do hereby solemnly affirm and sincerely state and submit as follows:—'
+      - 'I have produced electronic record/output of the digital record taken from the following device/digital record source (tick mark):—'
+      - '{sources}'
+      - 'Other: {sourceOther}'
+      - 'Make & Model: {makeModel} Color: {color}'
+      - 'Serial Number: {serial}'
+      - 'IMEI/UIN/UID/MAC/Cloud ID{deviceIds} (as applicable)'
+      - 'and any other relevant information, if any, about the device/digital record{otherInfo}(specify).'
+      - 'The digital device or the digital record source was under the lawful control for regularly creating, storing or processing information for the purposes of carrying out regular activities and during this period, the computer or the communication device was working properly and the relevant information was regularly fed into the computer during the ordinary course of business. If the computer/digital device at any point of time was not working properly or out of operation, then it has not affected the electronic/digital record or its accuracy. The digital device or the source of the digital record is:—'
+      - '{control}'
+      - 'by me (select as applicable).'
+      - 'I state that the HASH value/s of the electronic/digital record/s is {hashValue}, obtained through the following algorithm:—'
+      - '{hashAlgorithms}'
+      - 'Other{hashAlgorithmOther} (Legally acceptable standard)'
+      - '(Hash report to be enclosed with the certificate)'
+      - '(Name and signature)'
+      - 'Date (DD/MM/YYYY): {date}'
+      - 'Time (IST): {time}hours (In 24 hours format)'
+      - 'Place: {place}'
+  B:
+    title: PART B
+    filledBy: (To be filled by the Expert)
+    lines:
+      - 'I, {name} (Name), Son/daughter/spouse of {relation} residing/employed at {residence} do hereby solemnly affirm and sincerely state and submit as follows:—'
+      - 'The produced electronic record/output of the digital record are obtained from the following device/digital record source (tick mark):—'
+      - '{sources}'
+      - 'Other: {sourceOther}'
+      - 'Make & Model: {makeModel} Color: {color}'
+      - 'Serial Number: {serial}'
+      - 'IMEI/UIN/UID/MAC/Cloud ID{deviceIds} (as applicable)'
+      - 'and any other relevant information, if any, about the device/digital record{otherInfo}(specify).'
+      - 'I state that the HASH value/s of the electronic/digital record/s is {hashValue}, obtained through the following algorithm:—'
+      - '{hashAlgorithms}'
+      - 'Other{hashAlgorithmOther} (Legally acceptable standard)'
+      - '(Hash report to be enclosed with the certificate)'
+      - '(Name, designation and signature)'
+      - 'Date (DD/MM/YYYY): {date}'
+      - 'Time (IST): {time}hours (In 24 hours format)'
+      - 'Place: {place}'

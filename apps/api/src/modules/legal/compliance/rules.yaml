@@ -1,0 +1,108 @@
+# Procedural compliance rules (spec §14.4). Each rule names a check function in checks.ts. A legalRef must be a
+# section of the ingested corpus; the report shows that section's stored title and source, or says it is not
+# loaded. The rule text is written by the project, not by counsel: verifiedByCounsel stays false until a qualified
+# person reviews it. Bump ruleSet whenever a rule, severity or parameter changes (the dossier records it).
+ruleSet: compliance-2026.12.1
+rules:
+  - id: R-BSA63-A
+    title: Section 63 certificate, Part A
+    legalRef: { act: BSA, section: '63', subsection: '4' }
+    severity: WARN
+    appliesTo: evidence
+    check: sec63PartA
+    message: Original electronic records without a final Part A certificate (to be filled by the party).
+    remediation: Open the item's s.63 certificate, complete Part A and mark it final; the party signs the printed copy.
+    verifiedByCounsel: false
+  - id: R-BSA63-B
+    title: Section 63 certificate, Part B
+    legalRef: { act: BSA, section: '63', subsection: '4' }
+    severity: WARN
+    appliesTo: evidence
+    check: sec63PartB
+    message: Items that were in FSL custody without a final Part B certificate (to be filled by the expert).
+    remediation: Ask the FSL examiner to complete Part B for these items and mark it final.
+    verifiedByCounsel: false
+  - id: R-BNSS105
+    title: Audio-video recording of search and seizure
+    legalRef: { act: BNSS, section: '105' }
+    severity: WARN
+    appliesTo: task
+    check: bnss105
+    message: Completed search/seizure tasks with no video item linked as the recording.
+    remediation: Link the audio-video recording of the search and seizure to the task, or record why none exists. A linked video is only taken as the recording; a person must confirm what it shows.
+    verifiedByCounsel: false
+  - id: R-BNSS176
+    title: Forensic scene visit and videography
+    legalRef: { act: BNSS, section: '176', subsection: '3' }
+    severity: INFO
+    appliesTo: case
+    check: bnss176
+    message: Needs a person to decide. The duty applies to offences punishable with seven years or more, from the date the State Government notifies; LawVault holds neither the punishment of the offences nor that date.
+    remediation: Decide whether s.176(3) applies. If it does, record a scene-visit task with the forensic expert and link its video.
+    verifiedByCounsel: false
+  - id: R-CUST-GAP
+    title: Custody gaps
+    severity: WARN
+    appliesTo: evidence
+    check: custodyGap
+    params: { hours: 48 }
+    message: Items with no holder, or a transfer left pending, for longer than the allowed gap.
+    remediation: Have the recipient accept or reject the transfer, or record a CORRECTION explaining the gap.
+    verifiedByCounsel: false
+  - id: R-CUST-ACK
+    title: Transfer acknowledgements
+    severity: WARN
+    appliesTo: evidence
+    check: custodyAck
+    message: Transfers the recipient has not acknowledged (accepted or rejected).
+    remediation: The named recipient accepts or rejects the transfer in LawVault.
+    verifiedByCounsel: false
+  - id: R-INT-RECENT
+    title: Recent integrity check
+    severity: WARN
+    appliesTo: evidence
+    check: integrityRecent
+    params: { days: 30 }
+    message: Items whose latest integrity check is not a PASS within the allowed period.
+    remediation: Run an integrity check on these items.
+    verifiedByCounsel: false
+  - id: R-INT-FAIL
+    title: Failed integrity checks
+    severity: BLOCKER
+    appliesTo: evidence
+    check: integrityFail
+    message: Items with a failed integrity check. A failure is never overwritten by a later pass; it must be investigated.
+    remediation: Escalate to the supervisor and FSL; investigate the mismatch before the item is relied on.
+    verifiedByCounsel: false
+  - id: R-TS-TRUST
+    title: Device-only timestamps
+    severity: WARN
+    appliesTo: evidence
+    check: tsTrust
+    message: Items whose capture time comes only from the device or file metadata, with no trusted timestamp token.
+    remediation: Treat these times as claims. Corroborate them from other records; a TSA token cannot be added later for the original capture time.
+    verifiedByCounsel: false
+  - id: R-APPROVAL
+    title: Approvals for restricted and sealed items
+    severity: BLOCKER
+    appliesTo: evidence
+    check: approvalRelease
+    message: Restricted or sealed items moved out of police custody, or disposed of, without an executed approval on record.
+    remediation: Check the custody record with the supervisor; record a CORRECTION with the approval reference if one exists outside LawVault.
+    verifiedByCounsel: false
+  - id: R-DERIV-PROV
+    title: Derivative provenance
+    severity: WARN
+    appliesTo: evidence
+    check: derivProv
+    message: Derivatives without a complete provenance record (parent link, tool and version, config hash, input and output hashes).
+    remediation: Regenerate the derivative through an analysis pipeline so its provenance is recorded.
+    verifiedByCounsel: false
+  - id: R-META-MISSING
+    title: Missing source metadata
+    severity: INFO
+    appliesTo: evidence
+    check: metaMissing
+    message: Items with missing capture time, location or device. Missing data is listed, never filled in by guesswork.
+    remediation: Add what is known from other records as a note; do not edit the original metadata.
+    verifiedByCounsel: false

@@ -9,6 +9,8 @@ part of 'create_task_request.dart';
 abstract class _$CreateTaskRequestCWProxy {
   CreateTaskRequest title(String title);
 
+  CreateTaskRequest kind(TaskKind? kind);
+
   CreateTaskRequest instructions(String? instructions);
 
   CreateTaskRequest lat(num lat);
@@ -29,6 +31,7 @@ abstract class _$CreateTaskRequestCWProxy {
   /// ````
   CreateTaskRequest call({
     String title,
+    TaskKind? kind,
     String? instructions,
     num lat,
     num lon,
@@ -46,6 +49,9 @@ class _$CreateTaskRequestCWProxyImpl implements _$CreateTaskRequestCWProxy {
 
   @override
   CreateTaskRequest title(String title) => this(title: title);
+
+  @override
+  CreateTaskRequest kind(TaskKind? kind) => this(kind: kind);
 
   @override
   CreateTaskRequest instructions(String? instructions) =>
@@ -76,6 +82,7 @@ class _$CreateTaskRequestCWProxyImpl implements _$CreateTaskRequestCWProxy {
   /// ````
   CreateTaskRequest call({
     Object? title = const $CopyWithPlaceholder(),
+    Object? kind = const $CopyWithPlaceholder(),
     Object? instructions = const $CopyWithPlaceholder(),
     Object? lat = const $CopyWithPlaceholder(),
     Object? lon = const $CopyWithPlaceholder(),
@@ -88,6 +95,10 @@ class _$CreateTaskRequestCWProxyImpl implements _$CreateTaskRequestCWProxy {
           ? _value.title
           // ignore: cast_nullable_to_non_nullable
           : title as String,
+      kind: kind == const $CopyWithPlaceholder()
+          ? _value.kind
+          // ignore: cast_nullable_to_non_nullable
+          : kind as TaskKind?,
       instructions: instructions == const $CopyWithPlaceholder()
           ? _value.instructions
           // ignore: cast_nullable_to_non_nullable
@@ -132,6 +143,10 @@ CreateTaskRequest _$CreateTaskRequestFromJson(Map<String, dynamic> json) =>
       $checkKeys(json, requiredKeys: const ['title', 'lat', 'lon']);
       final val = CreateTaskRequest(
         title: $checkedConvert('title', (v) => v as String),
+        kind: $checkedConvert(
+          'kind',
+          (v) => $enumDecodeNullable(_$TaskKindEnumMap, v) ?? TaskKind.GENERAL,
+        ),
         instructions: $checkedConvert('instructions', (v) => v as String?),
         lat: $checkedConvert('lat', (v) => v as num),
         lon: $checkedConvert('lon', (v) => v as num),
@@ -148,6 +163,7 @@ CreateTaskRequest _$CreateTaskRequestFromJson(Map<String, dynamic> json) =>
 Map<String, dynamic> _$CreateTaskRequestToJson(CreateTaskRequest instance) =>
     <String, dynamic>{
       'title': instance.title,
+      'kind': ?_$TaskKindEnumMap[instance.kind],
       'instructions': ?instance.instructions,
       'lat': instance.lat,
       'lon': instance.lon,
@@ -155,3 +171,9 @@ Map<String, dynamic> _$CreateTaskRequestToJson(CreateTaskRequest instance) =>
       'assigneeId': ?instance.assigneeId,
       'dueAt': ?instance.dueAt?.toIso8601String(),
     };
+
+const _$TaskKindEnumMap = {
+  TaskKind.GENERAL: 'GENERAL',
+  TaskKind.SEARCH_SEIZURE: 'SEARCH_SEIZURE',
+  TaskKind.SCENE_VISIT: 'SCENE_VISIT',
+};

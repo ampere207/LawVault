@@ -799,10 +799,18 @@ enum TaskStatus {
   CANCELLED
 }
 
+/// What a task is for. SEARCH_SEIZURE and SCENE_VISIT drive the BNSS recording rules (P3.4).
+enum TaskKind {
+  GENERAL
+  SEARCH_SEIZURE
+  SCENE_VISIT
+}
+
 model Task {
   id             String     @id @db.Uuid
   caseId         String     @db.Uuid
   title          String
+  kind           TaskKind   @default(GENERAL)
   instructions   String?
   lat            Float
   lon            Float
@@ -880,4 +888,36 @@ model SectionMapping {
 
   @@index([fromAct, fromSection])
   @@index([toAct, toSection])
+}
+
+enum Sec63Part {
+  A
+  B
+}
+
+enum Sec63Status {
+  DRAFT
+  FINAL
+}
+
+/// One saved version of a BSA s.63 Schedule certificate (P3.4). Append-only: every save is a new version. FINAL
+/// means the named person confirmed the text is ready to sign; the signature itself is made by that person on the
+/// printed certificate. LawVault never signs on anyone's behalf.
+model Sec63Certificate {
+  id              String      @id @db.Uuid
+  evidenceId      String      @db.Uuid
+  caseId          String      @db.Uuid
+  part            Sec63Part
+  version         Int
+  templateVersion String
+  /// { fieldKey: value } as the person left it (auto-filled values they kept included).
+  fields          Json
+  status          Sec63Status
+  /// SHA-256 of the JCS-canonical { evidenceId, part, version, templateVersion, fields, status }.
+  contentSha256   String
+  authorId        String      @db.Uuid
+  createdAt       DateTime    @default(now())
+
+  @@unique([evidenceId, part, version])
+  @@index([caseId])
 }

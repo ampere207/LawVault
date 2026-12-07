@@ -15,6 +15,8 @@ abstract class _$TaskCWProxy {
 
   Task title(String title);
 
+  Task kind(TaskKind kind);
+
   Task instructions(String? instructions);
 
   Task lat(num lat);
@@ -58,6 +60,7 @@ abstract class _$TaskCWProxy {
     String caseId,
     String caseCode,
     String title,
+    TaskKind kind,
     String? instructions,
     num lat,
     num lon,
@@ -94,6 +97,9 @@ class _$TaskCWProxyImpl implements _$TaskCWProxy {
 
   @override
   Task title(String title) => this(title: title);
+
+  @override
+  Task kind(TaskKind kind) => this(kind: kind);
 
   @override
   Task instructions(String? instructions) => this(instructions: instructions);
@@ -156,6 +162,7 @@ class _$TaskCWProxyImpl implements _$TaskCWProxy {
     Object? caseId = const $CopyWithPlaceholder(),
     Object? caseCode = const $CopyWithPlaceholder(),
     Object? title = const $CopyWithPlaceholder(),
+    Object? kind = const $CopyWithPlaceholder(),
     Object? instructions = const $CopyWithPlaceholder(),
     Object? lat = const $CopyWithPlaceholder(),
     Object? lon = const $CopyWithPlaceholder(),
@@ -190,6 +197,10 @@ class _$TaskCWProxyImpl implements _$TaskCWProxy {
           ? _value.title
           // ignore: cast_nullable_to_non_nullable
           : title as String,
+      kind: kind == const $CopyWithPlaceholder()
+          ? _value.kind
+          // ignore: cast_nullable_to_non_nullable
+          : kind as TaskKind,
       instructions: instructions == const $CopyWithPlaceholder()
           ? _value.instructions
           // ignore: cast_nullable_to_non_nullable
@@ -278,6 +289,7 @@ Task _$TaskFromJson(Map<String, dynamic> json) => $checkedCreate('Task', json, (
       'caseId',
       'caseCode',
       'title',
+      'kind',
       'instructions',
       'lat',
       'lon',
@@ -301,6 +313,7 @@ Task _$TaskFromJson(Map<String, dynamic> json) => $checkedCreate('Task', json, (
     caseId: $checkedConvert('caseId', (v) => v as String),
     caseCode: $checkedConvert('caseCode', (v) => v as String),
     title: $checkedConvert('title', (v) => v as String),
+    kind: $checkedConvert('kind', (v) => $enumDecode(_$TaskKindEnumMap, v)),
     instructions: $checkedConvert('instructions', (v) => v as String?),
     lat: $checkedConvert('lat', (v) => v as num),
     lon: $checkedConvert('lon', (v) => v as num),
@@ -352,6 +365,7 @@ Map<String, dynamic> _$TaskToJson(Task instance) => <String, dynamic>{
   'caseId': instance.caseId,
   'caseCode': instance.caseCode,
   'title': instance.title,
+  'kind': _$TaskKindEnumMap[instance.kind]!,
   'instructions': instance.instructions,
   'lat': instance.lat,
   'lon': instance.lon,
@@ -368,6 +382,12 @@ Map<String, dynamic> _$TaskToJson(Task instance) => <String, dynamic>{
   'createdAt': instance.createdAt.toIso8601String(),
   'updatedAt': instance.updatedAt.toIso8601String(),
   'can': instance.can.toJson(),
+};
+
+const _$TaskKindEnumMap = {
+  TaskKind.GENERAL: 'GENERAL',
+  TaskKind.SEARCH_SEIZURE: 'SEARCH_SEIZURE',
+  TaskKind.SCENE_VISIT: 'SCENE_VISIT',
 };
 
 const _$TaskStatusEnumMap = {

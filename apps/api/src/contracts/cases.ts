@@ -39,7 +39,12 @@ export const CaseSummarySchema = z
 export const CaseDetailSchema = CaseSummarySchema.extend({
   description: z.string().nullable(),
   /** What the caller may do here, from the policy engine — the UI hides actions it cannot perform. */
-  can: z.object({ manageMembers: z.boolean(), upload: z.boolean(), edit: z.boolean() }),
+  can: z.object({
+    manageMembers: z.boolean(),
+    upload: z.boolean(),
+    edit: z.boolean(),
+    viewCompliance: z.boolean(),
+  }),
 }).meta({ id: 'CaseDetail' });
 
 export const CaseList = z.object({ items: z.array(CaseSummarySchema) }).meta({ id: 'CaseList' });

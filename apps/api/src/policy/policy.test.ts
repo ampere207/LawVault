@@ -210,6 +210,15 @@ const MATRIX: Record<Action, Row[]> = {
     ['member', { isCaseMember: true }, ['D', 'A', 'D', 'A', 'D', 'D']],
     ['shared', { sharedWithActor: true }, ['D', 'D', 'D', 'D', 'A', 'D']],
   ],
+  'sec63.partA': [
+    ['member', { isCaseMember: true }, ['D', 'A', 'D', 'A', 'D', 'D']],
+    ['shared', { sharedWithActor: true }, ['D', 'D', 'D', 'D', 'D', 'D']],
+    ['unrelated', {}, ['D', 'D', 'D', 'D', 'D', 'D']],
+  ],
+  'sec63.partB': [
+    ['member', { isCaseMember: true }, ['D', 'D', 'D', 'D', 'D', 'D']],
+    ['shared', { sharedWithActor: true }, ['D', 'D', 'A', 'D', 'D', 'D']],
+  ],
   'copilot.query': [
     ['member', { isCaseMember: true }, ['D', 'A', 'D', 'A', 'D', 'D']],
     ['shared', { sharedWithActor: true }, ['D', 'D', 'A', 'D', 'A', 'D']],

@@ -1,4 +1,5 @@
 import {
+  type TaskKind,
   getGetCaseMapQueryKey,
   getListCaseTasksQueryKey,
   useCreateTask,
@@ -16,6 +17,7 @@ import { EmptyState } from '@/components/ds/EmptyState';
 import { Button } from '@/components/ui/button';
 import { Input, Label } from '@/components/ui/input';
 import { errorMessage } from '@/features/auth/errors';
+import { TASK_KIND } from '@/features/cases/labels';
 import { Loading, ProblemState } from '@/features/cases/states';
 import { formatInstant } from '@/lib/format';
 
@@ -300,6 +302,7 @@ function TaskDraft(p: {
   const [key, setKey] = useState(() => crypto.randomUUID());
   const create = useCreateTask({ request: { headers: { 'Idempotency-Key': key } } });
   const [title, setTitle] = useState('');
+  const [kind, setKind] = useState<TaskKind>('GENERAL');
   const [instructions, setInstructions] = useState('');
   const [assigneeId, setAssigneeId] = useState('');
   const [due, setDue] = useState('');
@@ -312,6 +315,7 @@ function TaskDraft(p: {
         id: p.caseId,
         data: {
           title: title.trim(),
+          kind,
           lat: p.at.lat,
           lon: p.at.lon,
           radiusM: p.radiusM,
@@ -357,6 +361,25 @@ function TaskDraft(p: {
           value={p.radiusM}
           onChange={(e) => p.setRadiusM(Number(e.target.value) || 100)}
         />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="task-kind">Kind</Label>
+        <select
+          id="task-kind"
+          value={kind}
+          onChange={(e) => setKind(e.target.value as TaskKind)}
+          aria-describedby="task-kind-hint"
+          className="h-11 rounded-input border border-line-strong bg-bg-sunken px-3 text-body"
+        >
+          {(Object.keys(TASK_KIND) as TaskKind[]).map((k) => (
+            <option key={k} value={k}>
+              {TASK_KIND[k]}
+            </option>
+          ))}
+        </select>
+        <p id="task-kind-hint" className="text-caption text-text-secondary">
+          Search/seizure and scene-visit tasks are checked for a linked video recording.
+        </p>
       </div>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="task-assignee">Assign to</Label>

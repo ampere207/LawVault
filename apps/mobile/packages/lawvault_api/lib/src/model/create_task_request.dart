@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:lawvault_api/src/model/task_kind.dart';
 import 'package:copy_with_extension/copy_with_extension.dart';
 import 'package:json_annotation/json_annotation.dart';
 
@@ -20,6 +21,8 @@ class CreateTaskRequest {
   CreateTaskRequest({
     required this.title,
 
+    this.kind = TaskKind.GENERAL,
+
     this.instructions,
 
     required this.lat,
@@ -35,6 +38,14 @@ class CreateTaskRequest {
 
   @JsonKey(name: r'title', required: true, includeIfNull: false)
   final String title;
+
+  @JsonKey(
+    defaultValue: TaskKind.GENERAL,
+    name: r'kind',
+    required: false,
+    includeIfNull: false,
+  )
+  final TaskKind? kind;
 
   @JsonKey(name: r'instructions', required: false, includeIfNull: false)
   final String? instructions;
@@ -71,6 +82,7 @@ class CreateTaskRequest {
       identical(this, other) ||
       other is CreateTaskRequest &&
           other.title == title &&
+          other.kind == kind &&
           other.instructions == instructions &&
           other.lat == lat &&
           other.lon == lon &&
@@ -81,6 +93,7 @@ class CreateTaskRequest {
   @override
   int get hashCode =>
       title.hashCode +
+      kind.hashCode +
       instructions.hashCode +
       lat.hashCode +
       lon.hashCode +

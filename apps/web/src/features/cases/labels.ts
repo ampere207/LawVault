@@ -5,9 +5,16 @@ import type {
   EvidenceStatus,
   EvidenceSummary as ApiEvidenceSummary,
   Sensitivity,
+  TaskKind,
 } from '@lawvault/api-client-ts';
 import type { EvidenceSummary as CardSummary } from '@/components/ds/EvidenceCard';
 import type { Provenance } from '@/lib/domain';
+
+export const TASK_KIND: Record<TaskKind, string> = {
+  GENERAL: 'General',
+  SEARCH_SEIZURE: 'Search & seizure',
+  SCENE_VISIT: 'Scene visit',
+};
 
 export const CASE_STATUS: Record<CaseStatus, string> = {
   OPEN: 'Open',

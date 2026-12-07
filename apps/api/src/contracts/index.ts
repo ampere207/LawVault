@@ -24,3 +24,5 @@ export { taskRoutes } from './tasks';
 export * from './tasks';
 export { anomalyRoutes } from './anomalies';
 export * from './anomalies';
+export { complianceRoutes } from './compliance';
+export * from './compliance';

@@ -7,6 +7,7 @@ import 'package:lawvault_api/src/model/task_can.dart';
 import 'package:lawvault_api/src/model/task_status.dart';
 import 'package:lawvault_api/src/model/approval_evidence.dart';
 import 'package:lawvault_api/src/model/person_ref.dart';
+import 'package:lawvault_api/src/model/task_kind.dart';
 import 'package:copy_with_extension/copy_with_extension.dart';
 import 'package:json_annotation/json_annotation.dart';
 
@@ -29,6 +30,8 @@ class Task {
     required this.caseCode,
 
     required this.title,
+
+    required this.kind,
 
     required this.instructions,
 
@@ -74,6 +77,9 @@ class Task {
 
   @JsonKey(name: r'title', required: true, includeIfNull: false)
   final String title;
+
+  @JsonKey(name: r'kind', required: true, includeIfNull: false)
+  final TaskKind kind;
 
   @JsonKey(name: r'instructions', required: true, includeIfNull: true)
   final String? instructions;
@@ -132,6 +138,7 @@ class Task {
           other.caseId == caseId &&
           other.caseCode == caseCode &&
           other.title == title &&
+          other.kind == kind &&
           other.instructions == instructions &&
           other.lat == lat &&
           other.lon == lon &&
@@ -155,6 +162,7 @@ class Task {
       caseId.hashCode +
       caseCode.hashCode +
       title.hashCode +
+      kind.hashCode +
       (instructions == null ? 0 : instructions.hashCode) +
       lat.hashCode +
       lon.hashCode +

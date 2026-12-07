@@ -29,15 +29,22 @@ final FutureProvider<MyTasks> myTasksProvider =
         if (f.code != 'OFFLINE') throw f;
         final rows = await db.cachedTaskList();
         return (
-          tasks: sortTasks([
-            for (final r in rows)
-              Task.fromJson(jsonDecode(r.json) as Map<String, dynamic>),
-          ]),
+          tasks: sortTasks([for (final r in rows) ?_decode(r.json)]),
           offline: true,
           fetchedAt: rows.isEmpty ? null : rows.first.fetchedAt,
         );
       }
     });
+
+/// A cached copy written by an older app version may no longer match the API model: it is skipped (the next online
+/// fetch replaces the cache) rather than shown with guessed fields.
+Task? _decode(String json) {
+  try {
+    return Task.fromJson(jsonDecode(json) as Map<String, dynamic>);
+  } on Object {
+    return null;
+  }
+}
 
 /// Open first, then by due time (undated last), then newest.
 List<Task> sortTasks(List<Task> tasks) => [...tasks]

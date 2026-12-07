@@ -248,6 +248,11 @@ tamper-check: ## P2.6 acceptance on the running stack: injected metadata inconsi
 eval-e3-tamper: ## E3 (tamper part): ELA false-positive / detection rates on synthetic JPEGs -> docs/evaluation/E3-tamper-screening.md
 	cd services/ai && uv run --inexact --group content python ../../eval/harness/tamper/run_e3_tamper.py
 
+.PHONY: compliance-check
+compliance-check: ## P3.4 acceptance on the running stack: missing BNSS s.105 recording -> warning; leaves a demo case
+	pnpm --filter @lawvault/api build >/dev/null
+	node apps/api/dist/scripts/compliance-check.js
+
 .PHONY: graph-check eval-e2
 graph-check: ## P2.5 acceptance on the running stack: case graph through the API, every edge traceable (after analysis-check)
 	pnpm --filter @lawvault/api build >/dev/null

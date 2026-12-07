@@ -126,7 +126,12 @@ describe('cases', () => {
 
     const detail = (await call('meera.investigator', 'GET', `/cases/${c.id}`)).json();
     expect(detail).toMatchObject({ myRole: 'LEAD', org: 'POLICE', evidenceCount: 0 });
-    expect(detail.can).toEqual({ manageMembers: true, upload: true, edit: true });
+    expect(detail.can).toEqual({
+      manageMembers: true,
+      upload: true,
+      edit: true,
+      viewCompliance: true,
+    });
 
     const list = (await call('meera.investigator', 'GET', '/cases')).json() as {
       items: Array<{ id: string }>;

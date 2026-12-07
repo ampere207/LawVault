@@ -13,13 +13,20 @@ abstract class _$CaseDetailCanCWProxy {
 
   CaseDetailCan edit(bool edit);
 
+  CaseDetailCan viewCompliance(bool viewCompliance);
+
   /// This function **does support** nullification of nullable fields. All `null` values passed to `non-nullable` fields will be ignored. You can also use `CaseDetailCan(...).copyWith.fieldName(...)` to override fields one at a time with nullification support.
   ///
   /// Usage
   /// ```dart
   /// CaseDetailCan(...).copyWith(id: 12, name: "My name")
   /// ````
-  CaseDetailCan call({bool manageMembers, bool upload, bool edit});
+  CaseDetailCan call({
+    bool manageMembers,
+    bool upload,
+    bool edit,
+    bool viewCompliance,
+  });
 }
 
 /// Proxy class for `copyWith` functionality. This is a callable class and can be used as follows: `instanceOfCaseDetailCan.copyWith(...)`. Additionally contains functions for specific fields e.g. `instanceOfCaseDetailCan.copyWith.fieldName(...)`
@@ -39,6 +46,10 @@ class _$CaseDetailCanCWProxyImpl implements _$CaseDetailCanCWProxy {
   CaseDetailCan edit(bool edit) => this(edit: edit);
 
   @override
+  CaseDetailCan viewCompliance(bool viewCompliance) =>
+      this(viewCompliance: viewCompliance);
+
+  @override
   /// This function **does support** nullification of nullable fields. All `null` values passed to `non-nullable` fields will be ignored. You can also use `CaseDetailCan(...).copyWith.fieldName(...)` to override fields one at a time with nullification support.
   ///
   /// Usage
@@ -49,6 +60,7 @@ class _$CaseDetailCanCWProxyImpl implements _$CaseDetailCanCWProxy {
     Object? manageMembers = const $CopyWithPlaceholder(),
     Object? upload = const $CopyWithPlaceholder(),
     Object? edit = const $CopyWithPlaceholder(),
+    Object? viewCompliance = const $CopyWithPlaceholder(),
   }) {
     return CaseDetailCan(
       manageMembers: manageMembers == const $CopyWithPlaceholder()
@@ -63,6 +75,10 @@ class _$CaseDetailCanCWProxyImpl implements _$CaseDetailCanCWProxy {
           ? _value.edit
           // ignore: cast_nullable_to_non_nullable
           : edit as bool,
+      viewCompliance: viewCompliance == const $CopyWithPlaceholder()
+          ? _value.viewCompliance
+          // ignore: cast_nullable_to_non_nullable
+          : viewCompliance as bool,
     );
   }
 }
@@ -79,11 +95,20 @@ extension $CaseDetailCanCopyWith on CaseDetailCan {
 
 CaseDetailCan _$CaseDetailCanFromJson(Map<String, dynamic> json) =>
     $checkedCreate('CaseDetailCan', json, ($checkedConvert) {
-      $checkKeys(json, requiredKeys: const ['manageMembers', 'upload', 'edit']);
+      $checkKeys(
+        json,
+        requiredKeys: const [
+          'manageMembers',
+          'upload',
+          'edit',
+          'viewCompliance',
+        ],
+      );
       final val = CaseDetailCan(
         manageMembers: $checkedConvert('manageMembers', (v) => v as bool),
         upload: $checkedConvert('upload', (v) => v as bool),
         edit: $checkedConvert('edit', (v) => v as bool),
+        viewCompliance: $checkedConvert('viewCompliance', (v) => v as bool),
       );
       return val;
     });
@@ -93,4 +118,5 @@ Map<String, dynamic> _$CaseDetailCanToJson(CaseDetailCan instance) =>
       'manageMembers': instance.manageMembers,
       'upload': instance.upload,
       'edit': instance.edit,
+      'viewCompliance': instance.viewCompliance,
     };

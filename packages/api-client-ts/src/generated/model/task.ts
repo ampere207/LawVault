@@ -8,6 +8,7 @@
 import type { PersonRef } from './personRef.ts';
 import type { TaskCan } from './taskCan.ts';
 import type { TaskEvidenceItem } from './taskEvidenceItem.ts';
+import type { TaskKind } from './taskKind.ts';
 import type { TaskStatus } from './taskStatus.ts';
 
 export interface Task {
@@ -15,6 +16,7 @@ export interface Task {
   caseId: string;
   caseCode: string;
   title: string;
+  kind: TaskKind;
   /** @nullable */
   instructions: string | null;
   lat: number;

@@ -39,6 +39,10 @@ import 'package:lawvault_api/src/model/case_summary.dart';
 import 'package:lawvault_api/src/model/chain_step.dart';
 import 'package:lawvault_api/src/model/chain_step_via.dart';
 import 'package:lawvault_api/src/model/complete_task_request.dart';
+import 'package:lawvault_api/src/model/compliance_report.dart';
+import 'package:lawvault_api/src/model/compliance_report_summary.dart';
+import 'package:lawvault_api/src/model/compliance_result.dart';
+import 'package:lawvault_api/src/model/compliance_result_findings_inner.dart';
 import 'package:lawvault_api/src/model/correlation_item.dart';
 import 'package:lawvault_api/src/model/correlation_list.dart';
 import 'package:lawvault_api/src/model/correlation_list_counts.dart';
@@ -90,6 +94,7 @@ import 'package:lawvault_api/src/model/legal_mapping.dart';
 import 'package:lawvault_api/src/model/legal_mapping_from.dart';
 import 'package:lawvault_api/src/model/legal_mapping_source.dart';
 import 'package:lawvault_api/src/model/legal_mapping_targets_inner.dart';
+import 'package:lawvault_api/src/model/legal_ref.dart';
 import 'package:lawvault_api/src/model/legal_search_result.dart';
 import 'package:lawvault_api/src/model/legal_section.dart';
 import 'package:lawvault_api/src/model/legal_section_maps_from_inner.dart';
@@ -120,6 +125,15 @@ import 'package:lawvault_api/src/model/register_device_request.dart';
 import 'package:lawvault_api/src/model/reject_transfer_request.dart';
 import 'package:lawvault_api/src/model/respond_transfer_request.dart';
 import 'package:lawvault_api/src/model/revoke_sessions_response.dart';
+import 'package:lawvault_api/src/model/save_sec63_request.dart';
+import 'package:lawvault_api/src/model/sec63_certificate.dart';
+import 'package:lawvault_api/src/model/sec63_certificate_context_inner.dart';
+import 'package:lawvault_api/src/model/sec63_certificate_history_inner.dart';
+import 'package:lawvault_api/src/model/sec63_certificate_template.dart';
+import 'package:lawvault_api/src/model/sec63_field.dart';
+import 'package:lawvault_api/src/model/sec63_field_suggested.dart';
+import 'package:lawvault_api/src/model/sec63_values.dart';
+import 'package:lawvault_api/src/model/sec63_version.dart';
 import 'package:lawvault_api/src/model/storage_copy.dart';
 import 'package:lawvault_api/src/model/task.dart';
 import 'package:lawvault_api/src/model/task_can.dart';
@@ -276,6 +290,20 @@ ReturnType deserialize<ReturnType, BaseType>(
     case 'CompleteTaskRequest':
       return CompleteTaskRequest.fromJson(value as Map<String, dynamic>)
           as ReturnType;
+    case 'ComplianceReport':
+      return ComplianceReport.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'ComplianceReportSummary':
+      return ComplianceReportSummary.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'ComplianceResult':
+      return ComplianceResult.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'ComplianceResultFindingsInner':
+      return ComplianceResultFindingsInner.fromJson(
+            value as Map<String, dynamic>,
+          )
+          as ReturnType;
     case 'CorrelationItem':
       return CorrelationItem.fromJson(value as Map<String, dynamic>)
           as ReturnType;
@@ -429,6 +457,8 @@ ReturnType deserialize<ReturnType, BaseType>(
     case 'LegalMappingTargetsInner':
       return LegalMappingTargetsInner.fromJson(value as Map<String, dynamic>)
           as ReturnType;
+    case 'LegalRef':
+      return LegalRef.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'LegalSearchResult':
       return LegalSearchResult.fromJson(value as Map<String, dynamic>)
           as ReturnType;
@@ -516,6 +546,36 @@ ReturnType deserialize<ReturnType, BaseType>(
       return RevokeSessionsResponse.fromJson(value as Map<String, dynamic>)
           as ReturnType;
     case 'Role':
+    case 'SaveSec63Request':
+      return SaveSec63Request.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'Sec63Certificate':
+      return Sec63Certificate.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'Sec63CertificateContextInner':
+      return Sec63CertificateContextInner.fromJson(
+            value as Map<String, dynamic>,
+          )
+          as ReturnType;
+    case 'Sec63CertificateHistoryInner':
+      return Sec63CertificateHistoryInner.fromJson(
+            value as Map<String, dynamic>,
+          )
+          as ReturnType;
+    case 'Sec63CertificateTemplate':
+      return Sec63CertificateTemplate.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'Sec63Field':
+      return Sec63Field.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'Sec63FieldSuggested':
+      return Sec63FieldSuggested.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'Sec63Part':
+    case 'Sec63Status':
+    case 'Sec63Values':
+      return Sec63Values.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'Sec63Version':
+      return Sec63Version.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'Sensitivity':
     case 'StorageCopy':
       return StorageCopy.fromJson(value as Map<String, dynamic>) as ReturnType;
@@ -524,6 +584,7 @@ ReturnType deserialize<ReturnType, BaseType>(
       return Task.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'TaskCan':
       return TaskCan.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'TaskKind':
     case 'TaskList':
       return TaskList.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'TaskStatus':

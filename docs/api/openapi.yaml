@@ -822,6 +822,37 @@ paths:
         - FORBIDDEN
         - MFA_REQUIRED
         - NOT_FOUND
+  /cases/{id}/compliance:
+    get:
+      operationId: getCaseCompliance
+      summary: Evaluate the procedural compliance rules for a case (flags for review, not legal advice).
+      tags:
+        - legal
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ComplianceReport"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
   /cases/{id}/correlations:
     get:
       operationId: listCaseCorrelations
@@ -2052,6 +2083,86 @@ paths:
         - MFA_REQUIRED
         - NOT_FOUND
         - NOT_ON_LEDGER
+  /evidence/{id}/sec63/{part}:
+    get:
+      operationId: getSec63Certificate
+      summary: "BSA s.63 Schedule certificate part for an item: template, auto-filled suggestions, latest saved version."
+      tags:
+        - legal
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: part
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/Sec63Part"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Sec63Certificate"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+    post:
+      operationId: saveSec63Certificate
+      summary: "Save a new version of a certificate part. LawVault never signs: FINAL marks it ready for the person to sign."
+      tags:
+        - legal
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: part
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/Sec63Part"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaveSec63Request"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Sec63Certificate"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND, VALIDATION_FAILED, STALE_VERSION, SEC63_INCOMPLETE."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+        - VALIDATION_FAILED
+        - STALE_VERSION
+        - SEC63_INCOMPLETE
   /evidence/{id}/tsa:
     get:
       operationId: checkEvidenceTsa
@@ -3273,10 +3384,13 @@ components:
               type: boolean
             edit:
               type: boolean
+            viewCompliance:
+              type: boolean
           required:
             - manageMembers
             - upload
             - edit
+            - viewCompliance
       required:
         - id
         - code
@@ -3557,6 +3671,111 @@ components:
         note:
           type: string
           maxLength: 1000
+    ComplianceReport:
+      type: object
+      properties:
+        caseId:
+          type: string
+          format: uuid
+        ruleSet:
+          type: string
+        evaluatedAt:
+          type: string
+          format: date-time
+        summary:
+          type: object
+          properties:
+            blockers:
+              type: integer
+            warnings:
+              type: integer
+            info:
+              type: integer
+            notEvaluated:
+              type: integer
+            passed:
+              type: integer
+          required:
+            - blockers
+            - warnings
+            - info
+            - notEvaluated
+            - passed
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/ComplianceResult"
+        notice:
+          type: string
+      required:
+        - caseId
+        - ruleSet
+        - evaluatedAt
+        - summary
+        - results
+        - notice
+    ComplianceResult:
+      type: object
+      properties:
+        ruleId:
+          type: string
+        title:
+          type: string
+        severity:
+          type: string
+          enum:
+            - INFO
+            - WARN
+            - BLOCKER
+        status:
+          type: string
+          enum:
+            - PASS
+            - FLAG
+            - NOT_EVALUATED
+          description: "NOT_EVALUATED: LawVault lacks the data to decide; a person must."
+        legalRef:
+          anyOf:
+            - $ref: "#/components/schemas/LegalRef"
+            - type: "null"
+          description: null for procedural (non-statutory) rules.
+        message:
+          type: string
+        remediation:
+          type: string
+        findings:
+          type: array
+          items:
+            type: object
+            properties:
+              evidenceIds:
+                type: array
+                items:
+                  type: string
+                  format: uuid
+              taskIds:
+                type: array
+                items:
+                  type: string
+                  format: uuid
+              detail:
+                type: string
+            required:
+              - evidenceIds
+              - taskIds
+              - detail
+        verifiedByCounsel:
+          type: boolean
+      required:
+        - ruleId
+        - title
+        - severity
+        - status
+        - legalRef
+        - message
+        - remediation
+        - findings
+        - verifiedByCounsel
     CorrelationItem:
       type: object
       properties:
@@ -3845,6 +4064,9 @@ components:
           type: string
           minLength: 3
           maxLength: 200
+        kind:
+          default: GENERAL
+          $ref: "#/components/schemas/TaskKind"
         instructions:
           type: string
           maxLength: 2000
@@ -5020,6 +5242,44 @@ components:
         - from
         - targets
         - source
+    LegalRef:
+      type: object
+      properties:
+        citation:
+          type: string
+          description: e.g. "BNSS §105".
+        act:
+          type: string
+        section:
+          type: string
+        subsection:
+          type:
+            - string
+            - "null"
+        title:
+          description: Stored title; null when that section is not in the corpus.
+          type:
+            - string
+            - "null"
+        inCorpus:
+          type: boolean
+        sourceKey:
+          type:
+            - string
+            - "null"
+        versionNote:
+          type:
+            - string
+            - "null"
+      required:
+        - citation
+        - act
+        - section
+        - subsection
+        - title
+        - inCorpus
+        - sourceKey
+        - versionNote
     LegalSearchResult:
       type: object
       properties:
@@ -5668,6 +5928,240 @@ components:
         - SUPERVISOR
         - LEGAL_REVIEWER
         - SYSTEM_ADMIN
+    SaveSec63Request:
+      type: object
+      properties:
+        fields:
+          $ref: "#/components/schemas/Sec63Values"
+        status:
+          description: "FINAL: the text is ready for the named person to sign on paper. Needs every required field."
+          $ref: "#/components/schemas/Sec63Status"
+        baseVersion:
+          type: integer
+          minimum: 0
+          description: Latest version the editor started from (0 if none); a stale base is refused.
+      required:
+        - fields
+        - status
+        - baseVersion
+    Sec63Certificate:
+      type: object
+      properties:
+        evidenceId:
+          type: string
+          format: uuid
+        evidenceCode:
+          type: string
+        part:
+          $ref: "#/components/schemas/Sec63Part"
+        template:
+          type: object
+          properties:
+            version:
+              type: string
+            reference:
+              type: string
+            sourceKey:
+              type: string
+            sourceSha256:
+              type: string
+            heading:
+              type: array
+              items:
+                type: string
+            title:
+              type: string
+            filledBy:
+              type: string
+            lines:
+              type: array
+              items:
+                type: string
+              description: Printed lines; {key} marks a blank.
+          required:
+            - version
+            - reference
+            - sourceKey
+            - sourceSha256
+            - heading
+            - title
+            - filledBy
+            - lines
+        fields:
+          type: array
+          items:
+            $ref: "#/components/schemas/Sec63Field"
+        context:
+          type: array
+          items:
+            type: object
+            properties:
+              label:
+                type: string
+              value:
+                type: string
+              source:
+                type: string
+            required:
+              - label
+              - value
+              - source
+        latest:
+          anyOf:
+            - $ref: "#/components/schemas/Sec63Version"
+            - type: "null"
+        history:
+          type: array
+          items:
+            type: object
+            properties:
+              version:
+                type: integer
+              status:
+                $ref: "#/components/schemas/Sec63Status"
+              createdAt:
+                type: string
+                format: date-time
+            required:
+              - version
+              - status
+              - createdAt
+        canEdit:
+          type: boolean
+        notice:
+          type: string
+      required:
+        - evidenceId
+        - evidenceCode
+        - part
+        - template
+        - fields
+        - context
+        - latest
+        - history
+        - canEdit
+        - notice
+    Sec63Field:
+      type: object
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        type:
+          type: string
+          enum:
+            - text
+            - multi
+            - date
+            - time
+        required:
+          type: boolean
+        options:
+          anyOf:
+            - type: array
+              items:
+                type: string
+            - type: "null"
+        requiredWhen:
+          anyOf:
+            - type: object
+              propertyNames:
+                type: string
+              additionalProperties:
+                type: string
+            - type: "null"
+        suggested:
+          anyOf:
+            - type: object
+              properties:
+                text:
+                  type:
+                    - string
+                    - "null"
+                ticks:
+                  anyOf:
+                    - type: array
+                      items:
+                        type: string
+                    - type: "null"
+                source:
+                  type: string
+              required:
+                - text
+                - ticks
+                - source
+            - type: "null"
+          description: Auto-filled from the register, device record or ledger; null = the signer must fill it.
+      required:
+        - key
+        - label
+        - type
+        - required
+        - options
+        - requiredWhen
+        - suggested
+    Sec63Part:
+      type: string
+      enum:
+        - A
+        - B
+    Sec63Status:
+      type: string
+      enum:
+        - DRAFT
+        - FINAL
+    Sec63Values:
+      type: object
+      properties:
+        text:
+          type: object
+          propertyNames:
+            type: string
+          additionalProperties:
+            type: string
+            maxLength: 4000
+        ticks:
+          type: object
+          propertyNames:
+            type: string
+          additionalProperties:
+            maxItems: 20
+            type: array
+            items:
+              type: string
+              maxLength: 100
+      required:
+        - text
+        - ticks
+    Sec63Version:
+      type: object
+      properties:
+        version:
+          type: integer
+        status:
+          $ref: "#/components/schemas/Sec63Status"
+        templateVersion:
+          type: string
+        fields:
+          $ref: "#/components/schemas/Sec63Values"
+        contentSha256:
+          type: string
+        author:
+          anyOf:
+            - $ref: "#/components/schemas/PersonRef"
+            - type: "null"
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - version
+        - status
+        - templateVersion
+        - fields
+        - contentSha256
+        - author
+        - createdAt
     Sensitivity:
       type: string
       enum:
@@ -5729,6 +6223,8 @@ components:
           type: string
         title:
           type: string
+        kind:
+          $ref: "#/components/schemas/TaskKind"
         instructions:
           type:
             - string
@@ -5807,6 +6303,7 @@ components:
         - caseId
         - caseCode
         - title
+        - kind
         - instructions
         - lat
         - lon
@@ -5823,6 +6320,13 @@ components:
         - createdAt
         - updatedAt
         - can
+    TaskKind:
+      type: string
+      enum:
+        - GENERAL
+        - SEARCH_SEIZURE
+        - SCENE_VISIT
+      description: SEARCH_SEIZURE and SCENE_VISIT tasks are checked by the BNSS recording rules.
     TaskList:
       type: object
       properties:
@@ -5961,6 +6465,8 @@ components:
           type: string
           minLength: 3
           maxLength: 200
+        kind:
+          $ref: "#/components/schemas/TaskKind"
         instructions:
           anyOf:
             - type: string

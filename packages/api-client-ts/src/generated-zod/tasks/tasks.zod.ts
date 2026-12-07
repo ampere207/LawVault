@@ -62,6 +62,9 @@ export const GetCaseMapResponse = zod.object({
       caseId: zod.uuid(),
       caseCode: zod.string(),
       title: zod.string(),
+      kind: zod
+        .enum(['GENERAL', 'SEARCH_SEIZURE', 'SCENE_VISIT'])
+        .describe('SEARCH_SEIZURE and SCENE_VISIT tasks are checked by the BNSS recording rules.'),
       instructions: zod.string().nullable(),
       lat: zod.number(),
       lon: zod.number(),
@@ -141,6 +144,9 @@ export const ListCaseTasksResponse = zod.object({
       caseId: zod.uuid(),
       caseCode: zod.string(),
       title: zod.string(),
+      kind: zod
+        .enum(['GENERAL', 'SEARCH_SEIZURE', 'SCENE_VISIT'])
+        .describe('SEARCH_SEIZURE and SCENE_VISIT tasks are checked by the BNSS recording rules.'),
       instructions: zod.string().nullable(),
       lat: zod.number(),
       lon: zod.number(),
@@ -218,6 +224,7 @@ export const CreateTaskHeader = zod.object({
 export const createTaskBodyTitleMin = 3;
 export const createTaskBodyTitleMax = 200;
 
+export const createTaskBodyKindDefault = `GENERAL`;
 export const createTaskBodyInstructionsMax = 2000;
 
 export const createTaskBodyLatMin = -90;
@@ -232,6 +239,10 @@ export const createTaskBodyRadiusMMax = 50000;
 
 export const CreateTaskBody = zod.object({
   title: zod.string().min(createTaskBodyTitleMin).max(createTaskBodyTitleMax),
+  kind: zod
+    .enum(['GENERAL', 'SEARCH_SEIZURE', 'SCENE_VISIT'])
+    .default(createTaskBodyKindDefault)
+    .describe('SEARCH_SEIZURE and SCENE_VISIT tasks are checked by the BNSS recording rules.'),
   instructions: zod.string().max(createTaskBodyInstructionsMax).optional(),
   lat: zod.number().min(createTaskBodyLatMin).max(createTaskBodyLatMax),
   lon: zod.number().min(createTaskBodyLonMin).max(createTaskBodyLonMax),
@@ -249,6 +260,9 @@ export const CreateTaskResponse = zod.object({
   caseId: zod.uuid(),
   caseCode: zod.string(),
   title: zod.string(),
+  kind: zod
+    .enum(['GENERAL', 'SEARCH_SEIZURE', 'SCENE_VISIT'])
+    .describe('SEARCH_SEIZURE and SCENE_VISIT tasks are checked by the BNSS recording rules.'),
   instructions: zod.string().nullable(),
   lat: zod.number(),
   lon: zod.number(),
@@ -323,6 +337,10 @@ export const updateTaskBodyRadiusMMax = 50000;
 
 export const UpdateTaskBody = zod.object({
   title: zod.string().min(updateTaskBodyTitleMin).max(updateTaskBodyTitleMax).optional(),
+  kind: zod
+    .enum(['GENERAL', 'SEARCH_SEIZURE', 'SCENE_VISIT'])
+    .optional()
+    .describe('SEARCH_SEIZURE and SCENE_VISIT tasks are checked by the BNSS recording rules.'),
   instructions: zod
     .union([zod.string().max(updateTaskBodyInstructionsOneMax), zod.null()])
     .optional(),
@@ -342,6 +360,9 @@ export const UpdateTaskResponse = zod.object({
   caseId: zod.uuid(),
   caseCode: zod.string(),
   title: zod.string(),
+  kind: zod
+    .enum(['GENERAL', 'SEARCH_SEIZURE', 'SCENE_VISIT'])
+    .describe('SEARCH_SEIZURE and SCENE_VISIT tasks are checked by the BNSS recording rules.'),
   instructions: zod.string().nullable(),
   lat: zod.number(),
   lon: zod.number(),
@@ -420,6 +441,9 @@ export const CompleteTaskResponse = zod.object({
   caseId: zod.uuid(),
   caseCode: zod.string(),
   title: zod.string(),
+  kind: zod
+    .enum(['GENERAL', 'SEARCH_SEIZURE', 'SCENE_VISIT'])
+    .describe('SEARCH_SEIZURE and SCENE_VISIT tasks are checked by the BNSS recording rules.'),
   instructions: zod.string().nullable(),
   lat: zod.number(),
   lon: zod.number(),
@@ -481,6 +505,9 @@ export const ListMyTasksResponse = zod.object({
       caseId: zod.uuid(),
       caseCode: zod.string(),
       title: zod.string(),
+      kind: zod
+        .enum(['GENERAL', 'SEARCH_SEIZURE', 'SCENE_VISIT'])
+        .describe('SEARCH_SEIZURE and SCENE_VISIT tasks are checked by the BNSS recording rules.'),
       instructions: zod.string().nullable(),
       lat: zod.number(),
       lon: zod.number(),

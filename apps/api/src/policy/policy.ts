@@ -37,6 +37,8 @@ export const ACTIONS = [
   'correlation.review',
   'dossier.generate',
   'dossier.view',
+  'sec63.partA',
+  'sec63.partB',
   'copilot.query',
   'users.manage',
   'devices.manage',
@@ -269,6 +271,17 @@ function decideForRole(role: Role, action: Action, actor: Actor, c: ResourceCtx)
       if (role === 'INVESTIGATOR' || role === 'SUPERVISOR')
         return c.isCaseMember ? allow() : deny('NOT_CASE_MEMBER');
       if (role === 'LEGAL_REVIEWER') return c.sharedWithActor ? allow() : deny('NOT_SHARED');
+      return null;
+
+    // BSA s.63 certificates (P3.4): Part A is prepared by the producing party (police case team), Part B by the
+    // FSL expert who holds the item. LawVault stores the text; the person signs it on paper.
+    case 'sec63.partA':
+      if (role === 'INVESTIGATOR' || role === 'SUPERVISOR')
+        return c.isCaseMember ? allow() : deny('NOT_CASE_MEMBER');
+      return null;
+
+    case 'sec63.partB':
+      if (role === 'FORENSIC_ANALYST') return c.sharedWithActor ? allow() : deny('NOT_SHARED');
       return null;
 
     case 'copilot.query':

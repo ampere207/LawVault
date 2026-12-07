@@ -132,7 +132,7 @@ export class EvidenceService {
   }
 
   /** Loads evidence and its case context; evidence-level facts refine the case-level policy context. */
-  private async load(actor: Actor, id: string) {
+  async load(actor: Actor, id: string) {
     const ev = await this.db.evidence.findUnique({
       where: { id },
       include: { metadata: true, storage: true, case: true },
