@@ -77,4 +77,43 @@ export class CustodyController {
     const { reason } = parse(custodyRoutes.cancel.body, body ?? {});
     return this.custody.respond(actor, id, seq, 'CancelTransfer', reason, reqMeta(req));
   }
+
+  @Post('legal-hold')
+  @HttpCode(200)
+  setHold(
+    @Param() params: unknown,
+    @Body() body: unknown,
+    @CurrentActor() actor: Actor,
+    @Req() req: FastifyRequest,
+  ) {
+    const { id } = parse(custodyRoutes.setLegalHold.params, params);
+    const { reason } = parse(custodyRoutes.setLegalHold.body, body);
+    return this.custody.gated(actor, id, 'setLegalHold', reason, reqMeta(req));
+  }
+
+  @Post('legal-hold/release')
+  @HttpCode(200)
+  releaseHold(
+    @Param() params: unknown,
+    @Body() body: unknown,
+    @CurrentActor() actor: Actor,
+    @Req() req: FastifyRequest,
+  ) {
+    const { id } = parse(custodyRoutes.releaseLegalHold.params, params);
+    const { reason } = parse(custodyRoutes.releaseLegalHold.body, body);
+    return this.custody.gated(actor, id, 'releaseLegalHold', reason, reqMeta(req));
+  }
+
+  @Post('dispose')
+  @HttpCode(200)
+  dispose(
+    @Param() params: unknown,
+    @Body() body: unknown,
+    @CurrentActor() actor: Actor,
+    @Req() req: FastifyRequest,
+  ) {
+    const { id } = parse(custodyRoutes.dispose.params, params);
+    const { reason } = parse(custodyRoutes.dispose.body, body);
+    return this.custody.gated(actor, id, 'dispose', reason, reqMeta(req));
+  }
 }

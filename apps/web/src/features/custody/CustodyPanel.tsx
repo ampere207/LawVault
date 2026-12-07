@@ -2,18 +2,24 @@ import {
   getGetCustodyInboxQueryKey,
   getGetCustodyQueryKey,
   getGetEvidenceQueryKey,
+  getListApprovalsQueryKey,
   useAcceptTransfer,
   useCancelTransfer,
+  useCreateApproval,
+  useDisposeEvidence,
   useGetCustody,
   useInitiateTransfer,
   useRejectTransfer,
+  useReleaseLegalHold,
+  useSetLegalHold,
+  type ApprovalNeed,
   type CustodyEvent,
   type CustodyResult,
   type CustodyTimeline,
   type OrgCode,
 } from '@lawvault/api-client-ts';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowRightLeft, Clock, XCircle } from 'lucide-react';
+import { ArrowRightLeft, Clock, Lock, Trash2, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import { CustodyChain, type CustodyItem } from '@/components/ds/CustodyChain';
 import { LedgerReceipt } from '@/components/ds/LedgerReceipt';
@@ -40,10 +46,17 @@ export const EVENT_LABEL: Record<string, string> = {
   COURT_ACKNOWLEDGED: 'Court acknowledged',
   LEGAL_HOLD_SET: 'Legal hold set',
   LEGAL_HOLD_RELEASED: 'Legal hold released',
+  DISPOSED: 'Disposed',
   CORRECTION: 'Correction',
 };
 
 const FN_LABEL: Record<string, string> = {
+  SetLegalHold: 'Legal hold',
+  ReleaseLegalHold: 'Hold release',
+  DisposeEvidence: 'Disposition',
+  CreateApproval: 'Approval request',
+  DecideApproval: 'Approval decision',
+  CancelApproval: 'Approval withdrawal',
   RegisterEvidence: 'Registration',
   InitiateTransfer: 'Transfer',
   AcceptTransfer: 'Acceptance',
@@ -163,9 +176,45 @@ function Timeline({ evidenceId, t }: { evidenceId: string; t: CustodyTimeline })
         </p>
       )}
       <PendingStep evidenceId={evidenceId} t={t} onDone={apply} />
-      {t.can.initiateTransfer && (
-        <TransferDialog evidenceId={evidenceId} holder={t.holderOrg} onDone={apply} />
+      {t.legalHold && (
+        <p className="flex items-center gap-2 self-start rounded-input border border-brand-brass px-3 py-1.5 text-body-s">
+          <Lock aria-hidden className="size-4 text-brand-brass" />
+          Legal hold — this item cannot be disposed.
+        </p>
       )}
+      {t.status === 'DISPOSED' && (
+        <p className="rounded-input border border-line-strong px-3 py-2 text-body-s">
+          Disposed. Its content keys were destroyed, so the content can no longer be opened; the
+          record and its history stay. Copies downloaded earlier cannot be recalled.
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {t.can.initiateTransfer && <TransferDialog evidenceId={evidenceId} t={t} onDone={apply} />}
+        {t.can.setLegalHold && (
+          <GatedDialog
+            evidenceId={evidenceId}
+            step="setLegalHold"
+            need={t.approvals.setLegalHold}
+            onDone={apply}
+          />
+        )}
+        {t.can.releaseLegalHold && (
+          <GatedDialog
+            evidenceId={evidenceId}
+            step="releaseLegalHold"
+            need={t.approvals.releaseLegalHold}
+            onDone={apply}
+          />
+        )}
+        {t.can.dispose && (
+          <GatedDialog
+            evidenceId={evidenceId}
+            step="dispose"
+            need={t.approvals.dispose}
+            onDone={apply}
+          />
+        )}
+      </div>
       {t.events.length > 0 && <CustodyChain items={toChain(t.events)} />}
       {last && (
         <LedgerReceipt
@@ -233,6 +282,172 @@ function PendingStep({
 
 const field =
   'rounded-input border border-line-strong bg-bg-sunken px-3 py-2 text-body text-text-primary focus-visible:border-brand-brass focus-visible:ring-2 focus-visible:ring-brand-brass/40 focus-visible:outline-none';
+
+/** Creates an approval request and refreshes the custody panel and the approvals inbox. */
+function useRequestApproval(evidenceId: string) {
+  const queryClient = useQueryClient();
+  return useCreateApproval({
+    mutation: {
+      onSuccess: async () => {
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: getGetCustodyQueryKey(evidenceId) }),
+          queryClient.invalidateQueries({ queryKey: getListApprovalsQueryKey().slice(0, 1) }),
+        ]);
+      },
+    },
+  });
+}
+
+function ApprovalNote({ need, what }: { need: ApprovalNeed; what: string }) {
+  if (need === 'NONE') return null;
+  const text = {
+    REQUIRED: `${what} needs a supervisor’s approval first. Sending this asks for it; nothing changes until it is approved.`,
+    REQUESTED: `${what} is waiting for a supervisor’s decision. Check Approvals.`,
+    APPROVED: `${what} is approved. Your approved request is used now and cannot be reused.`,
+  }[need];
+  return (
+    <p
+      role="status"
+      className={`rounded-input border px-3 py-2 text-body-s ${need === 'APPROVED' ? 'border-state-verified' : 'border-state-pending'}`}
+    >
+      {text}
+    </p>
+  );
+}
+
+const GATED_TEXT = {
+  setLegalHold: {
+    kind: 'LEGAL_HOLD_SET',
+    button: 'Place legal hold',
+    title: 'Place a legal hold',
+    description: 'While the hold is set, the item cannot be disposed. Recorded on the ledger.',
+    what: 'A legal hold',
+  },
+  releaseLegalHold: {
+    kind: 'LEGAL_HOLD_RELEASE',
+    button: 'Release legal hold',
+    title: 'Release the legal hold',
+    description: 'Needs another supervisor’s approval. Recorded on the ledger.',
+    what: 'Releasing the hold',
+  },
+  dispose: {
+    kind: 'DISPOSITION',
+    button: 'Dispose',
+    title: 'Dispose of this item',
+    description:
+      'Needs two different approvers and no legal hold. The content keys are then destroyed: nobody can open the content again. The ledger record and history stay. Copies downloaded earlier cannot be recalled.',
+    what: 'Disposition',
+  },
+} as const;
+
+function GatedDialog({
+  evidenceId,
+  step,
+  need,
+  onDone,
+}: {
+  evidenceId: string;
+  step: keyof typeof GATED_TEXT;
+  need: ApprovalNeed;
+  onDone: (r: CustodyResult) => Promise<void>;
+}) {
+  const text = GATED_TEXT[step];
+  const setHold = useSetLegalHold();
+  const release = useReleaseLegalHold();
+  const dispose = useDisposeEvidence();
+  const request = useRequestApproval(evidenceId);
+  const busy = setHold.isPending || release.isPending || dispose.isPending || request.isPending;
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const submit = async () => {
+    const r = reason.trim();
+    if (r.length < 5) {
+      setError('Give a reason of at least 5 characters.');
+      return;
+    }
+    setError(null);
+    try {
+      if (need === 'REQUIRED') {
+        await request.mutateAsync({ data: { kind: text.kind, evidenceId, reason: r } });
+        setOpen(false);
+        return;
+      }
+      const args = { id: evidenceId, data: { reason: r } };
+      const res =
+        step === 'setLegalHold'
+          ? await setHold.mutateAsync(args)
+          : step === 'releaseLegalHold'
+            ? await release.mutateAsync(args)
+            : await dispose.mutateAsync(args);
+      setOpen(false);
+      await onDone(res);
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+  };
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(o) => {
+        if (busy) return;
+        setReason('');
+        setError(null);
+        setOpen(o);
+      }}
+    >
+      <Button variant={step === 'dispose' ? 'danger' : 'secondary'} onClick={() => setOpen(true)}>
+        {step === 'dispose' ? <Trash2 aria-hidden /> : <Lock aria-hidden />} {text.button}
+      </Button>
+      <DialogContent
+        title={text.title}
+        description={text.description}
+        footer={
+          <>
+            <Button variant="ghost" disabled={busy} onClick={() => setOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant={step === 'dispose' && need !== 'REQUIRED' ? 'danger' : 'primary'}
+              disabled={busy || need === 'REQUESTED'}
+              onClick={() => void submit()}
+            >
+              {busy
+                ? 'Recording on ledger…'
+                : need === 'REQUIRED'
+                  ? 'Request approval'
+                  : need === 'REQUESTED'
+                    ? 'Waiting for approval'
+                    : text.button}
+            </Button>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-4">
+          <ApprovalNote need={need} what={text.what} />
+          {error && (
+            <p
+              role="alert"
+              className="rounded-input border border-state-mismatch px-3 py-2 text-body-s"
+            >
+              {error}
+            </p>
+          )}
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor={`gated-${step}`}>Reason</Label>
+            <textarea
+              id={`gated-${step}`}
+              rows={3}
+              className={field}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+            />
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 function ReasonDialog({
   kind,
@@ -324,26 +539,40 @@ function ReasonDialog({
 
 function TransferDialog({
   evidenceId,
-  holder,
+  t,
   onDone,
 }: {
   evidenceId: string;
-  holder: OrgCode | null;
+  t: CustodyTimeline;
   onDone: (r: CustodyResult) => Promise<void>;
 }) {
+  const holder = t.holderOrg;
   const initiate = useInitiateTransfer();
+  const request = useRequestApproval(evidenceId);
   const choices = (['POLICE', 'FSL', 'COURT'] as const).filter((o) => o !== holder);
   const [open, setOpen] = useState(false);
   const [toOrg, setToOrg] = useState<OrgCode>(choices[0] ?? 'FSL');
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const need: ApprovalNeed =
+    t.approvals.crossOrgTransfer === 'NONE'
+      ? 'NONE'
+      : (t.approvals.transfers.find((x) => x.toOrg === toOrg)?.state ?? 'REQUIRED');
+  const busy = initiate.isPending || request.isPending;
   const submit = async () => {
-    if (reason.trim().length < 3) {
-      setError('Give a reason of at least 3 characters.');
+    if (reason.trim().length < 5) {
+      setError('Give a reason of at least 5 characters.');
       return;
     }
     setError(null);
     try {
+      if (need === 'REQUIRED') {
+        await request.mutateAsync({
+          data: { kind: 'TRANSFER', evidenceId, toOrg, reason: reason.trim() },
+        });
+        setOpen(false);
+        return;
+      }
       const r = await initiate.mutateAsync({
         id: evidenceId,
         data: { toOrg, reason: reason.trim() },
@@ -358,7 +587,7 @@ function TransferDialog({
     <Dialog
       open={open}
       onOpenChange={(o) => {
-        if (initiate.isPending) return;
+        if (busy) return;
         setReason('');
         setError(null);
         setOpen(o);
@@ -372,16 +601,23 @@ function TransferDialog({
         description="The receiving organisation must accept before custody changes. Every step is recorded on the ledger."
         footer={
           <>
-            <Button variant="ghost" disabled={initiate.isPending} onClick={() => setOpen(false)}>
+            <Button variant="ghost" disabled={busy} onClick={() => setOpen(false)}>
               Cancel
             </Button>
-            <Button disabled={initiate.isPending} onClick={() => void submit()}>
-              {initiate.isPending ? 'Recording on ledger…' : 'Send transfer'}
+            <Button disabled={busy || need === 'REQUESTED'} onClick={() => void submit()}>
+              {busy
+                ? 'Recording on ledger…'
+                : need === 'REQUIRED'
+                  ? 'Request approval'
+                  : need === 'REQUESTED'
+                    ? 'Waiting for approval'
+                    : 'Send transfer'}
             </Button>
           </>
         }
       >
         <div className="flex flex-col gap-4">
+          <ApprovalNote need={need} what={`A transfer to ${ORG_NAME[toOrg]}`} />
           {error && (
             <p
               role="alert"

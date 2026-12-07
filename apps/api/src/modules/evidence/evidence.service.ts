@@ -14,7 +14,7 @@ import { uuidv7 } from '../../infra/ids';
 import type { Action, Actor, ResourceCtx } from '../../policy/policy';
 import { AuditService } from '../audit/audit.service';
 import { actorFields, CaseAccess, evidenceShared, type Meta } from '../cases/case-access.service';
-import { LedgerService } from '../ledger/ledger.service';
+import { LedgerService, SHREDDED } from '../ledger/ledger.service';
 import { personRef } from '../cases/cases.service';
 import { EvidenceVault, type CheckRecord } from '../storage/evidence-vault.service';
 import { KeyService } from '../storage/ports';
@@ -139,11 +139,25 @@ export class EvidenceService {
     });
     if (!ev) throw problems.notFound('Evidence');
     const { ctx } = await this.access.load(actor, ev.caseId);
+    // Sealed items open only under the caller's own approved, unexpired SEALED_ACCESS request (P3.1).
+    const sealedAccess =
+      ev.sensitivity === 'SEALED' &&
+      !!(await this.db.approval.findFirst({
+        where: {
+          evidenceId: ev.id,
+          kind: 'SEALED_ACCESS',
+          requesterId: actor.userId,
+          status: 'APPROVED',
+          expiresAt: { gt: new Date() },
+        },
+        select: { id: true },
+      }));
     const evCtx: ResourceCtx = {
       ...ctx,
       sharedWithActor: !!ctx.sharedWithActor || evidenceShared(actor, ev),
       isOwnCapture: ev.uploadedById === actor.userId,
       sensitivity: ev.sensitivity,
+      ...(sealedAccess ? { approvalGranted: true } : {}),
     };
     const target = { resourceType: 'Evidence', resourceId: ev.id, caseId: ev.caseId };
     return { ev, ctx: evCtx, target };
@@ -283,6 +297,13 @@ export class EvidenceService {
   ) {
     const so = ev.storage.find((s) => s.isPrimary) ?? ev.storage[0];
     if (!so) throw new Problem(503, 'STORAGE_UNAVAILABLE', 'No stored copy is recorded');
+    if (ev.shreddedAt || so.dekWrapped === SHREDDED)
+      throw new Problem(
+        410,
+        'DISPOSED',
+        'Evidence was disposed',
+        'Its content keys were destroyed; the content can no longer be opened.',
+      );
     // Spec §10.3: every key release is audited as a decision, never with key material.
     await this.audit.record({
       ...actorFields(actor),

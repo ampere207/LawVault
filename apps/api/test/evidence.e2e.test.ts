@@ -1,6 +1,6 @@
 // P1.2 acceptance: upload → stored encrypted on both backends; DEK never in logs; viewing re-hashes and shows a
 // verified seal (the server serves only fully verified copies; the client re-hashes against X-Evidence-Sha256).
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { IngestService } from '../src/modules/evidence/ingest.service';
 import { LedgerService } from '../src/modules/ledger/ledger.service';
@@ -109,6 +109,7 @@ beforeAll(async () => {
     'ravi.officer',
     'arjun.analyst',
     'kavya.supervisor',
+    'rohan.supervisor',
     'suresh.admin',
   ])
     tokens[u] = (await signIn(env, u)).accessToken;
@@ -530,6 +531,7 @@ describe('ledger registration and custody (P1.3)', () => {
     events: Array<{ seq: number; type: string; actorOrg: string; ledgerTxId: string }>;
     queued: Array<{ state: string }>;
     can: Record<string, boolean>;
+    approvals: Record<string, unknown>;
   };
   const timeline = async (who: string, id: string) => {
     const r = await call(who, 'GET', `/evidence/${id}/custody`);
@@ -550,6 +552,24 @@ describe('ledger registration and custody (P1.3)', () => {
     expect((await call('arjun.analyst', 'GET', `/evidence/${id}`)).statusCode).toBe(403);
 
     const arjun = await userId('arjun.analyst');
+    // An investigator's cross-org transfer needs an approved request (P3.1).
+    const unapproved = await call(
+      'meera.investigator',
+      'POST',
+      `/evidence/${id}/custody/transfers`,
+      {
+        toOrg: 'FSL',
+        reason: 'Send for image examination',
+      },
+    );
+    expect(unapproved.statusCode).toBe(403);
+    expect(unapproved.json()).toMatchObject({ code: 'APPROVAL_REQUIRED' });
+    expect(t0.approvals).toMatchObject({ crossOrgTransfer: 'REQUIRED' });
+    await approved('meera.investigator', id, 'TRANSFER', 'FSL');
+    expect((await timeline('meera.investigator', id)).approvals).toMatchObject({
+      crossOrgTransfer: 'APPROVED',
+      transfers: [{ toOrg: 'FSL', state: 'APPROVED' }],
+    });
     const tr = await call('meera.investigator', 'POST', `/evidence/${id}/custody/transfers`, {
       toOrg: 'FSL',
       toUserId: arjun,
@@ -560,9 +580,12 @@ describe('ledger registration and custody (P1.3)', () => {
       outcome: 'COMMITTED',
       timeline: { status: 'TRANSFER_PENDING', pending: { seq: 2, toOrg: 'FSL' } },
     });
+    expect((await env.db.approval.findFirstOrThrow({ where: { evidenceId: id } })).status).toBe(
+      'EXECUTED',
+    );
 
     // A second initiate while pending is refused by the ledger, not by guessing in the API.
-    const again = await call('meera.investigator', 'POST', `/evidence/${id}/custody/transfers`, {
+    const again = await call('kavya.supervisor', 'POST', `/evidence/${id}/custody/transfers`, {
       toOrg: 'FSL',
       reason: 'Duplicate click',
     });
@@ -617,6 +640,7 @@ describe('ledger registration and custody (P1.3)', () => {
     const c = await createCase();
     const done = await upload('meera.investigator', c.id, randomBytes(1_000));
     const id = required(done.evidenceId, 'evidenceId');
+    await approved('meera.investigator', id, 'TRANSFER', 'FSL');
     mock().down = true;
     try {
       const tr = await call('meera.investigator', 'POST', `/evidence/${id}/custody/transfers`, {
@@ -628,7 +652,7 @@ describe('ledger registration and custody (P1.3)', () => {
         outcome: 'QUEUED',
         timeline: { status: 'IN_CUSTODY', pending: null, queued: [{ state: 'PENDING' }] },
       });
-      const busy = await call('meera.investigator', 'POST', `/evidence/${id}/custody/transfers`, {
+      const busy = await call('kavya.supervisor', 'POST', `/evidence/${id}/custody/transfers`, {
         toOrg: 'COURT',
         reason: 'Another',
       });
@@ -656,6 +680,225 @@ describe('ledger registration and custody (P1.3)', () => {
     await env.app.get(LedgerService).drain();
     const t = await timeline('meera.investigator', id);
     expect(t.events.map((e) => e.type)).toEqual(['REGISTERED', 'INTEGRITY_VERIFIED']);
+  });
+});
+
+/** Requests an approval as `who` and has kavya (or `approvers`) approve it; returns the approval id. */
+async function approved(
+  who: string,
+  evidenceId: string,
+  kind: string,
+  toOrg?: string,
+  approvers = ['kavya.supervisor'],
+) {
+  const r = await call(who, 'POST', '/approvals', {
+    kind,
+    evidenceId,
+    ...(toOrg ? { toOrg } : {}),
+    reason: 'Needed for the investigation',
+  });
+  expect(r.statusCode, r.body).toBe(201);
+  const id = (r.json() as { approval: { id: string } }).approval.id;
+  for (const a of approvers) {
+    const d = await call(a, 'POST', `/approvals/${id}/decide`, { decision: 'APPROVE' });
+    expect(d.statusCode, d.body).toBe(200);
+  }
+  return id;
+}
+
+describe('approvals, legal hold and disposition (P3.1)', () => {
+  type Result = { approval: { id: string; status: string; approvedCount: number; can: object } };
+
+  it('the chaincode itself refuses an unapproved cross-org transfer', async () => {
+    const c = await createCase();
+    const id = required(
+      (await upload('meera.investigator', c.id, randomBytes(500))).evidenceId,
+      'id',
+    );
+    await expect(
+      env.app.get<MockLedger>(LedgerPort).submit(
+        'POLICE',
+        'InitiateTransfer',
+        JSON.stringify({
+          idempotencyKey: randomUUID(),
+          actor: { userId: await userId('meera.investigator'), role: 'INVESTIGATOR' },
+          evidenceId: id,
+          toOrg: 'FSL',
+          reason: 'bypassing the API',
+        }),
+      ),
+    ).rejects.toMatchObject({ code: 'APPROVAL_REQUIRED' });
+  });
+
+  it('a requester can never approve their own request; a rejection needs a note', async () => {
+    const c = await createCase();
+    const id = required(
+      (await upload('meera.investigator', c.id, randomBytes(500))).evidenceId,
+      'id',
+    );
+    const r = await call('meera.investigator', 'POST', '/approvals', {
+      kind: 'TRANSFER',
+      evidenceId: id,
+      toOrg: 'FSL',
+      reason: 'Send for examination',
+    });
+    expect(r.statusCode, r.body).toBe(201);
+    const ap = (r.json() as Result).approval;
+    expect(ap).toMatchObject({ status: 'PENDING', can: { decide: false, cancel: true } });
+    const self = await call('meera.investigator', 'POST', `/approvals/${ap.id}/decide`, {
+      decision: 'APPROVE',
+    });
+    expect(self.statusCode).toBe(403);
+    const pending = (await call('kavya.supervisor', 'GET', '/approvals?view=pending')).json() as {
+      items: Array<{ id: string; can: { decide: boolean } }>;
+    };
+    expect(pending.items.find((i) => i.id === ap.id)?.can.decide).toBe(true);
+    const noNote = await call('kavya.supervisor', 'POST', `/approvals/${ap.id}/decide`, {
+      decision: 'REJECT',
+    });
+    expect(noNote.statusCode).toBe(400);
+    const rej = await call('kavya.supervisor', 'POST', `/approvals/${ap.id}/decide`, {
+      decision: 'REJECT',
+      note: 'Not yet',
+    });
+    expect((rej.json() as Result).approval.status).toBe('REJECTED');
+    const dup = await call('meera.investigator', 'POST', '/approvals', {
+      kind: 'SEALED_ACCESS',
+      evidenceId: id,
+      reason: 'Not sealed at all',
+    });
+    expect(dup.json()).toMatchObject({ code: 'NOT_NEEDED' });
+
+    // Supervisors themselves can be the requester; then they cannot decide either.
+    const hold = await call('kavya.supervisor', 'POST', `/evidence/${id}/custody/legal-hold`, {
+      reason: 'Court order 12/2026',
+    });
+    expect(hold.statusCode, hold.body).toBe(200);
+    const rel = await call('kavya.supervisor', 'POST', '/approvals', {
+      kind: 'LEGAL_HOLD_RELEASE',
+      evidenceId: id,
+      reason: 'Order lifted',
+    });
+    const relId = (rel.json() as Result).approval.id;
+    const selfSup = await call('kavya.supervisor', 'POST', `/approvals/${relId}/decide`, {
+      decision: 'APPROVE',
+    });
+    expect(selfSup.statusCode).toBe(403);
+    expect(selfSup.json()).toMatchObject({ reason: 'SELF_APPROVAL_FORBIDDEN' });
+  });
+
+  it('a legal hold blocks disposition; disposition needs two approvers and shreds the keys', async () => {
+    const c = await createCase();
+    const id = required(
+      (await upload('meera.investigator', c.id, randomBytes(800))).evidenceId,
+      'id',
+    );
+    const hold = await call('kavya.supervisor', 'POST', `/evidence/${id}/custody/legal-hold`, {
+      reason: 'Court order 12/2026',
+    });
+    expect(hold.statusCode, hold.body).toBe(200);
+    expect((hold.json() as { timeline: { legalHold: boolean } }).timeline.legalHold).toBe(true);
+
+    // Under hold: no disposition request, no disposition.
+    const req = await call('meera.investigator', 'POST', '/approvals', {
+      kind: 'DISPOSITION',
+      evidenceId: id,
+      reason: 'Case closed',
+    });
+    expect(req.json()).toMatchObject({
+      code: 'LEDGER_REFUSED',
+      detail: expect.stringMatching(/^LEGAL_HOLD/),
+    });
+    const direct = await call('kavya.supervisor', 'POST', `/evidence/${id}/custody/dispose`, {
+      reason: 'Case closed',
+    });
+    expect(direct.statusCode).toBe(403);
+    expect(direct.json()).toMatchObject({ code: 'APPROVAL_REQUIRED' });
+
+    // Releasing the hold needs another supervisor.
+    const noApproval = await call(
+      'kavya.supervisor',
+      'POST',
+      `/evidence/${id}/custody/legal-hold/release`,
+      { reason: 'Order lifted' },
+    );
+    expect(noApproval.json()).toMatchObject({ code: 'APPROVAL_REQUIRED' });
+    await approved('kavya.supervisor', id, 'LEGAL_HOLD_RELEASE', undefined, ['rohan.supervisor']);
+    const released = await call(
+      'kavya.supervisor',
+      'POST',
+      `/evidence/${id}/custody/legal-hold/release`,
+      { reason: 'Order lifted' },
+    );
+    expect(released.statusCode, released.body).toBe(200);
+
+    // Two-person rule.
+    const d = await call('meera.investigator', 'POST', '/approvals', {
+      kind: 'DISPOSITION',
+      evidenceId: id,
+      reason: 'Case closed, retention period over',
+    });
+    const dId = (d.json() as Result).approval.id;
+    const one = await call('kavya.supervisor', 'POST', `/approvals/${dId}/decide`, {
+      decision: 'APPROVE',
+    });
+    expect((one.json() as Result).approval).toMatchObject({ status: 'PENDING', approvedCount: 1 });
+    const twice = await call('kavya.supervisor', 'POST', `/approvals/${dId}/decide`, {
+      decision: 'APPROVE',
+    });
+    expect(twice.json()).toMatchObject({ code: 'NOT_DECIDABLE' });
+    const early = await call('meera.investigator', 'POST', `/evidence/${id}/custody/dispose`, {
+      reason: 'Case closed',
+    });
+    expect(early.json()).toMatchObject({ code: 'APPROVAL_REQUIRED' });
+    const two = await call('rohan.supervisor', 'POST', `/approvals/${dId}/decide`, {
+      decision: 'APPROVE',
+    });
+    expect((two.json() as Result).approval.status).toBe('APPROVED');
+
+    const gone = await call('meera.investigator', 'POST', `/evidence/${id}/custody/dispose`, {
+      reason: 'Case closed',
+    });
+    expect(gone.statusCode, gone.body).toBe(200);
+    expect((gone.json() as { timeline: { status: string } }).timeline.status).toBe('DISPOSED');
+    const so = await env.db.storageObject.findMany({ where: { evidenceId: id } });
+    expect(so.length).toBeGreaterThan(0);
+    expect(so.every((s) => s.dekWrapped === 'SHREDDED')).toBe(true);
+    const content = await call('meera.investigator', 'GET', `/evidence/${id}/content`);
+    expect(content.statusCode).toBe(410);
+  });
+
+  it('opens sealed content only under the caller’s own approved request', async () => {
+    const c = await createCase();
+    const bytes = randomBytes(600);
+    const init = await call('meera.investigator', 'POST', `/cases/${c.id}/uploads`, {
+      filename: 'statement.pdf',
+      mimeType: 'application/pdf',
+      sizeBytes: bytes.length,
+      sha256: sha(bytes),
+      title: 'Sealed statement',
+      sensitivity: 'SEALED',
+    });
+    expect(init.statusCode, init.body).toBe(201);
+    const s = init.json() as { id: string };
+    expect((await tus('meera.investigator', 'PATCH', s.id, 0, bytes)).statusCode).toBe(204);
+    await env.app.get(IngestService).idle();
+    await env.app.get(LedgerService).drain();
+    const id = required(
+      (
+        (await call('meera.investigator', 'GET', `/uploads/${s.id}`)).json() as {
+          evidenceId: string | null;
+        }
+      ).evidenceId,
+      'id',
+    );
+    const blocked = await call('meera.investigator', 'GET', `/evidence/${id}/content`);
+    expect(blocked.statusCode).toBe(403);
+    expect(blocked.json()).toMatchObject({ code: 'APPROVAL_REQUIRED' });
+    await approved('meera.investigator', id, 'SEALED_ACCESS');
+    expect((await call('meera.investigator', 'GET', `/evidence/${id}/content`)).statusCode).toBe(
+      200,
+    );
   });
 });
 

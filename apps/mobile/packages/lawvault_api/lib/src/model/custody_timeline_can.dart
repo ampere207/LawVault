@@ -25,6 +25,12 @@ class CustodyTimelineCan {
     required this.reject,
 
     required this.cancel,
+
+    required this.setLegalHold,
+
+    required this.releaseLegalHold,
+
+    required this.dispose,
   });
 
   @JsonKey(name: r'initiateTransfer', required: true, includeIfNull: false)
@@ -39,6 +45,15 @@ class CustodyTimelineCan {
   @JsonKey(name: r'cancel', required: true, includeIfNull: false)
   final bool cancel;
 
+  @JsonKey(name: r'setLegalHold', required: true, includeIfNull: false)
+  final bool setLegalHold;
+
+  @JsonKey(name: r'releaseLegalHold', required: true, includeIfNull: false)
+  final bool releaseLegalHold;
+
+  @JsonKey(name: r'dispose', required: true, includeIfNull: false)
+  final bool dispose;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -46,14 +61,20 @@ class CustodyTimelineCan {
           other.initiateTransfer == initiateTransfer &&
           other.accept == accept &&
           other.reject == reject &&
-          other.cancel == cancel;
+          other.cancel == cancel &&
+          other.setLegalHold == setLegalHold &&
+          other.releaseLegalHold == releaseLegalHold &&
+          other.dispose == dispose;
 
   @override
   int get hashCode =>
       initiateTransfer.hashCode +
       accept.hashCode +
       reject.hashCode +
-      cancel.hashCode;
+      cancel.hashCode +
+      setLegalHold.hashCode +
+      releaseLegalHold.hashCode +
+      dispose.hashCode;
 
   factory CustodyTimelineCan.fromJson(Map<String, dynamic> json) =>
       _$CustodyTimelineCanFromJson(json);

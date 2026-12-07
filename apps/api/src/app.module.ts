@@ -6,6 +6,7 @@ import { ProblemFilter } from './common/problem.filter';
 import { HealthModule } from './modules/health/health.module';
 import { InfraModule } from './infra/infra.module';
 import { AnalysisModule } from './modules/analysis/analysis.module';
+import { ApprovalsModule } from './modules/approvals/approvals.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { AnomaliesModule } from './modules/anomalies/anomalies.module';
 import { CorrelationModule } from './modules/correlation/correlation.module';
@@ -29,6 +30,7 @@ import { StorageModule } from './modules/storage/storage.module';
     CorrelationModule,
     AnomaliesModule,
     CustodyModule,
+    ApprovalsModule,
     VerificationModule,
     HealthModule,
   ],

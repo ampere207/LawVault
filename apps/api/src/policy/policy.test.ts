@@ -175,6 +175,16 @@ const MATRIX: Record<Action, Row[]> = {
       ['D', 'D', 'D', 'A', 'D', 'D'],
     ],
   ],
+  'evidence.dispose': [
+    ['member, no approval', { isCaseMember: true }, ['D', 'R', 'D', 'R', 'D', 'D']],
+    [
+      'member, approved',
+      { isCaseMember: true, approvalGranted: true },
+      ['D', 'A', 'D', 'A', 'D', 'D'],
+    ],
+    ['org case', { caseInActorOrg: true }, ['D', 'D', 'D', 'R', 'D', 'D']],
+    ['unrelated', { approvalGranted: true }, ['D', 'D', 'D', 'D', 'D', 'D']],
+  ],
   'analysis.run': [
     ['member', { isCaseMember: true }, ['D', 'A', 'D', 'A', 'D', 'D']],
     ['shared', { sharedWithActor: true }, ['D', 'D', 'A', 'D', 'D', 'D']],

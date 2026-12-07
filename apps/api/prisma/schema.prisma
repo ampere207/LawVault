@@ -322,6 +322,9 @@ model Evidence {
   custodyEvents       CustodyEvent[]
   storage             StorageObject[]
   checks              IntegrityCheck[]
+  approvals           Approval[]
+  /// Set when the content keys were destroyed after a committed DISPOSED event (crypto-shredding).
+  shreddedAt          DateTime?
 
   @@index([caseId, createdAt])
   @@index([sha256])
@@ -742,4 +745,47 @@ model Anomaly {
 
   @@unique([evidenceId, rule])
   @@index([caseId, status, createdAt])
+}
+
+// Approvals (P3.1, spec §11.4): mirrored from the ledger's ApprovalContract receipts; the chaincode is the authority.
+enum ApprovalKind {
+  TRANSFER
+  LEGAL_HOLD_SET
+  LEGAL_HOLD_RELEASE
+  DISPOSITION
+  SEALED_ACCESS
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+  EXECUTED
+}
+
+/// EXPIRED is derived from expiresAt on read (no job rewrites rows).
+model Approval {
+  id           String         @id @db.Uuid
+  kind         ApprovalKind
+  status       ApprovalStatus
+  evidenceId   String         @db.Uuid
+  evidence     Evidence       @relation(fields: [evidenceId], references: [id])
+  caseId       String         @db.Uuid
+  requesterId  String         @db.Uuid
+  requesterOrg OrgCode
+  toOrg        OrgCode?
+  reason       String
+  required     Int
+  /// [{userId, decision, note, at}] in decision order.
+  decisions    Json
+  expiresAt    DateTime
+  executedSeq  Int?
+  ledgerTxId   String
+  createdAt    DateTime
+  updatedAt    DateTime       @updatedAt
+
+  @@index([requesterOrg, status])
+  @@index([requesterId, createdAt])
+  @@index([evidenceId, kind, status])
 }

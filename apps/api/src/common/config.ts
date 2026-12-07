@@ -68,11 +68,6 @@ const Env = z.object({
   FABRIC_PEER_POLICE: z.string().default('peer0.police.lawvault.local:7051'),
   FABRIC_PEER_FSL: z.string().default('peer0.fsl.lawvault.local:7051'),
   FABRIC_PEER_COURT: z.string().default('peer0.court.lawvault.local:7051'),
-  /**
-   * Cross-org transfers need an approved request once approvals exist (P3.1). Phase 1 transfers are single-step
-   * (spec F2), so this stays false until then.
-   */
-  CUSTODY_APPROVALS: z.enum(['true', 'false']).default('false'),
 
   /** Ed25519 PEM key that signs QR verification tokens (spec §15.3). Dev/test: ephemeral if unset. */
   QR_SIGNING_KEY_PATH: z.string().optional(),

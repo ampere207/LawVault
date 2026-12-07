@@ -7,7 +7,7 @@ import {
 import type { LedgerOutbox, OrgCode, Prisma } from '../../generated/prisma/client';
 import { uuidv7 } from '../../infra/ids';
 import { PrismaService } from '../../infra/prisma.service';
-import type { LedgerReceipt } from './mock-ledger';
+import type { LedgerApproval, LedgerReceipt } from './mock-ledger';
 import { LedgerPort, LedgerRuleError, type Submitted } from './ports';
 
 const TICK_MS = 2_000;
@@ -168,6 +168,7 @@ export class LedgerService implements OnApplicationBootstrap, OnModuleDestroy {
           data: { status: 'ACTIVE', registeredTxId: out.txId },
         });
       }
+      if (r.approval) await this.mirrorApproval(tx, r.approval);
       if (!r.event || !r.evidence) return;
       const ev = r.event;
       const e = r.evidence;
@@ -190,8 +191,12 @@ export class LedgerService implements OnApplicationBootstrap, OnModuleDestroy {
             reason: ev.reason ?? null,
             refSeq: ev.refSeq ?? null,
             details:
-              ev.result || ev.computedSha256
-                ? { result: ev.result ?? null, computedSha256: ev.computedSha256 ?? null }
+              ev.result || ev.computedSha256 || ev.approvalId
+                ? {
+                    result: ev.result ?? null,
+                    computedSha256: ev.computedSha256 ?? null,
+                    approvalId: ev.approvalId ?? null,
+                  }
                 : undefined,
             ledgerTxId: ev.txId,
             blockNumber: sameTx ? out.blockNumber : null,
@@ -222,6 +227,56 @@ export class LedgerService implements OnApplicationBootstrap, OnModuleDestroy {
             : {}),
         },
       });
+      // Crypto-shredding (spec P3.1): once DISPOSED is on the ledger, destroy every wrapped content key. The
+      // ciphertext stays but can no longer be opened. Copies already downloaded cannot be recalled.
+      if (ev.type === 'DISPOSED') {
+        await tx.storageObject.updateMany({
+          where: { evidenceId: e.id },
+          data: { dekWrapped: SHREDDED },
+        });
+        await tx.evidence.update({ where: { id: e.id }, data: { shreddedAt: new Date() } });
+        this.log.log(`content keys destroyed for disposed evidence ${e.id}`);
+      }
     });
   }
+
+  private async mirrorApproval(tx: Prisma.TransactionClient, a: LedgerApproval) {
+    const ev = await tx.evidence.findUnique({
+      where: { id: a.evidenceId },
+      select: { caseId: true },
+    });
+    if (!ev) return;
+    const data = {
+      kind: a.kind,
+      status: a.status,
+      evidenceId: a.evidenceId,
+      caseId: ev.caseId,
+      requesterId: a.requesterId,
+      requesterOrg: a.requesterOrg,
+      toOrg: a.toOrg ?? null,
+      reason: a.reason,
+      required: a.required,
+      decisions: a.decisions,
+      expiresAt: new Date(a.expiresAt),
+      executedSeq: a.executedSeq ?? null,
+      ledgerTxId: a.txId,
+      createdAt: new Date(a.createdAt),
+    };
+    const current = await tx.approval.findUnique({
+      where: { id: a.id },
+      select: { decisions: true, status: true },
+    });
+    // A replayed (older) receipt must not roll an approval back.
+    if (current) {
+      const older =
+        (current.decisions as unknown[]).length > a.decisions.length ||
+        (['EXECUTED', 'CANCELLED', 'REJECTED'].includes(current.status) &&
+          current.status !== a.status);
+      if (older) return;
+      await tx.approval.update({ where: { id: a.id }, data });
+    } else await tx.approval.create({ data: { id: a.id, ...data } });
+  }
 }
+
+/** Marker left in place of a destroyed wrapped DEK. */
+export const SHREDDED = 'SHREDDED';

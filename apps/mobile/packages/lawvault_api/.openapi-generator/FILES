@@ -3,6 +3,7 @@ lib/src/api.dart
 lib/src/api/admin_api.dart
 lib/src/api/analysis_api.dart
 lib/src/api/anomalies_api.dart
+lib/src/api/approvals_api.dart
 lib/src/api/audit_api.dart
 lib/src/api/auth_api.dart
 lib/src/api/captures_api.dart
@@ -32,6 +33,15 @@ lib/src/model/anomaly_list.dart
 lib/src/model/anomaly_list_counts.dart
 lib/src/model/anomaly_review.dart
 lib/src/model/anomaly_status.dart
+lib/src/model/approval.dart
+lib/src/model/approval_can.dart
+lib/src/model/approval_decisions_inner.dart
+lib/src/model/approval_evidence.dart
+lib/src/model/approval_kind.dart
+lib/src/model/approval_list.dart
+lib/src/model/approval_need.dart
+lib/src/model/approval_result.dart
+lib/src/model/approval_status.dart
 lib/src/model/audit_chain_report.dart
 lib/src/model/audit_event.dart
 lib/src/model/audit_page.dart
@@ -67,6 +77,7 @@ lib/src/model/correlation_relation.dart
 lib/src/model/correlation_rescore.dart
 lib/src/model/correlation_review.dart
 lib/src/model/correlation_suggestion.dart
+lib/src/model/create_approval_request.dart
 lib/src/model/create_capture_request.dart
 lib/src/model/create_case_request.dart
 lib/src/model/create_upload_request.dart
@@ -77,8 +88,11 @@ lib/src/model/custody_inbox_item.dart
 lib/src/model/custody_inbox_item_pending.dart
 lib/src/model/custody_result.dart
 lib/src/model/custody_timeline.dart
+lib/src/model/custody_timeline_approvals.dart
+lib/src/model/custody_timeline_approvals_transfers_inner.dart
 lib/src/model/custody_timeline_can.dart
 lib/src/model/custody_timeline_pending.dart
+lib/src/model/decide_approval_request.dart
 lib/src/model/derivative.dart
 lib/src/model/device.dart
 lib/src/model/device_list.dart
@@ -123,6 +137,7 @@ lib/src/model/public_verification_last_integrity_check.dart
 lib/src/model/public_verification_ledger.dart
 lib/src/model/qr_issue.dart
 lib/src/model/queued_ledger_op.dart
+lib/src/model/reason_request.dart
 lib/src/model/refresh_request.dart
 lib/src/model/register_device_request.dart
 lib/src/model/reject_transfer_request.dart

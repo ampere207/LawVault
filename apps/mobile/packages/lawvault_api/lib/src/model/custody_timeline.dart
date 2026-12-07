@@ -8,6 +8,7 @@ import 'package:lawvault_api/src/model/person_ref.dart';
 import 'package:lawvault_api/src/model/org_code.dart';
 import 'package:lawvault_api/src/model/queued_ledger_op.dart';
 import 'package:lawvault_api/src/model/custody_event.dart';
+import 'package:lawvault_api/src/model/custody_timeline_approvals.dart';
 import 'package:lawvault_api/src/model/custody_timeline_can.dart';
 import 'package:lawvault_api/src/model/evidence_status.dart';
 import 'package:copy_with_extension/copy_with_extension.dart';
@@ -41,7 +42,11 @@ class CustodyTimeline {
 
     required this.queued,
 
+    required this.legalHold,
+
     required this.can,
+
+    required this.approvals,
   });
 
   @JsonKey(name: r'evidenceId', required: true, includeIfNull: false)
@@ -69,8 +74,14 @@ class CustodyTimeline {
   @JsonKey(name: r'queued', required: true, includeIfNull: false)
   final List<QueuedLedgerOp> queued;
 
+  @JsonKey(name: r'legalHold', required: true, includeIfNull: false)
+  final bool legalHold;
+
   @JsonKey(name: r'can', required: true, includeIfNull: false)
   final CustodyTimelineCan can;
+
+  @JsonKey(name: r'approvals', required: true, includeIfNull: false)
+  final CustodyTimelineApprovals approvals;
 
   @override
   bool operator ==(Object other) =>
@@ -84,7 +95,9 @@ class CustodyTimeline {
           other.pending == pending &&
           other.events == events &&
           other.queued == queued &&
-          other.can == can;
+          other.legalHold == legalHold &&
+          other.can == can &&
+          other.approvals == approvals;
 
   @override
   int get hashCode =>
@@ -96,7 +109,9 @@ class CustodyTimeline {
       (pending == null ? 0 : pending.hashCode) +
       events.hashCode +
       queued.hashCode +
-      can.hashCode;
+      legalHold.hashCode +
+      can.hashCode +
+      approvals.hashCode;
 
   factory CustodyTimeline.fromJson(Map<String, dynamic> json) =>
       _$CustodyTimelineFromJson(json);

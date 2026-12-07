@@ -27,6 +27,7 @@ import type {
   CustodyTimeline,
   InitiateTransferRequest,
   Problem,
+  ReasonRequest,
   RejectTransferRequest,
   RespondTransferRequest,
 } from '../model';
@@ -310,6 +311,250 @@ export function useGetCustody<TData = Awaited<ReturnType<typeof getCustody>>, TE
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getDisposeEvidenceUrl = (id: string) => {
+  return `/evidence/${id}/custody/dispose`;
+};
+
+/**
+ * @summary Dispose of an item: needs a two-person approval and no legal hold. After the ledger commits, the content keys are destroyed (crypto-shredding); the record and history stay. Copies already downloaded cannot be recalled.
+ */
+export const disposeEvidence = async (
+  id: string,
+  reasonRequest: ReasonRequest,
+  options?: Parameters<typeof lvFetch>[1],
+): Promise<CustodyResult> => {
+  return lvFetch<CustodyResult>(getDisposeEvidenceUrl(id), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(reasonRequest),
+  });
+};
+
+export const getDisposeEvidenceMutationKey = () => ['disposeEvidence'] as const;
+
+export const getDisposeEvidenceMutationOptions = <TError = Problem, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof disposeEvidence>>,
+    TError,
+    DisposeEvidenceMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof lvFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof disposeEvidence>>,
+  TError,
+  DisposeEvidenceMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDisposeEvidenceMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof disposeEvidence>>,
+    DisposeEvidenceMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return disposeEvidence(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DisposeEvidenceMutationResult = NonNullable<
+  Awaited<ReturnType<typeof disposeEvidence>>
+>;
+export type DisposeEvidenceMutationBody = ReasonRequest;
+export type DisposeEvidenceMutationError = Problem;
+export type DisposeEvidenceMutationVariables = { id: string; data: ReasonRequest };
+
+/** @summary Dispose of an item: needs a two-person approval and no legal hold. After the ledger commits, the content keys are destroyed (crypto-shredding); the record and history stay. Copies already downloaded cannot be recalled. */
+export const useDisposeEvidence = <TError = Problem, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof disposeEvidence>>,
+      TError,
+      DisposeEvidenceMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof disposeEvidence>>,
+  TError,
+  DisposeEvidenceMutationVariables,
+  TContext
+> => {
+  return useMutation(getDisposeEvidenceMutationOptions(options), queryClient);
+};
+export const getSetLegalHoldUrl = (id: string) => {
+  return `/evidence/${id}/custody/legal-hold`;
+};
+
+/**
+ * @summary Place a legal hold (blocks disposition). Supervisors set it directly; others need an approved request.
+ */
+export const setLegalHold = async (
+  id: string,
+  reasonRequest: ReasonRequest,
+  options?: Parameters<typeof lvFetch>[1],
+): Promise<CustodyResult> => {
+  return lvFetch<CustodyResult>(getSetLegalHoldUrl(id), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(reasonRequest),
+  });
+};
+
+export const getSetLegalHoldMutationKey = () => ['setLegalHold'] as const;
+
+export const getSetLegalHoldMutationOptions = <TError = Problem, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setLegalHold>>,
+    TError,
+    SetLegalHoldMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof lvFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setLegalHold>>,
+  TError,
+  SetLegalHoldMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSetLegalHoldMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setLegalHold>>,
+    SetLegalHoldMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return setLegalHold(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetLegalHoldMutationResult = NonNullable<Awaited<ReturnType<typeof setLegalHold>>>;
+export type SetLegalHoldMutationBody = ReasonRequest;
+export type SetLegalHoldMutationError = Problem;
+export type SetLegalHoldMutationVariables = { id: string; data: ReasonRequest };
+
+/** @summary Place a legal hold (blocks disposition). Supervisors set it directly; others need an approved request. */
+export const useSetLegalHold = <TError = Problem, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof setLegalHold>>,
+      TError,
+      SetLegalHoldMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof setLegalHold>>,
+  TError,
+  SetLegalHoldMutationVariables,
+  TContext
+> => {
+  return useMutation(getSetLegalHoldMutationOptions(options), queryClient);
+};
+export const getReleaseLegalHoldUrl = (id: string) => {
+  return `/evidence/${id}/custody/legal-hold/release`;
+};
+
+/**
+ * @summary Release a legal hold. Always needs an approval from another supervisor.
+ */
+export const releaseLegalHold = async (
+  id: string,
+  reasonRequest: ReasonRequest,
+  options?: Parameters<typeof lvFetch>[1],
+): Promise<CustodyResult> => {
+  return lvFetch<CustodyResult>(getReleaseLegalHoldUrl(id), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(reasonRequest),
+  });
+};
+
+export const getReleaseLegalHoldMutationKey = () => ['releaseLegalHold'] as const;
+
+export const getReleaseLegalHoldMutationOptions = <TError = Problem, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof releaseLegalHold>>,
+    TError,
+    ReleaseLegalHoldMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof lvFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof releaseLegalHold>>,
+  TError,
+  ReleaseLegalHoldMutationVariables,
+  TContext
+> => {
+  const mutationKey = getReleaseLegalHoldMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof releaseLegalHold>>,
+    ReleaseLegalHoldMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return releaseLegalHold(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ReleaseLegalHoldMutationResult = NonNullable<
+  Awaited<ReturnType<typeof releaseLegalHold>>
+>;
+export type ReleaseLegalHoldMutationBody = ReasonRequest;
+export type ReleaseLegalHoldMutationError = Problem;
+export type ReleaseLegalHoldMutationVariables = { id: string; data: ReasonRequest };
+
+/** @summary Release a legal hold. Always needs an approval from another supervisor. */
+export const useReleaseLegalHold = <TError = Problem, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof releaseLegalHold>>,
+      TError,
+      ReleaseLegalHoldMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof releaseLegalHold>>,
+  TError,
+  ReleaseLegalHoldMutationVariables,
+  TContext
+> => {
+  return useMutation(getReleaseLegalHoldMutationOptions(options), queryClient);
+};
 export const getInitiateTransferUrl = (id: string) => {
   return `/evidence/${id}/custody/transfers`;
 };

@@ -153,6 +153,25 @@ async function main() {
   );
   const code = String(ev.json['code']);
 
+  step('Approval: the investigator requests a cross-org transfer; a supervisor approves');
+  const kavya = await signIn('kavya.supervisor');
+  const req = await call('POST', '/approvals', meera.token, {
+    kind: 'TRANSFER',
+    evidenceId: evId,
+    toOrg: 'FSL',
+    reason: 'Send to FSL for video examination',
+  });
+  const apId = String(req.json['approval']?.id);
+  const self = await call('POST', `/approvals/${apId}/decide`, meera.token, {
+    decision: 'APPROVE',
+  });
+  check(self.status === 403, `the requester cannot approve their own request (${self.status})`);
+  const ok = await call('POST', `/approvals/${apId}/decide`, kavya.token, { decision: 'APPROVE' });
+  check(
+    ok.json['approval']?.status === 'APPROVED',
+    `approved by the supervisor, recorded on the ledger (${String(ok.json['approval']?.status)})`,
+  );
+
   step('Transfer: Police → FSL, accepted by the analyst');
   const tr = await call('POST', `/evidence/${evId}/custody/transfers`, meera.token, {
     toOrg: 'FSL',

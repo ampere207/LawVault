@@ -23,7 +23,11 @@ abstract class _$CustodyTimelineCWProxy {
 
   CustodyTimeline queued(List<QueuedLedgerOp> queued);
 
+  CustodyTimeline legalHold(bool legalHold);
+
   CustodyTimeline can(CustodyTimelineCan can);
+
+  CustodyTimeline approvals(CustodyTimelineApprovals approvals);
 
   /// This function **does support** nullification of nullable fields. All `null` values passed to `non-nullable` fields will be ignored. You can also use `CustodyTimeline(...).copyWith.fieldName(...)` to override fields one at a time with nullification support.
   ///
@@ -40,7 +44,9 @@ abstract class _$CustodyTimelineCWProxy {
     CustodyTimelinePending? pending,
     List<CustodyEvent> events,
     List<QueuedLedgerOp> queued,
+    bool legalHold,
     CustodyTimelineCan can,
+    CustodyTimelineApprovals approvals,
   });
 }
 
@@ -76,7 +82,14 @@ class _$CustodyTimelineCWProxyImpl implements _$CustodyTimelineCWProxy {
   CustodyTimeline queued(List<QueuedLedgerOp> queued) => this(queued: queued);
 
   @override
+  CustodyTimeline legalHold(bool legalHold) => this(legalHold: legalHold);
+
+  @override
   CustodyTimeline can(CustodyTimelineCan can) => this(can: can);
+
+  @override
+  CustodyTimeline approvals(CustodyTimelineApprovals approvals) =>
+      this(approvals: approvals);
 
   @override
   /// This function **does support** nullification of nullable fields. All `null` values passed to `non-nullable` fields will be ignored. You can also use `CustodyTimeline(...).copyWith.fieldName(...)` to override fields one at a time with nullification support.
@@ -94,7 +107,9 @@ class _$CustodyTimelineCWProxyImpl implements _$CustodyTimelineCWProxy {
     Object? pending = const $CopyWithPlaceholder(),
     Object? events = const $CopyWithPlaceholder(),
     Object? queued = const $CopyWithPlaceholder(),
+    Object? legalHold = const $CopyWithPlaceholder(),
     Object? can = const $CopyWithPlaceholder(),
+    Object? approvals = const $CopyWithPlaceholder(),
   }) {
     return CustodyTimeline(
       evidenceId: evidenceId == const $CopyWithPlaceholder()
@@ -129,10 +144,18 @@ class _$CustodyTimelineCWProxyImpl implements _$CustodyTimelineCWProxy {
           ? _value.queued
           // ignore: cast_nullable_to_non_nullable
           : queued as List<QueuedLedgerOp>,
+      legalHold: legalHold == const $CopyWithPlaceholder()
+          ? _value.legalHold
+          // ignore: cast_nullable_to_non_nullable
+          : legalHold as bool,
       can: can == const $CopyWithPlaceholder()
           ? _value.can
           // ignore: cast_nullable_to_non_nullable
           : can as CustodyTimelineCan,
+      approvals: approvals == const $CopyWithPlaceholder()
+          ? _value.approvals
+          // ignore: cast_nullable_to_non_nullable
+          : approvals as CustodyTimelineApprovals,
     );
   }
 }
@@ -160,7 +183,9 @@ CustodyTimeline _$CustodyTimelineFromJson(Map<String, dynamic> json) =>
           'pending',
           'events',
           'queued',
+          'legalHold',
           'can',
+          'approvals',
         ],
       );
       final val = CustodyTimeline(
@@ -197,9 +222,14 @@ CustodyTimeline _$CustodyTimelineFromJson(Map<String, dynamic> json) =>
               .map((e) => QueuedLedgerOp.fromJson(e as Map<String, dynamic>))
               .toList(),
         ),
+        legalHold: $checkedConvert('legalHold', (v) => v as bool),
         can: $checkedConvert(
           'can',
           (v) => CustodyTimelineCan.fromJson(v as Map<String, dynamic>),
+        ),
+        approvals: $checkedConvert(
+          'approvals',
+          (v) => CustodyTimelineApprovals.fromJson(v as Map<String, dynamic>),
         ),
       );
       return val;
@@ -215,7 +245,9 @@ Map<String, dynamic> _$CustodyTimelineToJson(CustodyTimeline instance) =>
       'pending': instance.pending?.toJson(),
       'events': instance.events.map((e) => e.toJson()).toList(),
       'queued': instance.queued.map((e) => e.toJson()).toList(),
+      'legalHold': instance.legalHold,
       'can': instance.can.toJson(),
+      'approvals': instance.approvals.toJson(),
     };
 
 const _$EvidenceStatusEnumMap = {

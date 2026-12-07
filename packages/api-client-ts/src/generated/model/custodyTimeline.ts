@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { CustodyEvent } from './custodyEvent.ts';
+import type { CustodyTimelineApprovals } from './custodyTimelineApprovals.ts';
 import type { CustodyTimelineCan } from './custodyTimelineCan.ts';
 import type { CustodyTimelinePending } from './custodyTimelinePending.ts';
 import type { EvidenceStatus } from './evidenceStatus.ts';
@@ -23,5 +24,9 @@ export interface CustodyTimeline {
   events: CustodyEvent[];
   /** Submissions not yet committed (never shown as done). */
   queued: QueuedLedgerOp[];
+  legalHold: boolean;
+  /** Steps the caller may start now, directly or after an approval (see `approvals`). */
   can: CustodyTimelineCan;
+  /** Whether each step needs an approval and how far the caller’s request has got. */
+  approvals: CustodyTimelineApprovals;
 }

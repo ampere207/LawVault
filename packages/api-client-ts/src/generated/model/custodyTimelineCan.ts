@@ -6,9 +6,15 @@
  * OpenAPI spec version: 0.1.0
  */
 
+/**
+ * Steps the caller may start now, directly or after an approval (see `approvals`).
+ */
 export type CustodyTimelineCan = {
   initiateTransfer: boolean;
   accept: boolean;
   reject: boolean;
   cancel: boolean;
+  setLegalHold: boolean;
+  releaseLegalHold: boolean;
+  dispose: boolean;
 };

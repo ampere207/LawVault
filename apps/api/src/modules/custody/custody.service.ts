@@ -1,9 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import type { z } from 'zod';
-import { config } from '../../common/config';
 import { Problem, problems } from '../../common/problem';
 import type { InitiateTransferRequest } from '../../contracts';
-import type { Evidence, OrgCode } from '../../generated/prisma/client';
+import type { ApprovalKind, Evidence, OrgCode } from '../../generated/prisma/client';
 import { PrismaService } from '../../infra/prisma.service';
 import type { Action, Actor, ResourceCtx } from '../../policy/policy';
 import { AuditService } from '../audit/audit.service';
@@ -19,6 +18,16 @@ import { EvidenceService } from '../evidence/evidence.service';
 import { LedgerService } from '../ledger/ledger.service';
 
 type Step = 'AcceptTransfer' | 'RejectTransfer' | 'CancelTransfer';
+
+const GATED = {
+  setLegalHold: { action: 'legalHold.set', kind: 'LEGAL_HOLD_SET', fn: 'SetLegalHold' },
+  releaseLegalHold: {
+    action: 'legalHold.release',
+    kind: 'LEGAL_HOLD_RELEASE',
+    fn: 'ReleaseLegalHold',
+  },
+  dispose: { action: 'evidence.dispose', kind: 'DISPOSITION', fn: 'DisposeEvidence' },
+} as const satisfies Record<string, { action: Action; kind: ApprovalKind; fn: string }>;
 
 @Injectable()
 export class CustodyService {
@@ -105,9 +114,10 @@ export class CustodyService {
   }
 
   private async timelineOf(actor: Actor, ev: Evidence, ctx: ResourceCtx) {
-    const [events, queued] = await Promise.all([
+    const [events, queued, open] = await Promise.all([
       this.db.custodyEvent.findMany({ where: { evidenceId: ev.id }, orderBy: { seq: 'asc' } }),
       this.queued(ev.id),
+      this.openApprovals(actor, ev.id),
     ]);
     const ids = new Set<string>();
     for (const e of events) {
@@ -129,6 +139,20 @@ export class CustodyService {
       this.access.decide(actor, a, { ...ctx, ...extra }).allow;
     const transferPending = ev.pendingKind === 'TRANSFER';
     const holds = ev.currentHolderOrg === actor.org;
+    const ready = onLedger && !busy && holds;
+    const live = ev.status !== 'DISPOSED';
+    // Allowed now, or allowed once an approval is granted (the UI then offers "Request approval").
+    const startable = (a: Action, extra: ResourceCtx = {}) => {
+      const d = this.access.decide(actor, a, { ...ctx, ...extra });
+      return d.allow || d.requires === 'APPROVAL';
+    };
+    const need = (a: Action, kind: ApprovalKind, extra: ResourceCtx = {}) => {
+      const d = this.access.decide(actor, a, { ...ctx, ...extra });
+      if (d.allow || d.requires !== 'APPROVAL') return 'NONE' as const;
+      const mine = open.filter((x) => x.kind === kind);
+      if (mine.some((x) => x.status === 'APPROVED')) return 'APPROVED' as const;
+      return mine.length ? ('REQUESTED' as const) : ('REQUIRED' as const);
+    };
     return {
       evidenceId: ev.id,
       status: ev.status,
@@ -167,28 +191,59 @@ export class CustodyService {
         lastError: q.lastError,
         createdAt: q.createdAt.toISOString(),
       })),
+      legalHold: ev.legalHold,
       can: {
         initiateTransfer:
-          onLedger &&
-          !busy &&
-          holds &&
-          ev.status === 'IN_CUSTODY' &&
-          decide('custody.initiateTransfer', this.approvals()),
+          ready && ev.status === 'IN_CUSTODY' && startable('custody.initiateTransfer'),
         accept: onLedger && !busy && transferPending && decide('custody.accept'),
         reject: onLedger && !busy && transferPending && decide('custody.accept'),
-        cancel:
-          onLedger &&
-          !busy &&
-          transferPending &&
-          holds &&
-          decide('custody.initiateTransfer', this.approvals()),
+        cancel: ready && transferPending && startable('custody.initiateTransfer'),
+        setLegalHold: ready && !ev.legalHold && live && startable('legalHold.set'),
+        releaseLegalHold: ready && ev.legalHold && startable('legalHold.release'),
+        dispose:
+          ready && !ev.legalHold && ev.status === 'IN_CUSTODY' && startable('evidence.dispose'),
+      },
+      approvals: {
+        crossOrgTransfer: need('custody.initiateTransfer', 'TRANSFER', {
+          toOrg: actor.org === 'POLICE' ? 'FSL' : 'POLICE',
+        }),
+        transfers: open
+          .filter((a) => a.kind === 'TRANSFER' && a.toOrg)
+          .map((a) => ({
+            toOrg: a.toOrg as OrgCode,
+            state: a.status === 'APPROVED' ? ('APPROVED' as const) : ('REQUESTED' as const),
+          })),
+        setLegalHold: need('legalHold.set', 'LEGAL_HOLD_SET'),
+        releaseLegalHold: need('legalHold.release', 'LEGAL_HOLD_RELEASE'),
+        dispose: need('evidence.dispose', 'DISPOSITION'),
       },
     };
   }
 
-  /** Phase 1 transfers are single-step (spec F2); approvals gate cross-org transfers from P3.1. */
-  private approvals(): ResourceCtx {
-    return config().CUSTODY_APPROVALS === 'true' ? {} : { approvalGranted: true };
+  /** The caller's own open (pending or approved, unexpired) requests for this item. */
+  private openApprovals(actor: Actor, evidenceId: string) {
+    return this.db.approval.findMany({
+      where: {
+        evidenceId,
+        requesterId: actor.userId,
+        status: { in: ['PENDING', 'APPROVED'] },
+        expiresAt: { gt: new Date() },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  /** An approved request of the caller that covers this step, if the policy asks for one. */
+  private async approvalFor(
+    actor: Actor,
+    evidenceId: string,
+    kind: ApprovalKind,
+    toOrg?: OrgCode,
+  ): Promise<string | undefined> {
+    const a = (await this.openApprovals(actor, evidenceId)).find(
+      (x) => x.kind === kind && x.status === 'APPROVED' && (!toOrg || x.toOrg === toOrg),
+    );
+    return a?.id;
   }
 
   async timeline(actor: Actor, id: string, meta: Meta) {
@@ -269,7 +324,9 @@ export class CustodyService {
     meta: Meta,
   ) {
     const { ev, ctx, target } = await this.load(actor, id);
-    const tctx = { ...ctx, toOrg: body.toOrg, ...this.approvals() };
+    const toOrg = body.toOrg as OrgCode;
+    const approvalId = await this.approvalFor(actor, ev.id, 'TRANSFER', toOrg);
+    const tctx: ResourceCtx = { ...ctx, toOrg, ...(approvalId ? { approvalGranted: true } : {}) };
     await this.access.enforce(actor, 'custody.initiateTransfer', tctx, target, meta);
     if (body.toUserId) {
       const u = await this.db.user.findUnique({
@@ -296,10 +353,45 @@ export class CustodyService {
       'custody.initiateTransfer',
       'InitiateTransfer',
       {
-        toOrg: body.toOrg as OrgCode,
+        toOrg,
         ...(body.toUserId ? { toUserId: body.toUserId } : {}),
         reason: body.reason,
+        ...(approvalId ? { approvalId } : {}),
       },
+      meta,
+    );
+  }
+
+  /**
+   * Legal hold and disposition: the policy says whether an approval is needed; if so, the caller's approved request
+   * is passed to the chaincode, which checks and consumes it in the same transaction (spec §11.4).
+   */
+  async gated(
+    actor: Actor,
+    id: string,
+    step: 'setLegalHold' | 'releaseLegalHold' | 'dispose',
+    reason: string,
+    meta: Meta,
+  ) {
+    const { action, kind, fn } = GATED[step];
+    const { ev, ctx, target } = await this.load(actor, id);
+    const approvalId = await this.approvalFor(actor, ev.id, kind);
+    const gctx: ResourceCtx = { ...ctx, ...(approvalId ? { approvalGranted: true } : {}) };
+    await this.access.enforce(actor, action, gctx, target, meta);
+    if (step === 'dispose' && ev.legalHold)
+      throw new Problem(
+        409,
+        'LEGAL_HOLD',
+        'Under legal hold',
+        'An item under legal hold cannot be disposed. Release the hold first.',
+      );
+    return this.submit(
+      actor,
+      ev,
+      gctx,
+      action,
+      fn,
+      { reason, ...(approvalId ? { approvalId } : {}) },
       meta,
     );
   }
@@ -314,12 +406,11 @@ export class CustodyService {
   ) {
     const { ev, ctx, target } = await this.load(actor, id);
     const action: Action = fn === 'CancelTransfer' ? 'custody.initiateTransfer' : 'custody.accept';
-    const actx = fn === 'CancelTransfer' ? { ...ctx, ...this.approvals() } : ctx;
-    await this.access.enforce(actor, action, actx, target, meta);
+    await this.access.enforce(actor, action, ctx, target, meta);
     return this.submit(
       actor,
       ev,
-      actx,
+      ctx,
       action,
       fn,
       { transferSeq: seq, ...(reason ? { reason } : {}) },

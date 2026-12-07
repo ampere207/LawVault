@@ -39,6 +39,14 @@ export const QueuedLedgerOpSchema = z
   })
   .meta({ id: 'QueuedLedgerOp' });
 
+export const ApprovalNeedSchema = z
+  .enum(['NONE', 'REQUIRED', 'REQUESTED', 'APPROVED'])
+  .describe(
+    'NONE: no approval needed. REQUIRED: request one first. REQUESTED: waiting for a decision. ' +
+      'APPROVED: an approved request will be used.',
+  )
+  .meta({ id: 'ApprovalNeed' });
+
 export const CustodyTimelineSchema = z
   .object({
     evidenceId: z.uuid(),
@@ -58,12 +66,31 @@ export const CustodyTimelineSchema = z
     queued: z
       .array(QueuedLedgerOpSchema)
       .describe('Submissions not yet committed (never shown as done).'),
-    can: z.object({
-      initiateTransfer: z.boolean(),
-      accept: z.boolean(),
-      reject: z.boolean(),
-      cancel: z.boolean(),
-    }),
+    legalHold: z.boolean(),
+    can: z
+      .object({
+        initiateTransfer: z.boolean(),
+        accept: z.boolean(),
+        reject: z.boolean(),
+        cancel: z.boolean(),
+        setLegalHold: z.boolean(),
+        releaseLegalHold: z.boolean(),
+        dispose: z.boolean(),
+      })
+      .describe('Steps the caller may start now, directly or after an approval (see `approvals`).'),
+    approvals: z
+      .object({
+        crossOrgTransfer: ApprovalNeedSchema.describe(
+          'For a transfer to another organisation; see `transfers` for destinations already requested.',
+        ),
+        transfers: z.array(
+          z.object({ toOrg: OrgCodeSchema, state: z.enum(['REQUESTED', 'APPROVED']) }),
+        ),
+        setLegalHold: ApprovalNeedSchema,
+        releaseLegalHold: ApprovalNeedSchema,
+        dispose: ApprovalNeedSchema,
+      })
+      .describe('Whether each step needs an approval and how far the caller’s request has got.'),
   })
   .meta({ id: 'CustodyTimeline' });
 
@@ -116,6 +143,10 @@ export const RespondTransferRequest = z
 export const RejectTransferRequest = z
   .object({ reason: z.string().trim().min(3).max(1000) })
   .meta({ id: 'RejectTransferRequest' });
+
+export const ReasonRequest = z
+  .object({ reason: z.string().trim().min(3).max(1000) })
+  .meta({ id: 'ReasonRequest' });
 
 export const TransferParams = z.object({ id: z.uuid(), seq: z.coerce.number().int().min(1) });
 const EvidenceParams = z.object({ id: z.uuid() });
@@ -195,4 +226,51 @@ export const custodyRoutes = {
     RejectTransferRequest,
   ),
   cancel: step('cancelTransfer', 'cancel', 'Holder withdraws a pending transfer.'),
+  setLegalHold: route({
+    operationId: 'setLegalHold',
+    method: 'post',
+    path: '/evidence/{id}/custody/legal-hold',
+    summary:
+      'Place a legal hold (blocks disposition). Supervisors set it directly; others need an approved request.',
+    tags: ['custody'],
+    auth: true,
+    params: EvidenceParams,
+    body: ReasonRequest,
+    response: { status: 200, schema: CustodyResultSchema },
+    errors: [...AUTHED, 'APPROVAL_REQUIRED', 'NOT_FOUND', 'VALIDATION_FAILED', ...LEDGER],
+  }),
+  releaseLegalHold: route({
+    operationId: 'releaseLegalHold',
+    method: 'post',
+    path: '/evidence/{id}/custody/legal-hold/release',
+    summary: 'Release a legal hold. Always needs an approval from another supervisor.',
+    tags: ['custody'],
+    auth: true,
+    params: EvidenceParams,
+    body: ReasonRequest,
+    response: { status: 200, schema: CustodyResultSchema },
+    errors: [...AUTHED, 'APPROVAL_REQUIRED', 'NOT_FOUND', 'VALIDATION_FAILED', ...LEDGER],
+  }),
+  dispose: route({
+    operationId: 'disposeEvidence',
+    method: 'post',
+    path: '/evidence/{id}/custody/dispose',
+    summary:
+      'Dispose of an item: needs a two-person approval and no legal hold. After the ledger commits, the content ' +
+      'keys are destroyed (crypto-shredding); the record and history stay. Copies already downloaded cannot be ' +
+      'recalled.',
+    tags: ['custody'],
+    auth: true,
+    params: EvidenceParams,
+    body: ReasonRequest,
+    response: { status: 200, schema: CustodyResultSchema },
+    errors: [
+      ...AUTHED,
+      'APPROVAL_REQUIRED',
+      'LEGAL_HOLD',
+      'NOT_FOUND',
+      'VALIDATION_FAILED',
+      ...LEDGER,
+    ],
+  }),
 };

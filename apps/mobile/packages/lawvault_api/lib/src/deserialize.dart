@@ -6,6 +6,12 @@ import 'package:lawvault_api/src/model/anomaly_evidence.dart';
 import 'package:lawvault_api/src/model/anomaly_list.dart';
 import 'package:lawvault_api/src/model/anomaly_list_counts.dart';
 import 'package:lawvault_api/src/model/anomaly_review.dart';
+import 'package:lawvault_api/src/model/approval.dart';
+import 'package:lawvault_api/src/model/approval_can.dart';
+import 'package:lawvault_api/src/model/approval_decisions_inner.dart';
+import 'package:lawvault_api/src/model/approval_evidence.dart';
+import 'package:lawvault_api/src/model/approval_list.dart';
+import 'package:lawvault_api/src/model/approval_result.dart';
 import 'package:lawvault_api/src/model/audit_chain_report.dart';
 import 'package:lawvault_api/src/model/audit_event.dart';
 import 'package:lawvault_api/src/model/audit_page.dart';
@@ -37,6 +43,7 @@ import 'package:lawvault_api/src/model/correlation_reason.dart';
 import 'package:lawvault_api/src/model/correlation_rescore.dart';
 import 'package:lawvault_api/src/model/correlation_review.dart';
 import 'package:lawvault_api/src/model/correlation_suggestion.dart';
+import 'package:lawvault_api/src/model/create_approval_request.dart';
 import 'package:lawvault_api/src/model/create_capture_request.dart';
 import 'package:lawvault_api/src/model/create_case_request.dart';
 import 'package:lawvault_api/src/model/create_upload_request.dart';
@@ -47,8 +54,11 @@ import 'package:lawvault_api/src/model/custody_inbox_item.dart';
 import 'package:lawvault_api/src/model/custody_inbox_item_pending.dart';
 import 'package:lawvault_api/src/model/custody_result.dart';
 import 'package:lawvault_api/src/model/custody_timeline.dart';
+import 'package:lawvault_api/src/model/custody_timeline_approvals.dart';
+import 'package:lawvault_api/src/model/custody_timeline_approvals_transfers_inner.dart';
 import 'package:lawvault_api/src/model/custody_timeline_can.dart';
 import 'package:lawvault_api/src/model/custody_timeline_pending.dart';
+import 'package:lawvault_api/src/model/decide_approval_request.dart';
 import 'package:lawvault_api/src/model/derivative.dart';
 import 'package:lawvault_api/src/model/device.dart';
 import 'package:lawvault_api/src/model/device_list.dart';
@@ -84,6 +94,7 @@ import 'package:lawvault_api/src/model/public_verification_last_integrity_check.
 import 'package:lawvault_api/src/model/public_verification_ledger.dart';
 import 'package:lawvault_api/src/model/qr_issue.dart';
 import 'package:lawvault_api/src/model/queued_ledger_op.dart';
+import 'package:lawvault_api/src/model/reason_request.dart';
 import 'package:lawvault_api/src/model/refresh_request.dart';
 import 'package:lawvault_api/src/model/register_device_request.dart';
 import 'package:lawvault_api/src/model/reject_transfer_request.dart';
@@ -145,6 +156,24 @@ ReturnType deserialize<ReturnType, BaseType>(
       return AnomalyReview.fromJson(value as Map<String, dynamic>)
           as ReturnType;
     case 'AnomalyStatus':
+    case 'Approval':
+      return Approval.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'ApprovalCan':
+      return ApprovalCan.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'ApprovalDecisionsInner':
+      return ApprovalDecisionsInner.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'ApprovalEvidence':
+      return ApprovalEvidence.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'ApprovalKind':
+    case 'ApprovalList':
+      return ApprovalList.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'ApprovalNeed':
+    case 'ApprovalResult':
+      return ApprovalResult.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'ApprovalStatus':
     case 'AuditChainReport':
       return AuditChainReport.fromJson(value as Map<String, dynamic>)
           as ReturnType;
@@ -238,6 +267,9 @@ ReturnType deserialize<ReturnType, BaseType>(
     case 'CorrelationSuggestion':
       return CorrelationSuggestion.fromJson(value as Map<String, dynamic>)
           as ReturnType;
+    case 'CreateApprovalRequest':
+      return CreateApprovalRequest.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
     case 'CreateCaptureRequest':
       return CreateCaptureRequest.fromJson(value as Map<String, dynamic>)
           as ReturnType;
@@ -266,11 +298,22 @@ ReturnType deserialize<ReturnType, BaseType>(
     case 'CustodyTimeline':
       return CustodyTimeline.fromJson(value as Map<String, dynamic>)
           as ReturnType;
+    case 'CustodyTimelineApprovals':
+      return CustodyTimelineApprovals.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'CustodyTimelineApprovalsTransfersInner':
+      return CustodyTimelineApprovalsTransfersInner.fromJson(
+            value as Map<String, dynamic>,
+          )
+          as ReturnType;
     case 'CustodyTimelineCan':
       return CustodyTimelineCan.fromJson(value as Map<String, dynamic>)
           as ReturnType;
     case 'CustodyTimelinePending':
       return CustodyTimelinePending.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'DecideApprovalRequest':
+      return DecideApprovalRequest.fromJson(value as Map<String, dynamic>)
           as ReturnType;
     case 'Derivative':
       return Derivative.fromJson(value as Map<String, dynamic>) as ReturnType;
@@ -375,6 +418,9 @@ ReturnType deserialize<ReturnType, BaseType>(
       return QrIssue.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'QueuedLedgerOp':
       return QueuedLedgerOp.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'ReasonRequest':
+      return ReasonRequest.fromJson(value as Map<String, dynamic>)
           as ReturnType;
     case 'RefreshRequest':
       return RefreshRequest.fromJson(value as Map<String, dynamic>)

@@ -109,7 +109,7 @@ func TestRegisterRules(t *testing.T) {
 func TestCustodyChainPoliceToFSLToCourt(t *testing.T) {
 	l := NewMemLedger()
 	register(t, l, evID, "reg")
-	police := Actor{UserID: meera, Role: "INVESTIGATOR"}
+	police := Actor{UserID: meera, Role: "SUPERVISOR"}
 	fsl := Actor{UserID: anil, Role: "FORENSIC_ANALYST"}
 	court := Actor{UserID: judge, Role: "LEGAL_REVIEWER"}
 
@@ -161,7 +161,7 @@ func TestCustodyChainPoliceToFSLToCourt(t *testing.T) {
 func TestRejectAndCancel(t *testing.T) {
 	l := NewMemLedger()
 	register(t, l, evID, "reg")
-	police := Actor{UserID: meera, Role: "INVESTIGATOR"}
+	police := Actor{UserID: meera, Role: "SUPERVISOR"}
 	fsl := Actor{UserID: anil, Role: "FORENSIC_ANALYST"}
 	do(t, InitiateTransfer, l.As("PoliceMSP"), CustodyRequest{IdempotencyKey: "t1", Actor: police, EvidenceID: evID, ToOrg: OrgPolice, Reason: "x"}, "INVALID")
 	do(t, InitiateTransfer, l.As("PoliceMSP"), CustodyRequest{IdempotencyKey: "t2", Actor: police, EvidenceID: evID, ToOrg: OrgFSL, Reason: "x"}, "")

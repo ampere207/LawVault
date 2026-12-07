@@ -19,6 +19,7 @@ type CustodyRequest struct {
 	AnalysisRunIDs []string `json:"analysisRunIds,omitempty"`
 	Result         string   `json:"result,omitempty"`
 	ComputedSha256 string   `json:"computedSha256,omitempty"`
+	ApprovalID     string   `json:"approvalId,omitempty"`
 }
 
 type step func(l Ledger, org string, r *CustodyRequest, e *Evidence) (CustodyEvent, error)
@@ -49,8 +50,22 @@ func custody(l Ledger, raw string, fn step) (string, error) {
 			return nil, err
 		}
 		ev.ActorOrg, ev.ActorUserID, ev.ActorRole, ev.IdempotencyKey = org, r.Actor.UserID, r.Actor.Role, r.IdempotencyKey
-		return appendEvent(l, e, k, ev)
+		rec, err := appendEvent(l, e, k, ev)
+		if err != nil || ev.ApprovalID == "" {
+			return rec, err
+		}
+		rec.Approval, _, err = loadApproval(l, ev.ApprovalID)
+		return rec, err
 	})
+}
+
+// gate consumes the approval a step needs; the event then names the approval it used.
+func gate(l Ledger, r *CustodyRequest, e *Evidence, kind string, ev *CustodyEvent) error {
+	if err := consume(l, r, e, kind); err != nil {
+		return err
+	}
+	ev.ApprovalID = r.ApprovalID
+	return nil
 }
 
 func mustHold(org string, e *Evidence) error {
@@ -81,9 +96,10 @@ func pendingFor(org string, r *CustodyRequest, e *Evidence, kind string) error {
 }
 
 // InitiateTransfer starts a hand-over; the recipient must accept before the holder changes.
-// Cross-org approvals (ApprovalContract) arrive in P3.1.
+// A Police hand-over to another organisation needs an approved TRANSFER request unless a supervisor sends it
+// (spec §11.3); FSL returning items to Police needs none.
 func InitiateTransfer(l Ledger, raw string) (string, error) {
-	return custody(l, raw, func(_ Ledger, org string, r *CustodyRequest, e *Evidence) (CustodyEvent, error) {
+	return custody(l, raw, func(l Ledger, org string, r *CustodyRequest, e *Evidence) (CustodyEvent, error) {
 		if err := mustHold(org, e); err != nil {
 			return CustodyEvent{}, err
 		}
@@ -104,9 +120,15 @@ func InitiateTransfer(l Ledger, raw string) (string, error) {
 		if err := need("reason", r.Reason, 1000); err != nil {
 			return CustodyEvent{}, err
 		}
+		ev := CustodyEvent{Type: "TRANSFER_INITIATED", FromOrg: e.HolderOrg, ToOrg: r.ToOrg, ToUserID: r.ToUserID, Reason: r.Reason}
+		if r.ToOrg != e.HolderOrg && e.HolderOrg == OrgPolice && r.Actor.Role != approverRole {
+			if err := gate(l, r, e, ApTransfer, &ev); err != nil {
+				return CustodyEvent{}, err
+			}
+		}
 		e.Status = StTransferPending
 		e.Pending = &Pending{Seq: e.Seq + 1, ToOrg: r.ToOrg, ToUserID: r.ToUserID, Kind: "TRANSFER"}
-		return CustodyEvent{Type: "TRANSFER_INITIATED", FromOrg: e.HolderOrg, ToOrg: r.ToOrg, ToUserID: r.ToUserID, Reason: r.Reason}, nil
+		return ev, nil
 	})
 }
 
@@ -247,8 +269,9 @@ func RecordIntegrityCheck(l Ledger, raw string) (string, error) {
 	})
 }
 
+// SetLegalHold: a supervisor sets a hold directly; anyone else needs an approved LEGAL_HOLD_SET request.
 func SetLegalHold(l Ledger, raw string) (string, error) {
-	return custody(l, raw, func(_ Ledger, org string, r *CustodyRequest, e *Evidence) (CustodyEvent, error) {
+	return custody(l, raw, func(l Ledger, org string, r *CustodyRequest, e *Evidence) (CustodyEvent, error) {
 		if err := mustHold(org, e); err != nil {
 			return CustodyEvent{}, err
 		}
@@ -258,14 +281,20 @@ func SetLegalHold(l Ledger, raw string) (string, error) {
 		if err := need("reason", r.Reason, 1000); err != nil {
 			return CustodyEvent{}, err
 		}
+		ev := CustodyEvent{Type: "LEGAL_HOLD_SET", Reason: r.Reason}
+		if r.Actor.Role != approverRole {
+			if err := gate(l, r, e, ApHoldSet, &ev); err != nil {
+				return CustodyEvent{}, err
+			}
+		}
 		e.LegalHold = true
-		return CustodyEvent{Type: "LEGAL_HOLD_SET", Reason: r.Reason}, nil
+		return ev, nil
 	})
 }
 
-// ReleaseLegalHold: approval-gated release arrives with ApprovalContract (P3.1).
+// ReleaseLegalHold always needs an approved LEGAL_HOLD_RELEASE request (a second supervisor, spec §11.3).
 func ReleaseLegalHold(l Ledger, raw string) (string, error) {
-	return custody(l, raw, func(_ Ledger, org string, r *CustodyRequest, e *Evidence) (CustodyEvent, error) {
+	return custody(l, raw, func(l Ledger, org string, r *CustodyRequest, e *Evidence) (CustodyEvent, error) {
 		if err := mustHold(org, e); err != nil {
 			return CustodyEvent{}, err
 		}
@@ -275,8 +304,37 @@ func ReleaseLegalHold(l Ledger, raw string) (string, error) {
 		if err := need("reason", r.Reason, 1000); err != nil {
 			return CustodyEvent{}, err
 		}
+		ev := CustodyEvent{Type: "LEGAL_HOLD_RELEASED", Reason: r.Reason}
+		if err := gate(l, r, e, ApHoldRelease, &ev); err != nil {
+			return CustodyEvent{}, err
+		}
 		e.LegalHold = false
-		return CustodyEvent{Type: "LEGAL_HOLD_RELEASED", Reason: r.Reason}, nil
+		return ev, nil
+	})
+}
+
+// DisposeEvidence ends an item's life: it needs a two-person DISPOSITION approval and is blocked by a legal hold.
+// The ledger record and history stay; the API destroys the content key (crypto-shredding) after this commits.
+func DisposeEvidence(l Ledger, raw string) (string, error) {
+	return custody(l, raw, func(l Ledger, org string, r *CustodyRequest, e *Evidence) (CustodyEvent, error) {
+		if err := mustHold(org, e); err != nil {
+			return CustodyEvent{}, err
+		}
+		if e.LegalHold {
+			return CustodyEvent{}, fail("LEGAL_HOLD", "evidence under legal hold cannot be disposed")
+		}
+		if err := mustBe(e, StInCustody); err != nil {
+			return CustodyEvent{}, err
+		}
+		if err := need("reason", r.Reason, 1000); err != nil {
+			return CustodyEvent{}, err
+		}
+		ev := CustodyEvent{Type: "DISPOSED", Reason: r.Reason}
+		if err := gate(l, r, e, ApDisposition, &ev); err != nil {
+			return CustodyEvent{}, err
+		}
+		e.Status = StDisposed
+		return ev, nil
 	})
 }
 

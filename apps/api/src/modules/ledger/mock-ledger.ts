@@ -32,14 +32,37 @@ export interface LedgerEvent {
   refSeq?: number;
   result?: string;
   computedSha256?: string;
+  approvalId?: string;
   txId: string;
   at: string;
+}
+
+/** Chaincode approval.go Approval. */
+export interface LedgerApproval {
+  id: string;
+  kind: 'TRANSFER' | 'LEGAL_HOLD_SET' | 'LEGAL_HOLD_RELEASE' | 'DISPOSITION' | 'SEALED_ACCESS';
+  evidenceId: string;
+  requesterId: string;
+  requesterOrg: OrgCode;
+  toOrg?: OrgCode;
+  reason: string;
+  required: number;
+  decisions: Array<{ userId: string; decision: 'APPROVE' | 'REJECT'; note?: string; at: string }>;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED' | 'EXECUTED';
+  createdAt: string;
+  expiresAt: string;
+  executedSeq?: number;
+  txId: string;
 }
 
 export interface LedgerReceipt {
   evidence: LedgerEvidence;
   event: LedgerEvent;
+  approval?: LedgerApproval;
 }
+
+export const APPROVAL_TTL_MS = 72 * 3600 * 1000;
+const APPROVER_ROLE = 'SUPERVISOR';
 
 type Req = Record<string, unknown> & {
   idempotencyKey: string;
@@ -60,6 +83,10 @@ export class MockLedger extends LedgerPort {
   private readonly events = new Map<string, LedgerEvent[]>();
   private readonly idem = new Map<string, string>();
   private readonly devices = new Map<string, { id: string; org: OrgCode; revoked: boolean }>();
+  private readonly approvals = new Map<string, LedgerApproval>();
+  /** Test clock offset (ms) so expiry can be exercised. */
+  clockSkewMs = 0;
+  private now = () => new Date(Date.now() + this.clockSkewMs);
 
   submit(org: OrgCode, fn: string, arg: string): Promise<Submitted> {
     if (this.down) return Promise.reject(new LedgerUnavailable('mock ledger is down'));
@@ -89,6 +116,8 @@ export class MockLedger extends LedgerPort {
 
   private apply(org: OrgCode, fn: string, r: Req, txId: string): LedgerReceipt {
     if (fn === 'RegisterDevice' || fn === 'RevokeDevice') return this.device(org, fn, r, txId);
+    if (fn === 'CreateApproval' || fn === 'DecideApproval' || fn === 'CancelApproval')
+      return { approval: this.approval(org, fn, r, txId) } as unknown as LedgerReceipt;
     if (fn === 'RegisterEvidence') {
       if (org === 'COURT') throw fail('FORBIDDEN_MSP', 'only Police or FSL may register evidence');
       if (r.source === 'DEVICE_SIGNED') {
@@ -148,15 +177,54 @@ export class MockLedger extends LedgerPort {
             'INVALID',
             'a transfer inside the holder organisation needs a different toUserId',
           );
+        const a =
+          toOrg !== e.holderOrg && e.holderOrg === 'POLICE' && r.actor.role !== APPROVER_ROLE
+            ? this.consume(r, e, 'TRANSFER', txId)
+            : undefined;
         e.status = 'TRANSFER_PENDING';
         e.pending = { seq: e.seq + 1, toOrg, ...(toUserId ? { toUserId } : {}), kind: 'TRANSFER' };
-        return this.append(e, org, r, txId, {
-          type: 'TRANSFER_INITIATED',
-          fromOrg: e.holderOrg,
-          toOrg,
-          ...(toUserId ? { toUserId } : {}),
-          reason: String(r.reason),
-        });
+        return this.withApproval(
+          this.append(e, org, r, txId, {
+            type: 'TRANSFER_INITIATED',
+            fromOrg: e.holderOrg,
+            toOrg,
+            ...(toUserId ? { toUserId } : {}),
+            reason: String(r.reason),
+          }),
+          a,
+        );
+      }
+      case 'SetLegalHold': {
+        holder();
+        if (e.legalHold) throw fail('BAD_STATE', 'legal hold is already set');
+        const a =
+          r.actor.role !== APPROVER_ROLE ? this.consume(r, e, 'LEGAL_HOLD_SET', txId) : undefined;
+        e.legalHold = true;
+        return this.withApproval(
+          this.append(e, org, r, txId, { type: 'LEGAL_HOLD_SET', reason: String(r.reason) }),
+          a,
+        );
+      }
+      case 'ReleaseLegalHold': {
+        holder();
+        if (!e.legalHold) throw fail('BAD_STATE', 'no legal hold is set');
+        const a = this.consume(r, e, 'LEGAL_HOLD_RELEASE', txId);
+        e.legalHold = false;
+        return this.withApproval(
+          this.append(e, org, r, txId, { type: 'LEGAL_HOLD_RELEASED', reason: String(r.reason) }),
+          a,
+        );
+      }
+      case 'DisposeEvidence': {
+        holder();
+        if (e.legalHold) throw fail('LEGAL_HOLD', 'evidence under legal hold cannot be disposed');
+        if (e.status !== 'IN_CUSTODY') throw fail('BAD_STATE', `evidence is ${e.status}`);
+        const a = this.consume(r, e, 'DISPOSITION', txId);
+        e.status = 'DISPOSED';
+        return this.withApproval(
+          this.append(e, org, r, txId, { type: 'DISPOSED', reason: String(r.reason) }),
+          a,
+        );
       }
       case 'AcceptTransfer': {
         const p = pendingFor('TRANSFER');
@@ -213,6 +281,118 @@ export class MockLedger extends LedgerPort {
       default:
         throw fail('INVALID', `mock ledger does not implement ${fn}`);
     }
+  }
+
+  /** Approval contract (chaincode approval.go), same rules and codes. */
+  private approval(org: OrgCode, fn: string, r: Req, txId: string): LedgerApproval {
+    const load = () => {
+      const a = this.approvals.get(String(r.approvalId));
+      if (!a) throw fail('NOT_FOUND', `approval ${String(r.approvalId)} does not exist`);
+      return a;
+    };
+    const save = (a: LedgerApproval) => {
+      a.txId = txId;
+      this.approvals.set(a.id, a);
+      return structuredClone(a);
+    };
+    if (fn === 'CreateApproval') {
+      const kind = r.kind as LedgerApproval['kind'];
+      const reason = String(r.reason ?? '');
+      if (!reason) throw fail('INVALID', 'reason is required');
+      const e = this.evidence.get(String(r.evidenceId));
+      if (!e) throw fail('NOT_FOUND', `evidence ${String(r.evidenceId)} is not registered`);
+      if (kind !== 'SEALED_ACCESS' && e.holderOrg !== org)
+        throw fail('NOT_HOLDER', `only the holder organisation (${e.holderOrg}) may do this`);
+      if (kind === 'TRANSFER' && (!r.toOrg || r.toOrg === e.holderOrg))
+        throw fail('INVALID', 'a transfer approval is for another organisation');
+      if (kind === 'LEGAL_HOLD_SET' && e.legalHold)
+        throw fail('BAD_STATE', 'legal hold is already set');
+      if (kind === 'LEGAL_HOLD_RELEASE' && !e.legalHold)
+        throw fail('BAD_STATE', 'no legal hold is set');
+      if (kind === 'DISPOSITION' && e.legalHold)
+        throw fail('LEGAL_HOLD', 'evidence under legal hold cannot be disposed');
+      const id = String(r.id);
+      if (this.approvals.has(id)) throw fail('ALREADY_EXISTS', `approval ${id} already exists`);
+      const now = this.now();
+      return save({
+        id,
+        kind,
+        evidenceId: e.id,
+        requesterId: r.actor.userId,
+        requesterOrg: org,
+        ...(kind === 'TRANSFER' ? { toOrg: r.toOrg as OrgCode } : {}),
+        reason,
+        required: kind === 'DISPOSITION' ? 2 : 1,
+        decisions: [],
+        status: 'PENDING',
+        createdAt: now.toISOString(),
+        expiresAt: new Date(now.getTime() + APPROVAL_TTL_MS).toISOString(),
+        txId,
+      });
+    }
+    const a = load();
+    if (fn === 'CancelApproval') {
+      if (a.requesterId !== r.actor.userId)
+        throw fail('NOT_REQUESTER', 'only the requester may cancel');
+      if (a.status !== 'PENDING' && a.status !== 'APPROVED')
+        throw fail('BAD_STATE', `approval is ${a.status}`);
+      a.status = 'CANCELLED';
+      return save(a);
+    }
+    const decision = r.decision as 'APPROVE' | 'REJECT';
+    const note = r.note ? String(r.note) : undefined;
+    if (decision === 'REJECT' && !note) throw fail('INVALID', 'note is required');
+    if (a.status !== 'PENDING') throw fail('BAD_STATE', `approval is ${a.status}`);
+    if (this.now() >= new Date(a.expiresAt))
+      throw fail('EXPIRED', `approval expired at ${a.expiresAt}`);
+    if (r.actor.role !== APPROVER_ROLE)
+      throw fail('FORBIDDEN_ROLE', 'only a supervisor may decide');
+    if (org !== a.requesterOrg)
+      throw fail('FORBIDDEN_MSP', `only ${a.requesterOrg} supervisors may decide`);
+    if (r.actor.userId === a.requesterId)
+      throw fail('SELF_APPROVAL', 'the requester cannot decide their own request');
+    if (a.decisions.some((d) => d.userId === r.actor.userId))
+      throw fail('DUPLICATE_APPROVER', 'this approver has already decided');
+    a.decisions.push({
+      userId: r.actor.userId,
+      decision,
+      ...(note ? { note } : {}),
+      at: this.now().toISOString(),
+    });
+    if (decision === 'REJECT') a.status = 'REJECTED';
+    else if (a.decisions.filter((d) => d.decision === 'APPROVE').length >= a.required)
+      a.status = 'APPROVED';
+    return save(a);
+  }
+
+  /** Checks an approved, unexpired request covers this step and marks it executed (chaincode consume). */
+  private consume(
+    r: Req,
+    e: LedgerEvidence,
+    kind: LedgerApproval['kind'],
+    txId: string,
+  ): LedgerApproval {
+    if (!r.approvalId)
+      throw fail('APPROVAL_REQUIRED', `this step needs an approved ${kind} request`);
+    const a = this.approvals.get(String(r.approvalId));
+    if (!a) throw fail('NOT_FOUND', `approval ${String(r.approvalId)} does not exist`);
+    if (a.kind !== kind || a.evidenceId !== e.id)
+      throw fail('APPROVAL_MISMATCH', `approval ${a.id} does not cover this step`);
+    if (a.status !== 'APPROVED') throw fail('APPROVAL_REQUIRED', `approval is ${a.status}`);
+    if (kind === 'TRANSFER' && a.toOrg !== r.toOrg)
+      throw fail('APPROVAL_MISMATCH', `approval is for a transfer to ${String(a.toOrg)}`);
+    if (this.now() >= new Date(a.expiresAt))
+      throw fail('EXPIRED', `approval expired at ${a.expiresAt}`);
+    a.status = 'EXECUTED';
+    a.executedSeq = e.seq + 1;
+    a.txId = txId;
+    return a;
+  }
+
+  private withApproval(rec: LedgerReceipt, a: LedgerApproval | undefined): LedgerReceipt {
+    if (!a) return rec;
+    rec.event.approvalId = a.id;
+    return { ...rec, approval: structuredClone(a) };
   }
 
   /** Device registry (chaincode registry.go). Returns the device record, not an evidence receipt. */

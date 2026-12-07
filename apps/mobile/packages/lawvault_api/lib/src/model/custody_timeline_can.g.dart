@@ -15,6 +15,12 @@ abstract class _$CustodyTimelineCanCWProxy {
 
   CustodyTimelineCan cancel(bool cancel);
 
+  CustodyTimelineCan setLegalHold(bool setLegalHold);
+
+  CustodyTimelineCan releaseLegalHold(bool releaseLegalHold);
+
+  CustodyTimelineCan dispose(bool dispose);
+
   /// This function **does support** nullification of nullable fields. All `null` values passed to `non-nullable` fields will be ignored. You can also use `CustodyTimelineCan(...).copyWith.fieldName(...)` to override fields one at a time with nullification support.
   ///
   /// Usage
@@ -26,6 +32,9 @@ abstract class _$CustodyTimelineCanCWProxy {
     bool accept,
     bool reject,
     bool cancel,
+    bool setLegalHold,
+    bool releaseLegalHold,
+    bool dispose,
   });
 }
 
@@ -49,6 +58,17 @@ class _$CustodyTimelineCanCWProxyImpl implements _$CustodyTimelineCanCWProxy {
   CustodyTimelineCan cancel(bool cancel) => this(cancel: cancel);
 
   @override
+  CustodyTimelineCan setLegalHold(bool setLegalHold) =>
+      this(setLegalHold: setLegalHold);
+
+  @override
+  CustodyTimelineCan releaseLegalHold(bool releaseLegalHold) =>
+      this(releaseLegalHold: releaseLegalHold);
+
+  @override
+  CustodyTimelineCan dispose(bool dispose) => this(dispose: dispose);
+
+  @override
   /// This function **does support** nullification of nullable fields. All `null` values passed to `non-nullable` fields will be ignored. You can also use `CustodyTimelineCan(...).copyWith.fieldName(...)` to override fields one at a time with nullification support.
   ///
   /// Usage
@@ -60,6 +80,9 @@ class _$CustodyTimelineCanCWProxyImpl implements _$CustodyTimelineCanCWProxy {
     Object? accept = const $CopyWithPlaceholder(),
     Object? reject = const $CopyWithPlaceholder(),
     Object? cancel = const $CopyWithPlaceholder(),
+    Object? setLegalHold = const $CopyWithPlaceholder(),
+    Object? releaseLegalHold = const $CopyWithPlaceholder(),
+    Object? dispose = const $CopyWithPlaceholder(),
   }) {
     return CustodyTimelineCan(
       initiateTransfer: initiateTransfer == const $CopyWithPlaceholder()
@@ -78,6 +101,18 @@ class _$CustodyTimelineCanCWProxyImpl implements _$CustodyTimelineCanCWProxy {
           ? _value.cancel
           // ignore: cast_nullable_to_non_nullable
           : cancel as bool,
+      setLegalHold: setLegalHold == const $CopyWithPlaceholder()
+          ? _value.setLegalHold
+          // ignore: cast_nullable_to_non_nullable
+          : setLegalHold as bool,
+      releaseLegalHold: releaseLegalHold == const $CopyWithPlaceholder()
+          ? _value.releaseLegalHold
+          // ignore: cast_nullable_to_non_nullable
+          : releaseLegalHold as bool,
+      dispose: dispose == const $CopyWithPlaceholder()
+          ? _value.dispose
+          // ignore: cast_nullable_to_non_nullable
+          : dispose as bool,
     );
   }
 }
@@ -97,13 +132,24 @@ CustodyTimelineCan _$CustodyTimelineCanFromJson(Map<String, dynamic> json) =>
     $checkedCreate('CustodyTimelineCan', json, ($checkedConvert) {
       $checkKeys(
         json,
-        requiredKeys: const ['initiateTransfer', 'accept', 'reject', 'cancel'],
+        requiredKeys: const [
+          'initiateTransfer',
+          'accept',
+          'reject',
+          'cancel',
+          'setLegalHold',
+          'releaseLegalHold',
+          'dispose',
+        ],
       );
       final val = CustodyTimelineCan(
         initiateTransfer: $checkedConvert('initiateTransfer', (v) => v as bool),
         accept: $checkedConvert('accept', (v) => v as bool),
         reject: $checkedConvert('reject', (v) => v as bool),
         cancel: $checkedConvert('cancel', (v) => v as bool),
+        setLegalHold: $checkedConvert('setLegalHold', (v) => v as bool),
+        releaseLegalHold: $checkedConvert('releaseLegalHold', (v) => v as bool),
+        dispose: $checkedConvert('dispose', (v) => v as bool),
       );
       return val;
     });
@@ -114,4 +160,7 @@ Map<String, dynamic> _$CustodyTimelineCanToJson(CustodyTimelineCan instance) =>
       'accept': instance.accept,
       'reject': instance.reject,
       'cancel': instance.cancel,
+      'setLegalHold': instance.setLegalHold,
+      'releaseLegalHold': instance.releaseLegalHold,
+      'dispose': instance.dispose,
     };

@@ -181,6 +181,151 @@ paths:
         - NOT_FOUND
         - VALIDATION_FAILED
         - CONFLICT
+  /approvals:
+    get:
+      operationId: listApprovals
+      summary: Approval requests waiting for the caller, or made by the caller (newest first, 100).
+      tags:
+        - approvals
+      parameters:
+        - name: view
+          in: query
+          required: false
+          description: "pending: requests the caller may decide now; mine: requests the caller made."
+          schema:
+            default: pending
+            type: string
+            enum:
+              - pending
+              - mine
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApprovalList"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, VALIDATION_FAILED."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - VALIDATION_FAILED
+    post:
+      operationId: createApproval
+      summary: Request approval for a step that needs it (cross-org transfer, legal hold, disposition, sealed access). Recorded on the ledger.
+      tags:
+        - approvals
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateApprovalRequest"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApprovalResult"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND, VALIDATION_FAILED, NOT_NEEDED, LEDGER_REFUSED, LEDGER_BUSY, NOT_ON_LEDGER."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+        - VALIDATION_FAILED
+        - NOT_NEEDED
+        - LEDGER_REFUSED
+        - LEDGER_BUSY
+        - NOT_ON_LEDGER
+  /approvals/{id}/cancel:
+    post:
+      operationId: cancelApproval
+      summary: The requester withdraws a request that has not been used.
+      tags:
+        - approvals
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApprovalResult"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND, LEDGER_REFUSED, LEDGER_BUSY, NOT_ON_LEDGER."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+        - LEDGER_REFUSED
+        - LEDGER_BUSY
+        - NOT_ON_LEDGER
+  /approvals/{id}/decide:
+    post:
+      operationId: decideApproval
+      summary: A supervisor approves or rejects. The requester can never decide; nobody counts twice.
+      tags:
+        - approvals
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DecideApprovalRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApprovalResult"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND, VALIDATION_FAILED, NOT_DECIDABLE, LEDGER_REFUSED, LEDGER_BUSY, NOT_ON_LEDGER."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+        - VALIDATION_FAILED
+        - NOT_DECIDABLE
+        - LEDGER_REFUSED
+        - LEDGER_BUSY
+        - NOT_ON_LEDGER
   /audit:
     get:
       operationId: auditList
@@ -1417,6 +1562,133 @@ paths:
         - FORBIDDEN
         - MFA_REQUIRED
         - NOT_FOUND
+  /evidence/{id}/custody/dispose:
+    post:
+      operationId: disposeEvidence
+      summary: "Dispose of an item: needs a two-person approval and no legal hold. After the ledger commits, the content keys are destroyed (crypto-shredding); the record and history stay. Copies already downloaded cannot be recalled."
+      tags:
+        - custody
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReasonRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustodyResult"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, APPROVAL_REQUIRED, LEGAL_HOLD, NOT_FOUND, VALIDATION_FAILED, LEDGER_REFUSED, LEDGER_BUSY, NOT_ON_LEDGER."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - APPROVAL_REQUIRED
+        - LEGAL_HOLD
+        - NOT_FOUND
+        - VALIDATION_FAILED
+        - LEDGER_REFUSED
+        - LEDGER_BUSY
+        - NOT_ON_LEDGER
+  /evidence/{id}/custody/legal-hold:
+    post:
+      operationId: setLegalHold
+      summary: Place a legal hold (blocks disposition). Supervisors set it directly; others need an approved request.
+      tags:
+        - custody
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReasonRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustodyResult"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, APPROVAL_REQUIRED, NOT_FOUND, VALIDATION_FAILED, LEDGER_REFUSED, LEDGER_BUSY, NOT_ON_LEDGER."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - APPROVAL_REQUIRED
+        - NOT_FOUND
+        - VALIDATION_FAILED
+        - LEDGER_REFUSED
+        - LEDGER_BUSY
+        - NOT_ON_LEDGER
+  /evidence/{id}/custody/legal-hold/release:
+    post:
+      operationId: releaseLegalHold
+      summary: Release a legal hold. Always needs an approval from another supervisor.
+      tags:
+        - custody
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReasonRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustodyResult"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, APPROVAL_REQUIRED, NOT_FOUND, VALIDATION_FAILED, LEDGER_REFUSED, LEDGER_BUSY, NOT_ON_LEDGER."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - APPROVAL_REQUIRED
+        - NOT_FOUND
+        - VALIDATION_FAILED
+        - LEDGER_REFUSED
+        - LEDGER_BUSY
+        - NOT_ON_LEDGER
   /evidence/{id}/custody/transfers:
     post:
       operationId: initiateTransfer
@@ -2092,6 +2364,158 @@ components:
         - DISMISSED
         - ESCALATED
         - CONFIRMED
+    Approval:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: "#/components/schemas/ApprovalKind"
+        status:
+          $ref: "#/components/schemas/ApprovalStatus"
+        evidence:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            code:
+              type: string
+            title:
+              type: string
+          required:
+            - id
+            - code
+            - title
+        caseCode:
+          type: string
+        requester:
+          anyOf:
+            - $ref: "#/components/schemas/PersonRef"
+            - type: "null"
+        toOrg:
+          anyOf:
+            - $ref: "#/components/schemas/OrgCode"
+            - type: "null"
+        reason:
+          type: string
+        required:
+          type: integer
+          description: Approvals needed (two for disposition).
+        approvedCount:
+          type: integer
+        decisions:
+          type: array
+          items:
+            type: object
+            properties:
+              user:
+                anyOf:
+                  - $ref: "#/components/schemas/PersonRef"
+                  - type: "null"
+              decision:
+                type: string
+                enum:
+                  - APPROVE
+                  - REJECT
+              note:
+                type:
+                  - string
+                  - "null"
+              at:
+                type: string
+                format: date-time
+            required:
+              - user
+              - decision
+              - note
+              - at
+        expiresAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        ledgerTxId:
+          type: string
+        can:
+          type: object
+          properties:
+            decide:
+              type: boolean
+            cancel:
+              type: boolean
+          required:
+            - decide
+            - cancel
+      required:
+        - id
+        - kind
+        - status
+        - evidence
+        - caseCode
+        - requester
+        - toOrg
+        - reason
+        - required
+        - approvedCount
+        - decisions
+        - expiresAt
+        - createdAt
+        - ledgerTxId
+        - can
+    ApprovalKind:
+      type: string
+      enum:
+        - TRANSFER
+        - LEGAL_HOLD_SET
+        - LEGAL_HOLD_RELEASE
+        - DISPOSITION
+        - SEALED_ACCESS
+    ApprovalList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Approval"
+      required:
+        - items
+    ApprovalNeed:
+      type: string
+      enum:
+        - NONE
+        - REQUIRED
+        - REQUESTED
+        - APPROVED
+      description: "NONE: no approval needed. REQUIRED: request one first. REQUESTED: waiting for a decision. APPROVED: an approved request will be used."
+    ApprovalResult:
+      type: object
+      properties:
+        outcome:
+          type: string
+          enum:
+            - COMMITTED
+            - QUEUED
+          description: "QUEUED: the ledger was unreachable; retried automatically, not yet in effect."
+        approval:
+          anyOf:
+            - $ref: "#/components/schemas/Approval"
+            - type: "null"
+      required:
+        - outcome
+        - approval
+    ApprovalStatus:
+      type: string
+      enum:
+        - PENDING
+        - APPROVED
+        - REJECTED
+        - CANCELLED
+        - EXECUTED
+        - EXPIRED
+      description: "EXPIRED is derived: an unused request past expiresAt."
     AuditChainReport:
       type: object
       properties:
@@ -2893,6 +3317,25 @@ components:
         - reviewedBy
         - reviewedAt
         - createdAt
+    CreateApprovalRequest:
+      type: object
+      properties:
+        kind:
+          $ref: "#/components/schemas/ApprovalKind"
+        evidenceId:
+          type: string
+          format: uuid
+        toOrg:
+          description: Destination, for TRANSFER only.
+          $ref: "#/components/schemas/OrgCode"
+        reason:
+          type: string
+          minLength: 5
+          maxLength: 1000
+      required:
+        - kind
+        - evidenceId
+        - reason
     CreateCaptureRequest:
       type: object
       properties:
@@ -3184,6 +3627,8 @@ components:
           items:
             $ref: "#/components/schemas/QueuedLedgerOp"
           description: Submissions not yet committed (never shown as done).
+        legalHold:
+          type: boolean
         can:
           type: object
           properties:
@@ -3195,11 +3640,55 @@ components:
               type: boolean
             cancel:
               type: boolean
+            setLegalHold:
+              type: boolean
+            releaseLegalHold:
+              type: boolean
+            dispose:
+              type: boolean
           required:
             - initiateTransfer
             - accept
             - reject
             - cancel
+            - setLegalHold
+            - releaseLegalHold
+            - dispose
+          description: Steps the caller may start now, directly or after an approval (see `approvals`).
+        approvals:
+          type: object
+          properties:
+            crossOrgTransfer:
+              description: For a transfer to another organisation; see `transfers` for destinations already requested.
+              $ref: "#/components/schemas/ApprovalNeed"
+            transfers:
+              type: array
+              items:
+                type: object
+                properties:
+                  toOrg:
+                    $ref: "#/components/schemas/OrgCode"
+                  state:
+                    type: string
+                    enum:
+                      - REQUESTED
+                      - APPROVED
+                required:
+                  - toOrg
+                  - state
+            setLegalHold:
+              $ref: "#/components/schemas/ApprovalNeed"
+            releaseLegalHold:
+              $ref: "#/components/schemas/ApprovalNeed"
+            dispose:
+              $ref: "#/components/schemas/ApprovalNeed"
+          required:
+            - crossOrgTransfer
+            - transfers
+            - setLegalHold
+            - releaseLegalHold
+            - dispose
+          description: Whether each step needs an approval and how far the caller’s request has got.
       required:
         - evidenceId
         - status
@@ -3209,7 +3698,23 @@ components:
         - pending
         - events
         - queued
+        - legalHold
         - can
+        - approvals
+    DecideApprovalRequest:
+      type: object
+      properties:
+        decision:
+          type: string
+          enum:
+            - APPROVE
+            - REJECT
+        note:
+          type: string
+          minLength: 3
+          maxLength: 1000
+      required:
+        - decision
     Derivative:
       type: object
       properties:
@@ -4189,6 +4694,15 @@ components:
         - attempts
         - lastError
         - createdAt
+    ReasonRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 1000
+      required:
+        - reason
     RefreshRequest:
       type: object
       properties:

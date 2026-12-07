@@ -5,9 +5,8 @@
 
 ## Current position
 
-- **Phase:** 2 — Research core
-- **Milestone:** Phase 2 complete and tested 2026-12-04. **Scope for the guide review ends at Phase 2** (maintainer
-  decision): no Phase-3 work; only fixes and demo polish for Phases 1–2.
+- **Phase:** 3 — Legal & workspace (started 2026-12-07, maintainer decision; Phase 2 review scope unchanged)
+- **Milestone:** P3.1 done 2026-12-07. Next: P3.2 Map & tasking.
 - **Process (2026-12-03, maintainer request):** speed first — only this file is kept current; full test suites run at the end of each phase, typecheck before each commit.
 - **Branch:** `main` (no feature branches)
 - **Handoff:** see `docs/HANDOFF.md` for the detailed done/left list and known issues.
@@ -35,7 +34,7 @@
 
 ## Phase 3 — Legal & workspace (Month 5)
 
-- [ ] P3.1 Approvals & legal hold
+- [x] **P3.1 Approvals & legal hold** — `go test ./core/` (approval_test.go), `test/evidence.e2e.test.ts` (P3.1 block), web Approvals inbox
 - [ ] P3.2 Map & tasking
 - [ ] P3.3 Legal corpus & RAG
 - [ ] P3.4 §63 certificate & compliance checker
@@ -160,6 +159,29 @@ correlation-train` once per machine before `make ai-worker`.
   (`PG_HOST_PORT`, `REDIS_HOST_PORT`).
 
 ## Session log
+
+### 2026-12-07 — P3.1 Approvals & legal hold
+
+- Chaincode `core/approval.go`: CreateApproval / DecideApproval / CancelApproval / GetApproval. Required count fixed
+  on-chain (DISPOSITION = 2, others 1), expiry 72 h from tx time, supervisor-only decisions from the requester's org,
+  SELF_APPROVAL and DUPLICATE_APPROVER refused. Gated steps consume an approval in the same tx (used once):
+  Police → other-org transfer by a non-supervisor, legal hold set by a non-supervisor, every hold release, new
+  `DisposeEvidence` (blocked by LEGAL_HOLD). Coverage 75 %.
+- API: `Approval` table mirrored from receipts (migration `20261209090000_approvals`), `/approvals` (list pending/mine,
+  create, decide, cancel), custody `legal-hold`, `legal-hold/release`, `dispose`; timeline exposes `legalHold`,
+  `can.*` and per-step `approvals` state. `CUSTODY_APPROVALS` flag removed (approvals always on). Policy action
+  `evidence.dispose`. SEALED content opens only under the caller's own approved SEALED_ACCESS request.
+  Disposition crypto-shreds: after DISPOSED commits every wrapped DEK is replaced by `SHREDDED` and content returns 410.
+- Web: Approvals inbox (waiting for me / my requests, approve, reject with note, withdraw); custody panel gets
+  request-approval flows, legal hold badge, hold/release/dispose dialogs.
+- Seed: second supervisor `rohan.supervisor` (two-person rule needs two approvers besides the requester).
+  `make demo` now requests and approves the Police → FSL transfer.
+- Tests: chaincode pass; API 463 pass; web unit 50 pass. Playwright and mobile not re-run (no mobile change).
+- Not done (simplifications): approval policies are constants, not an `approval_policies` table; no `approval-expiry`
+  job (EXPIRED is derived on read); watermarked previews not built (sensitivity labels exist; RESTRICTED/SEALED
+  previews are not watermarked yet); create POST /approvals has no Idempotency-Key (duplicates refused with
+  ALREADY_REQUESTED); Fabric network needs the chaincode redeployed (`make fabric-reset` or upgrade) to get the
+  new functions.
 
 ### 2026-12-04 — Phase-2 full test pass
 

@@ -45,6 +45,14 @@ export const PERSONAS: Array<{
     org: 'POLICE',
     roles: ['SUPERVISOR'],
   },
+  // Second supervisor (P3.1): the two-person rule for disposition needs two approvers besides the requester.
+  {
+    username: 'rohan.supervisor',
+    name: 'ACP Rohan Das',
+    email: 'rohan.supervisor@lawvault.test',
+    org: 'POLICE',
+    roles: ['SUPERVISOR'],
+  },
   {
     username: 'priya.court',
     name: 'Priya Menon',

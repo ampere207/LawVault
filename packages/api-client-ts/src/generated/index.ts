@@ -1,6 +1,7 @@
 export * from './admin/admin.ts';
 export * from './analysis/analysis.ts';
 export * from './anomalies/anomalies.ts';
+export * from './approvals/approvals.ts';
 export * from './audit/audit.ts';
 export * from './auth/auth.ts';
 export * from './captures/captures.ts';

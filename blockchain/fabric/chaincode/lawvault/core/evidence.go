@@ -11,6 +11,7 @@ const (
 	StTransferPending = "TRANSFER_PENDING"
 	StUnderExam       = "UNDER_EXAMINATION"
 	StSubmittedCourt  = "SUBMITTED_TO_COURT"
+	StDisposed        = "DISPOSED"
 )
 
 type Pending struct {
@@ -74,6 +75,7 @@ type CustodyEvent struct {
 	AnalysisRunIDs []string `json:"analysisRunIds,omitempty"`
 	Result         string   `json:"result,omitempty"`
 	ComputedSha256 string   `json:"computedSha256,omitempty"`
+	ApprovalID     string   `json:"approvalId,omitempty"`
 	IdempotencyKey string   `json:"idempotencyKey"`
 	TxID           string   `json:"txId"`
 	At             string   `json:"at"`
@@ -83,6 +85,7 @@ type CustodyEvent struct {
 type Receipt struct {
 	Evidence *Evidence    `json:"evidence"`
 	Event    CustodyEvent `json:"event"`
+	Approval *Approval    `json:"approval,omitempty"`
 }
 
 type RegisterRequest struct {

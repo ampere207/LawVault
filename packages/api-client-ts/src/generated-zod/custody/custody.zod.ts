@@ -215,11 +215,512 @@ export const GetCustodyResponse = zod.object({
       }),
     )
     .describe('Submissions not yet committed (never shown as done).'),
-  can: zod.object({
-    initiateTransfer: zod.boolean(),
-    accept: zod.boolean(),
-    reject: zod.boolean(),
-    cancel: zod.boolean(),
+  legalHold: zod.boolean(),
+  can: zod
+    .object({
+      initiateTransfer: zod.boolean(),
+      accept: zod.boolean(),
+      reject: zod.boolean(),
+      cancel: zod.boolean(),
+      setLegalHold: zod.boolean(),
+      releaseLegalHold: zod.boolean(),
+      dispose: zod.boolean(),
+    })
+    .describe('Steps the caller may start now, directly or after an approval (see `approvals`).'),
+  approvals: zod
+    .object({
+      crossOrgTransfer: zod
+        .enum(['NONE', 'REQUIRED', 'REQUESTED', 'APPROVED'])
+        .describe(
+          'For a transfer to another organisation; see `transfers` for destinations already requested.',
+        ),
+      transfers: zod.array(
+        zod.object({
+          toOrg: zod.enum(['POLICE', 'FSL', 'COURT']),
+          state: zod.enum(['REQUESTED', 'APPROVED']),
+        }),
+      ),
+      setLegalHold: zod
+        .enum(['NONE', 'REQUIRED', 'REQUESTED', 'APPROVED'])
+        .describe(
+          'NONE: no approval needed. REQUIRED: request one first. REQUESTED: waiting for a decision. APPROVED: an approved request will be used.',
+        ),
+      releaseLegalHold: zod
+        .enum(['NONE', 'REQUIRED', 'REQUESTED', 'APPROVED'])
+        .describe(
+          'NONE: no approval needed. REQUIRED: request one first. REQUESTED: waiting for a decision. APPROVED: an approved request will be used.',
+        ),
+      dispose: zod
+        .enum(['NONE', 'REQUIRED', 'REQUESTED', 'APPROVED'])
+        .describe(
+          'NONE: no approval needed. REQUIRED: request one first. REQUESTED: waiting for a decision. APPROVED: an approved request will be used.',
+        ),
+    })
+    .describe('Whether each step needs an approval and how far the caller’s request has got.'),
+});
+
+/**
+ * @summary Dispose of an item: needs a two-person approval and no legal hold. After the ledger commits, the content keys are destroyed (crypto-shredding); the record and history stay. Copies already downloaded cannot be recalled.
+ */
+export const DisposeEvidenceParams = zod.object({
+  id: zod.uuid(),
+});
+
+export const disposeEvidenceBodyReasonMin = 3;
+export const disposeEvidenceBodyReasonMax = 1000;
+
+export const DisposeEvidenceBody = zod.object({
+  reason: zod.string().min(disposeEvidenceBodyReasonMin).max(disposeEvidenceBodyReasonMax),
+});
+
+export const DisposeEvidenceResponse = zod.object({
+  outcome: zod
+    .enum(['COMMITTED', 'QUEUED'])
+    .describe(
+      'QUEUED: the ledger was unreachable; the step is kept and retried, not yet in effect.',
+    ),
+  timeline: zod.object({
+    evidenceId: zod.uuid(),
+    status: zod.enum([
+      'RECEIVED',
+      'VERIFYING',
+      'REGISTERED',
+      'REJECTED',
+      'IN_CUSTODY',
+      'TRANSFER_PENDING',
+      'UNDER_EXAMINATION',
+      'SUBMITTED_TO_COURT',
+      'DISPOSAL_PENDING',
+      'DISPOSED',
+    ]),
+    onLedger: zod.boolean(),
+    holderOrg: zod.union([zod.enum(['POLICE', 'FSL', 'COURT']), zod.null()]),
+    holder: zod.union([
+      zod.object({
+        id: zod.uuid(),
+        name: zod.string(),
+        username: zod.string(),
+        org: zod.enum(['POLICE', 'FSL', 'COURT']),
+      }),
+      zod.null(),
+    ]),
+    pending: zod.union([
+      zod.object({
+        seq: zod.int(),
+        kind: zod.enum(['TRANSFER', 'COURT']),
+        toOrg: zod.enum(['POLICE', 'FSL', 'COURT']),
+        toUser: zod.union([
+          zod.object({
+            id: zod.uuid(),
+            name: zod.string(),
+            username: zod.string(),
+            org: zod.enum(['POLICE', 'FSL', 'COURT']),
+          }),
+          zod.null(),
+        ]),
+      }),
+      zod.null(),
+    ]),
+    events: zod.array(
+      zod.object({
+        seq: zod.int(),
+        type: zod.string(),
+        actorOrg: zod.enum(['POLICE', 'FSL', 'COURT']),
+        actor: zod.union([
+          zod.object({
+            id: zod.uuid(),
+            name: zod.string(),
+            username: zod.string(),
+            org: zod.enum(['POLICE', 'FSL', 'COURT']),
+          }),
+          zod.null(),
+        ]),
+        actorRole: zod.string(),
+        fromOrg: zod.union([zod.enum(['POLICE', 'FSL', 'COURT']), zod.null()]),
+        toOrg: zod.union([zod.enum(['POLICE', 'FSL', 'COURT']), zod.null()]),
+        toUser: zod.union([
+          zod.object({
+            id: zod.uuid(),
+            name: zod.string(),
+            username: zod.string(),
+            org: zod.enum(['POLICE', 'FSL', 'COURT']),
+          }),
+          zod.null(),
+        ]),
+        reason: zod.string().nullable(),
+        refSeq: zod.union([zod.int(), zod.null()]),
+        ledgerTxId: zod.string(),
+        blockNumber: zod
+          .string()
+          .nullable()
+          .describe('Fabric block (decimal string); null for replayed receipts.'),
+        occurredAt: zod.iso.datetime({ offset: true }).describe('Ledger transaction timestamp.'),
+      }),
+    ),
+    queued: zod
+      .array(
+        zod.object({
+          id: zod.uuid(),
+          fn: zod.string(),
+          state: zod.enum(['PENDING', 'FAILED']),
+          attempts: zod.int(),
+          lastError: zod.string().nullable(),
+          createdAt: zod.iso.datetime({ offset: true }),
+        }),
+      )
+      .describe('Submissions not yet committed (never shown as done).'),
+    legalHold: zod.boolean(),
+    can: zod
+      .object({
+        initiateTransfer: zod.boolean(),
+        accept: zod.boolean(),
+        reject: zod.boolean(),
+        cancel: zod.boolean(),
+        setLegalHold: zod.boolean(),
+        releaseLegalHold: zod.boolean(),
+        dispose: zod.boolean(),
+      })
+      .describe('Steps the caller may start now, directly or after an approval (see `approvals`).'),
+    approvals: zod
+      .object({
+        crossOrgTransfer: zod
+          .enum(['NONE', 'REQUIRED', 'REQUESTED', 'APPROVED'])
+          .describe(
+            'For a transfer to another organisation; see `transfers` for destinations already requested.',
+          ),
+        transfers: zod.array(
+          zod.object({
+            toOrg: zod.enum(['POLICE', 'FSL', 'COURT']),
+            state: zod.enum(['REQUESTED', 'APPROVED']),
+          }),
+        ),
+        setLegalHold: zod
+          .enum(['NONE', 'REQUIRED', 'REQUESTED', 'APPROVED'])
+          .describe(
+            'NONE: no approval needed. REQUIRED: request one first. REQUESTED: waiting for a decision. APPROVED: an approved request will be used.',
+          ),
+        releaseLegalHold: zod
+          .enum(['NONE', 'REQUIRED', 'REQUESTED', 'APPROVED'])
+          .describe(
+            'NONE: no approval needed. REQUIRED: request one first. REQUESTED: waiting for a decision. APPROVED: an approved request will be used.',
+          ),
+        dispose: zod
+          .enum(['NONE', 'REQUIRED', 'REQUESTED', 'APPROVED'])
+          .describe(
+            'NONE: no approval needed. REQUIRED: request one first. REQUESTED: waiting for a decision. APPROVED: an approved request will be used.',
+          ),
+      })
+      .describe('Whether each step needs an approval and how far the caller’s request has got.'),
+  }),
+});
+
+/**
+ * @summary Place a legal hold (blocks disposition). Supervisors set it directly; others need an approved request.
+ */
+export const SetLegalHoldParams = zod.object({
+  id: zod.uuid(),
+});
+
+export const setLegalHoldBodyReasonMin = 3;
+export const setLegalHoldBodyReasonMax = 1000;
+
+export const SetLegalHoldBody = zod.object({
+  reason: zod.string().min(setLegalHoldBodyReasonMin).max(setLegalHoldBodyReasonMax),
+});
+
+export const SetLegalHoldResponse = zod.object({
+  outcome: zod
+    .enum(['COMMITTED', 'QUEUED'])
+    .describe(
+      'QUEUED: the ledger was unreachable; the step is kept and retried, not yet in effect.',
+    ),
+  timeline: zod.object({
+    evidenceId: zod.uuid(),
+    status: zod.enum([
+      'RECEIVED',
+      'VERIFYING',
+      'REGISTERED',
+      'REJECTED',
+      'IN_CUSTODY',
+      'TRANSFER_PENDING',
+      'UNDER_EXAMINATION',
+      'SUBMITTED_TO_COURT',
+      'DISPOSAL_PENDING',
+      'DISPOSED',
+    ]),
+    onLedger: zod.boolean(),
+    holderOrg: zod.union([zod.enum(['POLICE', 'FSL', 'COURT']), zod.null()]),
+    holder: zod.union([
+      zod.object({
+        id: zod.uuid(),
+        name: zod.string(),
+        username: zod.string(),
+        org: zod.enum(['POLICE', 'FSL', 'COURT']),
+      }),
+      zod.null(),
+    ]),
+    pending: zod.union([
+      zod.object({
+        seq: zod.int(),
+        kind: zod.enum(['TRANSFER', 'COURT']),
+        toOrg: zod.enum(['POLICE', 'FSL', 'COURT']),
+        toUser: zod.union([
+          zod.object({
+            id: zod.uuid(),
+            name: zod.string(),
+            username: zod.string(),
+            org: zod.enum(['POLICE', 'FSL', 'COURT']),
+          }),
+          zod.null(),
+        ]),
+      }),
+      zod.null(),
+    ]),
+    events: zod.array(
+      zod.object({
+        seq: zod.int(),
+        type: zod.string(),
+        actorOrg: zod.enum(['POLICE', 'FSL', 'COURT']),
+        actor: zod.union([
+          zod.object({
+            id: zod.uuid(),
+            name: zod.string(),
+            username: zod.string(),
+            org: zod.enum(['POLICE', 'FSL', 'COURT']),
+          }),
+          zod.null(),
+        ]),
+        actorRole: zod.string(),
+        fromOrg: zod.union([zod.enum(['POLICE', 'FSL', 'COURT']), zod.null()]),
+        toOrg: zod.union([zod.enum(['POLICE', 'FSL', 'COURT']), zod.null()]),
+        toUser: zod.union([
+          zod.object({
+            id: zod.uuid(),
+            name: zod.string(),
+            username: zod.string(),
+            org: zod.enum(['POLICE', 'FSL', 'COURT']),
+          }),
+          zod.null(),
+        ]),
+        reason: zod.string().nullable(),
+        refSeq: zod.union([zod.int(), zod.null()]),
+        ledgerTxId: zod.string(),
+        blockNumber: zod
+          .string()
+          .nullable()
+          .describe('Fabric block (decimal string); null for replayed receipts.'),
+        occurredAt: zod.iso.datetime({ offset: true }).describe('Ledger transaction timestamp.'),
+      }),
+    ),
+    queued: zod
+      .array(
+        zod.object({
+          id: zod.uuid(),
+          fn: zod.string(),
+          state: zod.enum(['PENDING', 'FAILED']),
+          attempts: zod.int(),
+          lastError: zod.string().nullable(),
+          createdAt: zod.iso.datetime({ offset: true }),
+        }),
+      )
+      .describe('Submissions not yet committed (never shown as done).'),
+    legalHold: zod.boolean(),
+    can: zod
+      .object({
+        initiateTransfer: zod.boolean(),
+        accept: zod.boolean(),
+        reject: zod.boolean(),
+        cancel: zod.boolean(),
+        setLegalHold: zod.boolean(),
+        releaseLegalHold: zod.boolean(),
+        dispose: zod.boolean(),
+      })
+      .describe('Steps the caller may start now, directly or after an approval (see `approvals`).'),
+    approvals: zod
+      .object({
+        crossOrgTransfer: zod
+          .enum(['NONE', 'REQUIRED', 'REQUESTED', 'APPROVED'])
+          .describe(
+            'For a transfer to another organisation; see `transfers` for destinations already requested.',
+          ),
+        transfers: zod.array(
+          zod.object({
+            toOrg: zod.enum(['POLICE', 'FSL', 'COURT']),
+            state: zod.enum(['REQUESTED', 'APPROVED']),
+          }),
+        ),
+        setLegalHold: zod
+          .enum(['NONE', 'REQUIRED', 'REQUESTED', 'APPROVED'])
+          .describe(
+            'NONE: no approval needed. REQUIRED: request one first. REQUESTED: waiting for a decision. APPROVED: an approved request will be used.',
+          ),
+        releaseLegalHold: zod
+          .enum(['NONE', 'REQUIRED', 'REQUESTED', 'APPROVED'])
+          .describe(
+            'NONE: no approval needed. REQUIRED: request one first. REQUESTED: waiting for a decision. APPROVED: an approved request will be used.',
+          ),
+        dispose: zod
+          .enum(['NONE', 'REQUIRED', 'REQUESTED', 'APPROVED'])
+          .describe(
+            'NONE: no approval needed. REQUIRED: request one first. REQUESTED: waiting for a decision. APPROVED: an approved request will be used.',
+          ),
+      })
+      .describe('Whether each step needs an approval and how far the caller’s request has got.'),
+  }),
+});
+
+/**
+ * @summary Release a legal hold. Always needs an approval from another supervisor.
+ */
+export const ReleaseLegalHoldParams = zod.object({
+  id: zod.uuid(),
+});
+
+export const releaseLegalHoldBodyReasonMin = 3;
+export const releaseLegalHoldBodyReasonMax = 1000;
+
+export const ReleaseLegalHoldBody = zod.object({
+  reason: zod.string().min(releaseLegalHoldBodyReasonMin).max(releaseLegalHoldBodyReasonMax),
+});
+
+export const ReleaseLegalHoldResponse = zod.object({
+  outcome: zod
+    .enum(['COMMITTED', 'QUEUED'])
+    .describe(
+      'QUEUED: the ledger was unreachable; the step is kept and retried, not yet in effect.',
+    ),
+  timeline: zod.object({
+    evidenceId: zod.uuid(),
+    status: zod.enum([
+      'RECEIVED',
+      'VERIFYING',
+      'REGISTERED',
+      'REJECTED',
+      'IN_CUSTODY',
+      'TRANSFER_PENDING',
+      'UNDER_EXAMINATION',
+      'SUBMITTED_TO_COURT',
+      'DISPOSAL_PENDING',
+      'DISPOSED',
+    ]),
+    onLedger: zod.boolean(),
+    holderOrg: zod.union([zod.enum(['POLICE', 'FSL', 'COURT']), zod.null()]),
+    holder: zod.union([
+      zod.object({
+        id: zod.uuid(),
+        name: zod.string(),
+        username: zod.string(),
+        org: zod.enum(['POLICE', 'FSL', 'COURT']),
+      }),
+      zod.null(),
+    ]),
+    pending: zod.union([
+      zod.object({
+        seq: zod.int(),
+        kind: zod.enum(['TRANSFER', 'COURT']),
+        toOrg: zod.enum(['POLICE', 'FSL', 'COURT']),
+        toUser: zod.union([
+          zod.object({
+            id: zod.uuid(),
+            name: zod.string(),
+            username: zod.string(),
+            org: zod.enum(['POLICE', 'FSL', 'COURT']),
+          }),
+          zod.null(),
+        ]),
+      }),
+      zod.null(),
+    ]),
+    events: zod.array(
+      zod.object({
+        seq: zod.int(),
+        type: zod.string(),
+        actorOrg: zod.enum(['POLICE', 'FSL', 'COURT']),
+        actor: zod.union([
+          zod.object({
+            id: zod.uuid(),
+            name: zod.string(),
+            username: zod.string(),
+            org: zod.enum(['POLICE', 'FSL', 'COURT']),
+          }),
+          zod.null(),
+        ]),
+        actorRole: zod.string(),
+        fromOrg: zod.union([zod.enum(['POLICE', 'FSL', 'COURT']), zod.null()]),
+        toOrg: zod.union([zod.enum(['POLICE', 'FSL', 'COURT']), zod.null()]),
+        toUser: zod.union([
+          zod.object({
+            id: zod.uuid(),
+            name: zod.string(),
+            username: zod.string(),
+            org: zod.enum(['POLICE', 'FSL', 'COURT']),
+          }),
+          zod.null(),
+        ]),
+        reason: zod.string().nullable(),
+        refSeq: zod.union([zod.int(), zod.null()]),
+        ledgerTxId: zod.string(),
+        blockNumber: zod
+          .string()
+          .nullable()
+          .describe('Fabric block (decimal string); null for replayed receipts.'),
+        occurredAt: zod.iso.datetime({ offset: true }).describe('Ledger transaction timestamp.'),
+      }),
+    ),
+    queued: zod
+      .array(
+        zod.object({
+          id: zod.uuid(),
+          fn: zod.string(),
+          state: zod.enum(['PENDING', 'FAILED']),
+          attempts: zod.int(),
+          lastError: zod.string().nullable(),
+          createdAt: zod.iso.datetime({ offset: true }),
+        }),
+      )
+      .describe('Submissions not yet committed (never shown as done).'),
+    legalHold: zod.boolean(),
+    can: zod
+      .object({
+        initiateTransfer: zod.boolean(),
+        accept: zod.boolean(),
+        reject: zod.boolean(),
+        cancel: zod.boolean(),
+        setLegalHold: zod.boolean(),
+        releaseLegalHold: zod.boolean(),
+        dispose: zod.boolean(),
+      })
+      .describe('Steps the caller may start now, directly or after an approval (see `approvals`).'),
+    approvals: zod
+      .object({
+        crossOrgTransfer: zod
+          .enum(['NONE', 'REQUIRED', 'REQUESTED', 'APPROVED'])
+          .describe(
+            'For a transfer to another organisation; see `transfers` for destinations already requested.',
+          ),
+        transfers: zod.array(
+          zod.object({
+            toOrg: zod.enum(['POLICE', 'FSL', 'COURT']),
+            state: zod.enum(['REQUESTED', 'APPROVED']),
+          }),
+        ),
+        setLegalHold: zod
+          .enum(['NONE', 'REQUIRED', 'REQUESTED', 'APPROVED'])
+          .describe(
+            'NONE: no approval needed. REQUIRED: request one first. REQUESTED: waiting for a decision. APPROVED: an approved request will be used.',
+          ),
+        releaseLegalHold: zod
+          .enum(['NONE', 'REQUIRED', 'REQUESTED', 'APPROVED'])
+          .describe(
+            'NONE: no approval needed. REQUIRED: request one first. REQUESTED: waiting for a decision. APPROVED: an approved request will be used.',
+          ),
+        dispose: zod
+          .enum(['NONE', 'REQUIRED', 'REQUESTED', 'APPROVED'])
+          .describe(
+            'NONE: no approval needed. REQUIRED: request one first. REQUESTED: waiting for a decision. APPROVED: an approved request will be used.',
+          ),
+      })
+      .describe('Whether each step needs an approval and how far the caller’s request has got.'),
   }),
 });
 
@@ -335,12 +836,48 @@ export const InitiateTransferResponse = zod.object({
         }),
       )
       .describe('Submissions not yet committed (never shown as done).'),
-    can: zod.object({
-      initiateTransfer: zod.boolean(),
-      accept: zod.boolean(),
-      reject: zod.boolean(),
-      cancel: zod.boolean(),
-    }),
+    legalHold: zod.boolean(),
+    can: zod
+      .object({
+        initiateTransfer: zod.boolean(),
+        accept: zod.boolean(),
+        reject: zod.boolean(),
+        cancel: zod.boolean(),
+        setLegalHold: zod.boolean(),
+        releaseLegalHold: zod.boolean(),
+        dispose: zod.boolean(),
+      })
+      .describe('Steps the caller may start now, directly or after an approval (see `approvals`).'),
+    approvals: zod
+      .object({
+        crossOrgTransfer: zod
+          .enum(['NONE', 'REQUIRED', 'REQUESTED', 'APPROVED'])
+          .describe(
+            'For a transfer to another organisation; see `transfers` for destinations already requested.',
+          ),
+        transfers: zod.array(
+          zod.object({
+            toOrg: zod.enum(['POLICE', 'FSL', 'COURT']),
+            state: zod.enum(['REQUESTED', 'APPROVED']),
+          }),
+        ),
+        setLegalHold: zod
+          .enum(['NONE', 'REQUIRED', 'REQUESTED', 'APPROVED'])
+          .describe(
+            'NONE: no approval needed. REQUIRED: request one first. REQUESTED: waiting for a decision. APPROVED: an approved request will be used.',
+          ),
+        releaseLegalHold: zod
+          .enum(['NONE', 'REQUIRED', 'REQUESTED', 'APPROVED'])
+          .describe(
+            'NONE: no approval needed. REQUIRED: request one first. REQUESTED: waiting for a decision. APPROVED: an approved request will be used.',
+          ),
+        dispose: zod
+          .enum(['NONE', 'REQUIRED', 'REQUESTED', 'APPROVED'])
+          .describe(
+            'NONE: no approval needed. REQUIRED: request one first. REQUESTED: waiting for a decision. APPROVED: an approved request will be used.',
+          ),
+      })
+      .describe('Whether each step needs an approval and how far the caller’s request has got.'),
   }),
 });
 
@@ -457,12 +994,48 @@ export const AcceptTransferResponse = zod.object({
         }),
       )
       .describe('Submissions not yet committed (never shown as done).'),
-    can: zod.object({
-      initiateTransfer: zod.boolean(),
-      accept: zod.boolean(),
-      reject: zod.boolean(),
-      cancel: zod.boolean(),
-    }),
+    legalHold: zod.boolean(),
+    can: zod
+      .object({
+        initiateTransfer: zod.boolean(),
+        accept: zod.boolean(),
+        reject: zod.boolean(),
+        cancel: zod.boolean(),
+        setLegalHold: zod.boolean(),
+        releaseLegalHold: zod.boolean(),
+        dispose: zod.boolean(),
+      })
+      .describe('Steps the caller may start now, directly or after an approval (see `approvals`).'),
+    approvals: zod
+      .object({
+        crossOrgTransfer: zod
+          .enum(['NONE', 'REQUIRED', 'REQUESTED', 'APPROVED'])
+          .describe(
+            'For a transfer to another organisation; see `transfers` for destinations already requested.',
+          ),
+        transfers: zod.array(
+          zod.object({
+            toOrg: zod.enum(['POLICE', 'FSL', 'COURT']),
+            state: zod.enum(['REQUESTED', 'APPROVED']),
+          }),
+        ),
+        setLegalHold: zod
+          .enum(['NONE', 'REQUIRED', 'REQUESTED', 'APPROVED'])
+          .describe(
+            'NONE: no approval needed. REQUIRED: request one first. REQUESTED: waiting for a decision. APPROVED: an approved request will be used.',
+          ),
+        releaseLegalHold: zod
+          .enum(['NONE', 'REQUIRED', 'REQUESTED', 'APPROVED'])
+          .describe(
+            'NONE: no approval needed. REQUIRED: request one first. REQUESTED: waiting for a decision. APPROVED: an approved request will be used.',
+          ),
+        dispose: zod
+          .enum(['NONE', 'REQUIRED', 'REQUESTED', 'APPROVED'])
+          .describe(
+            'NONE: no approval needed. REQUIRED: request one first. REQUESTED: waiting for a decision. APPROVED: an approved request will be used.',
+          ),
+      })
+      .describe('Whether each step needs an approval and how far the caller’s request has got.'),
   }),
 });
 
@@ -579,12 +1152,48 @@ export const CancelTransferResponse = zod.object({
         }),
       )
       .describe('Submissions not yet committed (never shown as done).'),
-    can: zod.object({
-      initiateTransfer: zod.boolean(),
-      accept: zod.boolean(),
-      reject: zod.boolean(),
-      cancel: zod.boolean(),
-    }),
+    legalHold: zod.boolean(),
+    can: zod
+      .object({
+        initiateTransfer: zod.boolean(),
+        accept: zod.boolean(),
+        reject: zod.boolean(),
+        cancel: zod.boolean(),
+        setLegalHold: zod.boolean(),
+        releaseLegalHold: zod.boolean(),
+        dispose: zod.boolean(),
+      })
+      .describe('Steps the caller may start now, directly or after an approval (see `approvals`).'),
+    approvals: zod
+      .object({
+        crossOrgTransfer: zod
+          .enum(['NONE', 'REQUIRED', 'REQUESTED', 'APPROVED'])
+          .describe(
+            'For a transfer to another organisation; see `transfers` for destinations already requested.',
+          ),
+        transfers: zod.array(
+          zod.object({
+            toOrg: zod.enum(['POLICE', 'FSL', 'COURT']),
+            state: zod.enum(['REQUESTED', 'APPROVED']),
+          }),
+        ),
+        setLegalHold: zod
+          .enum(['NONE', 'REQUIRED', 'REQUESTED', 'APPROVED'])
+          .describe(
+            'NONE: no approval needed. REQUIRED: request one first. REQUESTED: waiting for a decision. APPROVED: an approved request will be used.',
+          ),
+        releaseLegalHold: zod
+          .enum(['NONE', 'REQUIRED', 'REQUESTED', 'APPROVED'])
+          .describe(
+            'NONE: no approval needed. REQUIRED: request one first. REQUESTED: waiting for a decision. APPROVED: an approved request will be used.',
+          ),
+        dispose: zod
+          .enum(['NONE', 'REQUIRED', 'REQUESTED', 'APPROVED'])
+          .describe(
+            'NONE: no approval needed. REQUIRED: request one first. REQUESTED: waiting for a decision. APPROVED: an approved request will be used.',
+          ),
+      })
+      .describe('Whether each step needs an approval and how far the caller’s request has got.'),
   }),
 });
 
@@ -701,11 +1310,47 @@ export const RejectTransferResponse = zod.object({
         }),
       )
       .describe('Submissions not yet committed (never shown as done).'),
-    can: zod.object({
-      initiateTransfer: zod.boolean(),
-      accept: zod.boolean(),
-      reject: zod.boolean(),
-      cancel: zod.boolean(),
-    }),
+    legalHold: zod.boolean(),
+    can: zod
+      .object({
+        initiateTransfer: zod.boolean(),
+        accept: zod.boolean(),
+        reject: zod.boolean(),
+        cancel: zod.boolean(),
+        setLegalHold: zod.boolean(),
+        releaseLegalHold: zod.boolean(),
+        dispose: zod.boolean(),
+      })
+      .describe('Steps the caller may start now, directly or after an approval (see `approvals`).'),
+    approvals: zod
+      .object({
+        crossOrgTransfer: zod
+          .enum(['NONE', 'REQUIRED', 'REQUESTED', 'APPROVED'])
+          .describe(
+            'For a transfer to another organisation; see `transfers` for destinations already requested.',
+          ),
+        transfers: zod.array(
+          zod.object({
+            toOrg: zod.enum(['POLICE', 'FSL', 'COURT']),
+            state: zod.enum(['REQUESTED', 'APPROVED']),
+          }),
+        ),
+        setLegalHold: zod
+          .enum(['NONE', 'REQUIRED', 'REQUESTED', 'APPROVED'])
+          .describe(
+            'NONE: no approval needed. REQUIRED: request one first. REQUESTED: waiting for a decision. APPROVED: an approved request will be used.',
+          ),
+        releaseLegalHold: zod
+          .enum(['NONE', 'REQUIRED', 'REQUESTED', 'APPROVED'])
+          .describe(
+            'NONE: no approval needed. REQUIRED: request one first. REQUESTED: waiting for a decision. APPROVED: an approved request will be used.',
+          ),
+        dispose: zod
+          .enum(['NONE', 'REQUIRED', 'REQUESTED', 'APPROVED'])
+          .describe(
+            'NONE: no approval needed. REQUIRED: request one first. REQUESTED: waiting for a decision. APPROVED: an approved request will be used.',
+          ),
+      })
+      .describe('Whether each step needs an approval and how far the caller’s request has got.'),
   }),
 });

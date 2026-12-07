@@ -98,6 +98,19 @@ func (LawVault) SetLegalHold(c Ctx, req string) (string, error) {
 func (LawVault) ReleaseLegalHold(c Ctx, req string) (string, error) {
 	return core.ReleaseLegalHold(fab{c}, req)
 }
+func (LawVault) DisposeEvidence(c Ctx, req string) (string, error) {
+	return core.DisposeEvidence(fab{c}, req)
+}
+func (LawVault) CreateApproval(c Ctx, req string) (string, error) {
+	return core.CreateApproval(fab{c}, req)
+}
+func (LawVault) DecideApproval(c Ctx, req string) (string, error) {
+	return core.DecideApproval(fab{c}, req)
+}
+func (LawVault) CancelApproval(c Ctx, req string) (string, error) {
+	return core.CancelApproval(fab{c}, req)
+}
+func (LawVault) GetApproval(c Ctx, id string) (string, error) { return core.GetApproval(fab{c}, id) }
 func (LawVault) AppendCorrection(c Ctx, req string) (string, error) {
 	return core.AppendCorrection(fab{c}, req)
 }

@@ -30,6 +30,7 @@ export const ACTIONS = [
   'approval.decide',
   'legalHold.set',
   'legalHold.release',
+  'evidence.dispose',
   'analysis.run',
   'correlation.review',
   'dossier.generate',
@@ -227,6 +228,14 @@ function decideForRole(role: Role, action: Action, actor: Actor, c: ResourceCtx)
       if (role !== 'SUPERVISOR') return null;
       if (!(c.caseInActorOrg || c.isCaseMember)) return deny('NOT_ORG_CASE');
       return c.approvalGranted ? allow() : needs('APPROVAL', 'RELEASE_NEEDS_APPROVAL');
+
+    // Disposition always needs a two-person approval (spec §11.4); the requester can never approve it.
+    case 'evidence.dispose':
+      if (role === 'INVESTIGATOR' && !c.isCaseMember) return deny('NOT_CASE_MEMBER');
+      if (role === 'SUPERVISOR' && !(c.caseInActorOrg || c.isCaseMember))
+        return deny('NOT_ORG_CASE');
+      if (role !== 'INVESTIGATOR' && role !== 'SUPERVISOR') return null;
+      return c.approvalGranted ? allow() : needs('APPROVAL', 'DISPOSITION_NEEDS_APPROVAL');
 
     case 'analysis.run':
     case 'correlation.review':
