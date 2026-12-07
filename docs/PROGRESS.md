@@ -6,7 +6,8 @@
 ## Current position
 
 - **Phase:** 3 — Legal & workspace (started 2026-12-07, maintainer decision; Phase 2 review scope unchanged)
-- **Milestone:** P3.1 and P3.2 done 2026-12-07. Next: P3.3.
+- **Milestone:** P3.1, P3.2 done 2026-12-07; P3.3 pipeline done, **blocked on official source files** (see
+  2026-12-07 P3.3 log). Next: register BNS/BNSS/BSA (+ legacy, mapping table), then P3.4.
 - **Process (2026-12-03, maintainer request):** speed first — only this file is kept current; full test suites run at the end of each phase, typecheck before each commit.
 - **Branch:** `main` (no feature branches)
 - **Handoff:** see `docs/HANDOFF.md` for the detailed done/left list and known issues.
@@ -36,7 +37,8 @@
 
 - [x] **P3.1 Approvals & legal hold** — `go test ./core/` (approval_test.go), `test/evidence.e2e.test.ts` (P3.1 block), web Approvals inbox
 - [x] **P3.2 Map & tasking** — `test/tasks.e2e.test.ts`, `src/modules/tasks/conflicts.test.ts`, mobile `test/features/tasks/my_tasks_test.dart`
-- [ ] P3.3 Legal corpus & RAG
+- [~] **P3.3 Legal corpus & RAG** — pipeline + UI done and tested on a synthetic fixture (`test/legal.e2e.test.ts`,
+  `src/modules/legal/parse.test.ts`); acceptance (E8 run, real corpus) waits for the official files
 - [ ] P3.4 §63 certificate & compliance checker
 - [ ] P3.5 Dossier
 - [ ] P3.6 Public anchoring
@@ -159,6 +161,34 @@ correlation-train` once per machine before `make ai-worker`.
   (`PG_HOST_PORT`, `REDIS_HOST_PORT`).
 
 ## Session log
+
+### 2026-12-07 — P3.3 Legal corpus & RAG (pipeline; corpus pending)
+
+- Registry `docs/legal/sources.yaml` (empty; field guide inside). `make legal-ingest` refuses the whole run if any
+  file's SHA-256 differs; re-runs with the same files change nothing; a new file for an Act becomes current and the
+  old version is kept. PDFs → text via `services/ai/lawvault_ai/legal/pdftext.py` (pypdf layout mode).
+- Parser (`apps/api/src/modules/legal/parse.ts`): skips the arrangement table (body starts at "BE it enacted"),
+  chapters, `103. Title.—text`, increasing numbers only (gaps ≤ 6 warned), stops at the Schedule, splits sections
+  > 1800 chars by sub-section. **Only tested on a synthetic fixture** — check its warnings and a sample of sections
+  > against the printed Act on the first real ingest; the layout of the real PDFs may need parser tweaks.
+- Tables `LegalSource`, `LegalSection` (generated weighted tsvector + title trigram index), `SectionMapping`
+  (migration `20261211090000_legal_corpus`, adds `pg_trgm`).
+- API: `GET /legal/sources`, `GET /legal/search`, `GET /legal/sections/{act}/{section}`, `GET /legal/map?old=IPC-302`,
+  `POST /cases/{id}/legal/suggest` (case.view; audited). Retrieval = exact citation lookup + Postgres full text +
+  title trigram, reciprocal rank fusion (k = 60). Every suggestion is post-checked against stored sections
+  (`droppedUncited`). Low-confidence flag when the top hit matches < 2 terms. Notice "Suggestion for review —
+  verify with qualified counsel".
+- Deviations: (1) no bge-m3 vector leg yet — no embedding model is pinned in `models/registry.yaml` (downloading
+  one needs approval); (2) ingest/retrieval live in the API (TS) rather than `services/ai/legal` (spec §7), with only
+  PDF extraction in Python; (3) suggestions are retrieval-only (matched terms as the "why"), no LLM grounding yet.
+- Web: Legal page (search with act filter, section reader with source URL + file hash, old→new lookup, loaded
+  sources, empty-corpus notice) and a case **Legal** tab with suggestions marked "Suggested for review". Mobile:
+  "Legal quick reference" search from Me.
+- E8: `make eval-e8` (Recall@5/10, MRR, citation validity → `eval/results/e8_legal.json`) reading
+  `eval/datasets/e8/questions.yaml` — empty: gold questions must be prepared with faculty/legal input.
+- Tests: API 511 pass, web 50, mobile 52 + analyze clean. Not run: real corpus, E8, Playwright.
+- **Blocker:** official files. Needed: BNS (Act 45), BNSS (Act 46), BSA (Act 47) and IPC/CrPC/IEA from India Code,
+  plus an authoritative IPC→BNS / CrPC→BNSS / IEA→BSA comparative table (MHA/BPR&D, `[VERIFY source]`).
 
 ### 2026-12-07 — P3.2 Map & tasking
 

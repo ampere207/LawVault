@@ -1,0 +1,49 @@
+SYNTHETIC TEST FIXTURE — NOT LAW. Invented text in the layout of an Indian Act, used only by LawVault's tests.
+
+THE LAWVAULT TEST ACT, 2026
+ARRANGEMENT OF SECTIONS
+CHAPTER I
+PRELIMINARY
+1. Short title and commencement.
+2. Definitions.
+CHAPTER II
+OF EVIDENCE LOCKERS
+3. Duty to seal an evidence locker.
+4. Tampering with a sealed locker.
+5. Record of locker keys.
+
+An Act to provide test text for the LawVault parser.
+BE it enacted by the test fixture as follows:—
+
+CHAPTER I
+PRELIMINARY
+1. Short title and commencement.—(1) This Act may be called the LawVault Test Act, 2026.
+(2) It is not law and comes into force never.
+2. Definitions.—In this Act, unless the context otherwise requires,—
+1. "locker" means a numbered steel box kept in a station store room;
+2. "custodian" means the officer who holds the locker key.
+CHAPTER II
+OF EVIDENCE LOCKERS
+3. Duty to seal an evidence locker.—Every custodian shall seal the locker with a numbered tamper-evident
+tape before leaving the store room and shall note the tape number in the locker register.
+4. Tampering with a sealed locker.—(1) Whoever breaks the tape of a sealed locker without the written order of
+the station officer shall be punished with a fine which may extend to one thousand test units. LONG-PADDING-A
+padding padding padding padding padding padding padding padding padding padding padding padding padding padding
+padding padding padding padding padding padding padding padding padding padding padding padding padding padding
+padding padding padding padding padding padding padding padding padding padding padding padding padding padding
+padding padding padding padding padding padding padding padding padding padding padding padding padding padding
+padding padding padding padding padding padding padding padding padding padding padding padding padding padding
+padding padding padding padding padding padding padding padding padding padding padding padding padding padding
+padding padding padding padding padding padding padding padding padding padding padding padding padding padding
+(2) Whoever replaces the tape of a sealed locker so as to hide that it was opened shall be punished with a fine
+which may extend to five thousand test units. LONG-PADDING-B padding padding padding padding padding padding
+padding padding padding padding padding padding padding padding padding padding padding padding padding padding
+padding padding padding padding padding padding padding padding padding padding padding padding padding padding
+padding padding padding padding padding padding padding padding padding padding padding padding padding padding
+padding padding padding padding padding padding padding padding padding padding padding padding padding padding
+padding padding padding padding padding padding padding padding padding padding padding padding padding padding
+(3) Nothing in this section applies to a forensic examiner acting under an examination request.
+7. Record of locker keys.—The custodian shall keep a register of every hand-over of a locker key, with the date,
+time and the names of both officers.
+THE FIRST SCHEDULE
+1. This line belongs to a schedule and must not become a section.

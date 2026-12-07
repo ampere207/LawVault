@@ -1,0 +1,3 @@
+fromAct,fromSection,toAct,toSection,note
+TESTOLD,10,TEST,4,"synthetic fixture, not law"
+TESTOLD,11,TEST,99,target not in the corpus

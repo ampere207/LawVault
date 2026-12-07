@@ -121,6 +121,18 @@ class MeScreen extends ConsumerWidget {
             onChanged: (_) => ref.read(appThemeModeProvider.notifier).toggle(),
           ),
         ]),
+        section('Reference', [
+          ListTile(
+            leading: Icon(LucideIcons.scale, color: lv.brandBrass),
+            title: const Text('Legal quick reference'),
+            subtitle: Text(
+              'Search BNS, BNSS and BSA sections',
+              style: LvType.bodyS.copyWith(color: lv.textSecondary),
+            ),
+            trailing: Icon(LucideIcons.chevronRight, color: lv.textSecondary),
+            onTap: () => context.push(Routes.legal),
+          ),
+        ]),
         if (config.devRoutes)
           section('Developer', [
             ListTile(

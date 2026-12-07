@@ -24,6 +24,7 @@ import { CorrelationPanel } from '@/features/correlation/CorrelationPanel';
 import { GraphPanel } from '@/features/graph/GraphPanel';
 import { MapPanel } from '@/features/map/MapPanel';
 import { TasksPanel } from '@/features/map/TasksPanel';
+import { SuggestPanel } from '@/features/legal/SuggestPanel';
 import { Loading, ProblemState } from '@/features/cases/states';
 import { UploadPanel } from '@/features/evidence/UploadPanel';
 
@@ -87,6 +88,9 @@ function Workspace({ c }: { c: CaseDetail }) {
           <Tabs.Trigger value="tasks" className={tab}>
             Tasks
           </Tabs.Trigger>
+          <Tabs.Trigger value="legal" className={tab}>
+            Legal
+          </Tabs.Trigger>
           <Tabs.Trigger value="correlations" className={tab}>
             Correlations
           </Tabs.Trigger>
@@ -109,6 +113,9 @@ function Workspace({ c }: { c: CaseDetail }) {
         </Tabs.Content>
         <Tabs.Content value="tasks" className="focus-visible:outline-none">
           <TasksPanel caseId={c.id} />
+        </Tabs.Content>
+        <Tabs.Content value="legal" className="focus-visible:outline-none">
+          <SuggestPanel caseId={c.id} />
         </Tabs.Content>
         <Tabs.Content value="correlations" className="focus-visible:outline-none">
           <CorrelationPanel caseId={c.id} />

@@ -84,6 +84,20 @@ import 'package:lawvault_api/src/model/graph_node.dart';
 import 'package:lawvault_api/src/model/initiate_transfer_request.dart';
 import 'package:lawvault_api/src/model/integrity_check.dart';
 import 'package:lawvault_api/src/model/ledger_status.dart';
+import 'package:lawvault_api/src/model/legal_hit.dart';
+import 'package:lawvault_api/src/model/legal_hit_source.dart';
+import 'package:lawvault_api/src/model/legal_mapping.dart';
+import 'package:lawvault_api/src/model/legal_mapping_from.dart';
+import 'package:lawvault_api/src/model/legal_mapping_source.dart';
+import 'package:lawvault_api/src/model/legal_mapping_targets_inner.dart';
+import 'package:lawvault_api/src/model/legal_search_result.dart';
+import 'package:lawvault_api/src/model/legal_section.dart';
+import 'package:lawvault_api/src/model/legal_section_maps_from_inner.dart';
+import 'package:lawvault_api/src/model/legal_section_parts_inner.dart';
+import 'package:lawvault_api/src/model/legal_source.dart';
+import 'package:lawvault_api/src/model/legal_source_list.dart';
+import 'package:lawvault_api/src/model/legal_suggest_request.dart';
+import 'package:lawvault_api/src/model/legal_suggestion.dart';
 import 'package:lawvault_api/src/model/login_request.dart';
 import 'package:lawvault_api/src/model/login_response.dart';
 import 'package:lawvault_api/src/model/map_conflict.dart';
@@ -399,6 +413,44 @@ ReturnType deserialize<ReturnType, BaseType>(
     case 'KeySecurityLevel':
     case 'LedgerStatus':
       return LedgerStatus.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'LegalHit':
+      return LegalHit.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'LegalHitSource':
+      return LegalHitSource.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'LegalMapping':
+      return LegalMapping.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'LegalMappingFrom':
+      return LegalMappingFrom.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'LegalMappingSource':
+      return LegalMappingSource.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'LegalMappingTargetsInner':
+      return LegalMappingTargetsInner.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'LegalSearchResult':
+      return LegalSearchResult.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'LegalSection':
+      return LegalSection.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'LegalSectionMapsFromInner':
+      return LegalSectionMapsFromInner.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'LegalSectionPartsInner':
+      return LegalSectionPartsInner.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'LegalSource':
+      return LegalSource.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'LegalSourceList':
+      return LegalSourceList.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'LegalSuggestRequest':
+      return LegalSuggestRequest.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'LegalSuggestion':
+      return LegalSuggestion.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
     case 'LocationSource':
     case 'LoginRequest':
       return LoginRequest.fromJson(value as Map<String, dynamic>) as ReturnType;

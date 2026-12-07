@@ -998,6 +998,44 @@ paths:
         - MFA_REQUIRED
         - NOT_FOUND
         - GRAPH_UNAVAILABLE
+  /cases/{id}/legal/suggest:
+    post:
+      operationId: suggestLegalSections
+      summary: Candidate sections for a case, each with an exact citation and quoted excerpt. Suggestion for review.
+      tags:
+        - legal
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LegalSuggestRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LegalSuggestion"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND, VALIDATION_FAILED."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+        - VALIDATION_FAILED
   /cases/{id}/map:
     get:
       operationId: getCaseMap
@@ -2097,6 +2135,146 @@ paths:
                 $ref: "#/components/schemas/Problem"
       x-error-codes:
         - UNAUTHENTICATED
+        - MFA_REQUIRED
+  /legal/map:
+    get:
+      operationId: mapLegacySection
+      summary: New sections that correspond to a legacy IPC / CrPC / Evidence Act section.
+      tags:
+        - legal
+      parameters:
+        - name: old
+          in: query
+          required: true
+          description: Legacy section, e.g. IPC-302, CRPC-154, IEA-65B.
+          schema:
+            type: string
+            pattern: ^[A-Z]{2,8}-\d{1,3}[A-Z]{0,3}$
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LegalMapping"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, VALIDATION_FAILED."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - VALIDATION_FAILED
+  /legal/search:
+    get:
+      operationId: searchLegal
+      summary: Search the stored sections (citation lookup, full text and title similarity, rank-fused).
+      tags:
+        - legal
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 500
+        - name: act
+          in: query
+          required: false
+          description: "Act code as registered: BNS, BNSS, BSA, IPC, CRPC or IEA."
+          schema:
+            type: string
+            pattern: ^[A-Z]{2,8}$
+        - name: limit
+          in: query
+          required: false
+          schema:
+            default: 10
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LegalSearchResult"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, VALIDATION_FAILED."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - VALIDATION_FAILED
+  /legal/sections/{act}/{section}:
+    get:
+      operationId: getLegalSection
+      summary: One section as stored, with its source and old↔new correspondences.
+      tags:
+        - legal
+      parameters:
+        - name: act
+          in: path
+          required: true
+          description: BNS, BNSS, BSA, IPC, CRPC or IEA.
+          schema:
+            type: string
+            pattern: ^[A-Z]{2,8}$
+        - name: section
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^\d{1,3}[A-Z]{0,3}$
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LegalSection"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+  /legal/sources:
+    get:
+      operationId: listLegalSources
+      summary: Ingested official texts with their source URL, version note and file SHA-256.
+      tags:
+        - legal
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LegalSourceList"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
         - MFA_REQUIRED
   /public/keys:
     get:
@@ -4724,6 +4902,309 @@ components:
         - checkedAt
         - pendingSubmissions
         - failedSubmissions
+    LegalHit:
+      type: object
+      properties:
+        act:
+          type: string
+        section:
+          type: string
+        subsection:
+          type:
+            - string
+            - "null"
+        citation:
+          type: string
+          description: Exact citation, e.g. "BNS §303(2)".
+        title:
+          type: string
+        chapter:
+          type:
+            - string
+            - "null"
+        excerpt:
+          type: string
+          description: Quoted from the stored text; matched words are wrapped in ⟦ ⟧ (render as plain text).
+        matchedTerms:
+          type: array
+          items:
+            type: string
+        score:
+          type: number
+          description: Rank-fusion score; only meaningful within one result list.
+        source:
+          type: object
+          properties:
+            sourceKey:
+              type: string
+            versionNote:
+              type: string
+            fileSha256:
+              type: string
+            sourceUrl:
+              type: string
+          required:
+            - sourceKey
+            - versionNote
+            - fileSha256
+            - sourceUrl
+      required:
+        - act
+        - section
+        - subsection
+        - citation
+        - title
+        - chapter
+        - excerpt
+        - matchedTerms
+        - score
+        - source
+    LegalMapping:
+      type: object
+      properties:
+        from:
+          type: object
+          properties:
+            act:
+              type: string
+            section:
+              type: string
+          required:
+            - act
+            - section
+        targets:
+          type: array
+          items:
+            type: object
+            properties:
+              act:
+                type: string
+              section:
+                type: string
+              citation:
+                type: string
+              note:
+                type:
+                  - string
+                  - "null"
+              title:
+                description: Null when that Act is not ingested yet.
+                type:
+                  - string
+                  - "null"
+            required:
+              - act
+              - section
+              - citation
+              - note
+              - title
+        source:
+          anyOf:
+            - type: object
+              properties:
+                sourceKey:
+                  type: string
+                versionNote:
+                  type: string
+                fileSha256:
+                  type: string
+                sourceUrl:
+                  type: string
+              required:
+                - sourceKey
+                - versionNote
+                - fileSha256
+                - sourceUrl
+            - type: "null"
+      required:
+        - from
+        - targets
+        - source
+    LegalSearchResult:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/LegalHit"
+        corpusEmpty:
+          type: boolean
+          description: No official text has been ingested yet.
+      required:
+        - items
+        - corpusEmpty
+    LegalSection:
+      type: object
+      properties:
+        act:
+          type: string
+        section:
+          type: string
+        citation:
+          type: string
+        title:
+          type: string
+        chapter:
+          type:
+            - string
+            - "null"
+        parts:
+          type: array
+          items:
+            type: object
+            properties:
+              subsection:
+                type:
+                  - string
+                  - "null"
+              text:
+                type: string
+            required:
+              - subsection
+              - text
+        source:
+          type: object
+          properties:
+            sourceKey:
+              type: string
+            versionNote:
+              type: string
+            fileSha256:
+              type: string
+            sourceUrl:
+              type: string
+          required:
+            - sourceKey
+            - versionNote
+            - fileSha256
+            - sourceUrl
+        mapsFrom:
+          type: array
+          items:
+            type: object
+            properties:
+              act:
+                type: string
+              section:
+                type: string
+              note:
+                type:
+                  - string
+                  - "null"
+            required:
+              - act
+              - section
+              - note
+        mapsTo:
+          type: array
+          items:
+            type: object
+            properties:
+              act:
+                type: string
+              section:
+                type: string
+              note:
+                type:
+                  - string
+                  - "null"
+            required:
+              - act
+              - section
+              - note
+      required:
+        - act
+        - section
+        - citation
+        - title
+        - chapter
+        - parts
+        - source
+        - mapsFrom
+        - mapsTo
+    LegalSource:
+      type: object
+      properties:
+        key:
+          type: string
+        act:
+          type: string
+        title:
+          type: string
+        sourceUrl:
+          type: string
+        fileSha256:
+          type: string
+        versionNote:
+          type: string
+        retrievedAt:
+          type: string
+          format: date-time
+        ingestedAt:
+          type: string
+          format: date-time
+        sectionCount:
+          type: integer
+      required:
+        - key
+        - act
+        - title
+        - sourceUrl
+        - fileSha256
+        - versionNote
+        - retrievedAt
+        - ingestedAt
+        - sectionCount
+    LegalSourceList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/LegalSource"
+        mappingCount:
+          type: integer
+      required:
+        - items
+        - mappingCount
+    LegalSuggestion:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/LegalHit"
+        lowConfidence:
+          type: boolean
+        notice:
+          type: string
+        corpusEmpty:
+          type: boolean
+        droppedUncited:
+          type: integer
+          description: Candidates removed because the cited section is not in the stored corpus (expected 0).
+      required:
+        - items
+        - lowConfidence
+        - notice
+        - corpusEmpty
+        - droppedUncited
+    LegalSuggestRequest:
+      type: object
+      properties:
+        text:
+          description: Facts to match (FIR text, evidence summary). Defaults to the case title and description.
+          type: string
+          minLength: 10
+          maxLength: 5000
+        acts:
+          description: Defaults to BNS, BNSS and BSA.
+          maxItems: 6
+          type: array
+          items:
+            type: string
+            pattern: ^[A-Z]{2,8}$
+            description: "Act code as registered: BNS, BNSS, BSA, IPC, CRPC or IEA."
     LocationSource:
       type: string
       enum:

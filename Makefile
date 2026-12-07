@@ -231,6 +231,14 @@ analysis-check: ## P2.3 acceptance on the running stack: photo/video/text fixtur
 	cd services/ai && uv run --inexact --group content python ../../scripts/analysis-fixtures.py ../../infra/.data/analysis-fixtures
 	node apps/api/dist/scripts/analysis-check.js infra/.data/analysis-fixtures
 
+.PHONY: legal-ingest
+legal-ingest: ## P3.3: load the statutes registered in docs/legal/sources.yaml (refuses files whose SHA-256 differs)
+	@$(HOST_ENV) && pnpm --filter @lawvault/api build >/dev/null && LAWVAULT_ROOT=$(CURDIR) node apps/api/dist/scripts/legal-ingest.js
+
+.PHONY: eval-e8
+eval-e8: ## E8 legal retrieval (Recall@k, MRR, citation validity) on the ingested corpus -> eval/results/e8_legal.json
+	@$(HOST_ENV) && pnpm --filter @lawvault/api build >/dev/null && LAWVAULT_ROOT=$(CURDIR) node apps/api/dist/scripts/eval-e8.js
+
 .PHONY: tamper-check eval-e3-tamper
 tamper-check: ## P2.6 acceptance on the running stack: injected metadata inconsistencies flagged for review (needs make ai-worker)
 	pnpm --filter @lawvault/api build >/dev/null

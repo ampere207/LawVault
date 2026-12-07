@@ -18,6 +18,8 @@ export { correlationRoutes } from './correlation';
 export * from './correlation';
 export { graphRoutes } from './graph';
 export * from './graph';
+export { legalRoutes } from './legal';
+export * from './legal';
 export { taskRoutes } from './tasks';
 export * from './tasks';
 export { anomalyRoutes } from './anomalies';

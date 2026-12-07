@@ -1,0 +1,21 @@
+# Legal source registry (spec §14.1). Every statute text and correspondence table LawVault uses is listed here
+# with the SHA-256 of the exact file downloaded. `make legal-ingest` refuses to run if a file's hash differs.
+# Legal text is never typed in from memory: download the official file, put it under infra/.data/legal/
+# (git-ignored), record its hash (sha256sum FILE) and where it came from, then run make legal-ingest.
+#
+# Entry fields:
+#   key          stable id, e.g. bns-2023
+#   kind         act | mapping
+#   act          BNS | BNSS | BSA | IPC | CRPC | IEA        (kind: act only)
+#   title        e.g. "The Bharatiya Nyaya Sanhita, 2023 (Act No. 45 of 2023)"
+#   url          page the file was downloaded from (India Code / Gazette / MHA / BPR&D)
+#   retrievedAt  YYYY-MM-DD
+#   file         path relative to the repo root (PDF or extracted .txt)
+#   sha256       lowercase hex SHA-256 of that file
+#   versionNote  which version / amendment state the file reflects
+#
+# Mapping files are CSV with the header: fromAct,fromSection,toAct,toSection,note
+# transcribed from an official/authoritative comparative table ([VERIFY source], spec §14.2); record the
+# table's URL and hash here, and the CSV's own hash in a second field if it was transcribed by hand.
+
+sources: []

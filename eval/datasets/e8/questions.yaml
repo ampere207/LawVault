@@ -1,0 +1,12 @@
+# E8 legal retrieval gold set (spec §22: >= 50 questions, prepared with faculty / legal input).
+# Do not invent gold answers: each question and its gold sections must be checked by someone qualified,
+# against the ingested official text. Citation format: "ACT §SECTION", e.g. the act code as registered in
+# docs/legal/sources.yaml followed by the section number.
+#
+# - id: q001
+#   question: <plain-language facts, as an investigator would describe them>
+#   gold: ["<ACT> §<n>"]
+#   acts: [<ACT>]            # optional filter
+#   checkedBy: <name / role> # who verified the gold answer
+
+questions: []

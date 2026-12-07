@@ -5,6 +5,7 @@ import 'package:lawvault_mobile/features/auth/application/auth_controller.dart';
 import 'package:lawvault_mobile/features/auth/presentation/sign_in_screen.dart';
 import 'package:lawvault_mobile/features/capture/presentation/capture_screen.dart';
 import 'package:lawvault_mobile/features/dev_gallery/presentation/gallery_screen.dart';
+import 'package:lawvault_mobile/features/legal/presentation/legal_screen.dart';
 import 'package:lawvault_mobile/features/map/presentation/map_screen.dart';
 import 'package:lawvault_mobile/features/me/presentation/me_screen.dart';
 import 'package:lawvault_mobile/features/queue/presentation/queue_screen.dart';
@@ -21,6 +22,7 @@ abstract final class Routes {
   static const capture = '/capture';
   static const queue = '/queue';
   static const me = '/me';
+  static const legal = '/legal';
   static const gallery = '/dev/gallery';
 }
 
@@ -98,6 +100,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
+      GoRoute(path: Routes.legal, builder: (_, _) => const LegalScreen()),
       if (config.devRoutes)
         GoRoute(path: Routes.gallery, builder: (_, _) => const GalleryScreen()),
     ],
