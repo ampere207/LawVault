@@ -6,8 +6,8 @@
 ## Current position
 
 - **Phase:** 3 — Legal & workspace (started 2026-12-07, maintainer decision; Phase 2 review scope unchanged)
-- **Milestone:** P3.1, P3.2 done 2026-12-07; P3.3: BNS, BNSS, BSA loaded 2026-12-08; **legacy Acts and mapping
-  table still needed** (see 2026-12-08 log). Next: P3.4.
+- **Milestone:** P3.1, P3.2 done 2026-12-07; P3.3: BNS, BNSS, BSA and NCRB old→new tables loaded 2026-12-08;
+  **legacy Act texts (IPC/CrPC/IEA) still needed** (see 2026-12-08 log). Next: P3.4.
 - **Process (2026-12-03, maintainer request):** speed first — only this file is kept current; full test suites run at the end of each phase, typecheck before each commit.
 - **Branch:** `main` (no feature branches)
 - **Handoff:** see `docs/HANDOFF.md` for the detailed done/left list and known issues.
@@ -38,8 +38,8 @@
 - [x] **P3.1 Approvals & legal hold** — `go test ./core/` (approval_test.go), `test/evidence.e2e.test.ts` (P3.1 block), web Approvals inbox
 - [x] **P3.2 Map & tasking** — `test/tasks.e2e.test.ts`, `src/modules/tasks/conflicts.test.ts`, mobile `test/features/tasks/my_tasks_test.dart`
 - [~] **P3.3 Legal corpus & RAG** — pipeline + UI done (`test/legal.e2e.test.ts`, `src/modules/legal/*.test.ts`);
-  BNS (358 §§), BNSS (531 §§), BSA (170 §§) loaded via `make legal-ingest`; IPC/CrPC/IEA, mapping table and E8
-  pending
+  BNS (358 §§), BNSS (531 §§), BSA (170 §§) and NCRB IPC/CrPC/IEA→new tables loaded via `make legal-ingest`;
+  IPC/CrPC/IEA texts and E8 pending
 - [ ] P3.4 §63 certificate & compliance checker
 - [ ] P3.5 Dossier
 - [ ] P3.6 Public anchoring
@@ -163,6 +163,18 @@ correlation-train` once per machine before `make ai-worker`.
 
 ## Session log
 
+### 2026-12-08 — P3.3 old→new mapping tables (NCRB)
+
+- Source: NCRB (MHA) Sankalan portal section tables `SectionTable{BNS,BNSS,BSA}.html`, registered with
+  `format: ncrb-html` and parsed straight from the downloaded HTML (`ncrb-table.ts`; nothing hand-transcribed).
+  Each page holds the table twice (new→old, then old→new); only the first is read. Rows: IPC→BNS 541, CrPC→BNSS
+  540, IEA→BSA 181; every target section exists in the loaded Acts. Spot checks: IPC 302→BNS 103, 379→303(2),
+  498A→85/86, CrPC 154→BNSS 173, IEA 65B→BSA 63. Sub-section detail is kept in the mapping note.
+- 4 parser warnings, all editorial lines in the table (e.g. "(reference to 'Indian coin' removed)"), not mappings.
+- Deleted old sections (e.g. IPC 309) have no target; the old→new lookup shows "no correspondence".
+- **Legacy Act texts still missing:** India Code still 504; legislative.gov.in now refers Acts to India Code. Only
+  state police reprints (Odisha, Maharashtra, UP) were found — not official text; awaiting maintainer decision.
+
 ### 2026-12-08 — P3.3 first real corpus (BNS, BNSS, BSA)
 
 - India Code was unreachable from here (504 / timeouts). Sources registered in `docs/legal/sources.yaml`:
@@ -209,8 +221,7 @@ correlation-train` once per machine before `make ai-worker`.
 - E8: `make eval-e8` (Recall@5/10, MRR, citation validity → `eval/results/e8_legal.json`) reading
   `eval/datasets/e8/questions.yaml` — empty: gold questions must be prepared with faculty/legal input.
 - Tests: API 511 pass, web 50, mobile 52 + analyze clean. Not run: real corpus, E8, Playwright.
-- **Blocker:** official files. Needed: BNS (Act 45), BNSS (Act 46), BSA (Act 47) and IPC/CrPC/IEA from India Code,
-  plus an authoritative IPC→BNS / CrPC→BNSS / IEA→BSA comparative table (MHA/BPR&D, `[VERIFY source]`).
+- **Blocker (resolved 2026-12-08 except IPC/CrPC/IEA texts):** official files. See the 2026-12-08 entries.
 
 ### 2026-12-07 — P3.2 Map & tasking
 

@@ -53,3 +53,30 @@ sources:
     sha256: 31ee68ea57b5303bf6697b5d8cb2004b9eb9180d7e9cbcbbdbf5bccab7cda5c1
     versionNote: As enacted, Gazette of India 25 Dec 2023 (no later amendments)
     layout: gazette
+  - key: ncrb-ipc-bns
+    kind: mapping
+    title: NCRB Sankalan section table, Bharatiya Nyaya Sanhita 2023 to Indian Penal Code 1860
+    url: https://www.ncrb.mha.gov.in/uploads/SankalanPortal/SectionTableBNS.html
+    retrievedAt: 2026-12-08
+    file: infra/.data/legal/ncrb-table-bns.html
+    sha256: 16d042717a7163f8cffaa6011a59e810d01fe54e66278e63ca59133112c7c853
+    versionNote: NCRB (MHA) Sankalan portal correspondence table, as published on 8 Dec 2026
+    format: ncrb-html
+  - key: ncrb-crpc-bnss
+    kind: mapping
+    title: NCRB Sankalan section table, Bharatiya Nagarik Suraksha Sanhita 2023 to Code of Criminal Procedure 1973
+    url: https://www.ncrb.mha.gov.in/uploads/SankalanPortal/SectionTableBNSS.html
+    retrievedAt: 2026-12-08
+    file: infra/.data/legal/ncrb-table-bnss.html
+    sha256: 1572f399c778ba034da4679008f7a8b1018094c47c41af802eca7b7f54bef2f8
+    versionNote: NCRB (MHA) Sankalan portal correspondence table, as published on 8 Dec 2026
+    format: ncrb-html
+  - key: ncrb-iea-bsa
+    kind: mapping
+    title: NCRB Sankalan section table, Bharatiya Sakshya Adhiniyam 2023 to Indian Evidence Act 1872
+    url: https://www.ncrb.mha.gov.in/uploads/SankalanPortal/SectionTableBSA.html
+    retrievedAt: 2026-12-08
+    file: infra/.data/legal/ncrb-table-bsa.html
+    sha256: 245aa9bdeb3031c47a88bc7c64e859217cc3c1da5599f418debf7122b055729d
+    versionNote: NCRB (MHA) Sankalan portal correspondence table, as published on 8 Dec 2026
+    format: ncrb-html

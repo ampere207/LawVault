@@ -6,6 +6,7 @@ import { z } from 'zod';
 import type { PrismaClient } from '../../generated/prisma/client';
 import { uuidv7 } from '../../infra/ids';
 import { normalizeGazette } from './gazette';
+import { parseNcrbSectionTable } from './ncrb-table';
 import { parseAct, parseMappingCsv } from './parse';
 
 /** One entry of docs/legal/sources.yaml (spec §14.1). */
@@ -24,6 +25,7 @@ const Entry = z.object({
   versionNote: z.string().min(3),
   /** indiacode: "N. Title.—text" lines. gazette: Gazette of India print with marginal-note titles. */
   layout: z.enum(['indiacode', 'gazette']).optional(), // default indiacode
+  format: z.enum(['csv', 'ncrb-html']).optional(), // mappings; default csv
 });
 const Registry = z.object({ sources: z.array(Entry).default([]) });
 export type RegistryEntry = z.infer<typeof Entry>;
@@ -116,7 +118,7 @@ export async function ingestRegistry(
         warnings: parsed.warnings,
       });
     } else {
-      const parsed = parseMappingCsv(text);
+      const parsed = e.format === 'ncrb-html' ? parseNcrbSectionTable(text) : parseMappingCsv(text);
       if (parsed.rows.length === 0)
         throw new IngestRefused(`${e.key}: no mapping rows (${parsed.warnings.join(' ')})`);
       await db.$transaction(async (tx) => {
