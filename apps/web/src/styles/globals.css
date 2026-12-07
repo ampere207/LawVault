@@ -69,3 +69,64 @@
     opacity: 1;
   }
 }
+
+/* Case map (spec §18): marker style by location source, accuracy halos, task areas. Token colours only. */
+.leaflet-container {
+  background: var(--lv-color-bg-sunken);
+  font-family: var(--lv-font-ui);
+}
+.lv-pt {
+  stroke: var(--lv-color-truth-observed);
+  stroke-width: 2;
+  fill: var(--lv-color-truth-observed);
+  fill-opacity: 0.9;
+}
+.lv-pt-network {
+  fill-opacity: 0;
+  stroke-width: 2.5;
+}
+.lv-pt-exif,
+.lv-pt-manual {
+  fill-opacity: 0.25;
+}
+.lv-pt-mismatch {
+  stroke: var(--lv-color-state-mismatch);
+}
+.lv-pt-conflict {
+  stroke: var(--lv-color-state-pending);
+  stroke-width: 3.5;
+}
+.lv-pt-selected {
+  stroke: var(--lv-color-brand-brass);
+  stroke-width: 3.5;
+}
+.lv-acc {
+  stroke: var(--lv-color-truth-observed);
+  stroke-opacity: 0.4;
+  stroke-width: 1;
+  fill: var(--lv-color-truth-observed);
+  fill-opacity: 0.08;
+}
+.lv-task {
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+  fill-opacity: 0.1;
+  stroke: var(--lv-color-brand-brass);
+  fill: var(--lv-color-brand-brass);
+}
+.lv-task-done {
+  stroke: var(--lv-color-state-verified);
+  fill: var(--lv-color-state-verified);
+}
+.lv-task-cancelled {
+  stroke: var(--lv-color-text-tertiary);
+  fill: transparent;
+}
+.lv-task-overdue {
+  stroke: var(--lv-color-state-mismatch);
+  fill: var(--lv-color-state-mismatch);
+}
+.lv-task-draft {
+  stroke: var(--lv-color-brand-brass);
+  stroke-dasharray: 2 4;
+}

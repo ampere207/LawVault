@@ -22,6 +22,8 @@ import { MembersPanel } from '@/features/cases/MembersPanel';
 import { AnomaliesPanel } from '@/features/anomalies/AnomaliesPanel';
 import { CorrelationPanel } from '@/features/correlation/CorrelationPanel';
 import { GraphPanel } from '@/features/graph/GraphPanel';
+import { MapPanel } from '@/features/map/MapPanel';
+import { TasksPanel } from '@/features/map/TasksPanel';
 import { Loading, ProblemState } from '@/features/cases/states';
 import { UploadPanel } from '@/features/evidence/UploadPanel';
 
@@ -79,6 +81,12 @@ function Workspace({ c }: { c: CaseDetail }) {
           <Tabs.Trigger value="evidence" className={tab}>
             Evidence ({c.evidenceCount})
           </Tabs.Trigger>
+          <Tabs.Trigger value="map" className={tab}>
+            Map
+          </Tabs.Trigger>
+          <Tabs.Trigger value="tasks" className={tab}>
+            Tasks
+          </Tabs.Trigger>
           <Tabs.Trigger value="correlations" className={tab}>
             Correlations
           </Tabs.Trigger>
@@ -95,6 +103,12 @@ function Workspace({ c }: { c: CaseDetail }) {
         <Tabs.Content value="evidence" className="flex flex-col gap-4 focus-visible:outline-none">
           {c.can.upload && <UploadPanel caseId={c.id} />}
           <EvidenceBrowser caseId={c.id} canUpload={c.can.upload} />
+        </Tabs.Content>
+        <Tabs.Content value="map" className="focus-visible:outline-none">
+          <MapPanel caseId={c.id} />
+        </Tabs.Content>
+        <Tabs.Content value="tasks" className="focus-visible:outline-none">
+          <TasksPanel caseId={c.id} />
         </Tabs.Content>
         <Tabs.Content value="correlations" className="focus-visible:outline-none">
           <CorrelationPanel caseId={c.id} />

@@ -789,3 +789,36 @@ model Approval {
   @@index([requesterId, createdAt])
   @@index([evidenceId, kind, status])
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Field tasking (P3.2, spec §18): a point + radius to visit, assigned to one officer; completion links evidence.
+
+enum TaskStatus {
+  OPEN
+  DONE
+  CANCELLED
+}
+
+model Task {
+  id             String     @id @db.Uuid
+  caseId         String     @db.Uuid
+  title          String
+  instructions   String?
+  lat            Float
+  lon            Float
+  radiusM        Int
+  assigneeId     String?    @db.Uuid
+  dueAt          DateTime?
+  status         TaskStatus @default(OPEN)
+  /// Evidence the officer linked on completion (plus captures that named this task).
+  evidenceIds    String[]   @db.Uuid
+  completionNote String?
+  completedAt    DateTime?
+  completedById  String?    @db.Uuid
+  createdById    String     @db.Uuid
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  @@index([caseId, status])
+  @@index([assigneeId, status])
+}

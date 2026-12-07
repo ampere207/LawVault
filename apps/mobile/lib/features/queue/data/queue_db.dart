@@ -88,7 +88,18 @@ class CachedCases extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
-@DriftDatabase(tables: [Captures, SyncLog, CachedCases])
+/// Tasks assigned to the officer at the last successful fetch (P3.2): the server's JSON, so the list works
+/// offline.
+class CachedTasks extends Table {
+  TextColumn get id => text()();
+  TextColumn get json => text()();
+  DateTimeColumn get fetchedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+@DriftDatabase(tables: [Captures, SyncLog, CachedCases, CachedTasks])
 class QueueDb extends _$QueueDb {
   QueueDb(super.e);
 
@@ -111,7 +122,14 @@ class QueueDb extends _$QueueDb {
   );
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (m, from, to) async {
+      if (from < 2) await m.createTable(cachedTasks);
+    },
+  );
 
   Stream<List<Capture>> watchAll() => (select(
     captures,
@@ -148,6 +166,14 @@ class QueueDb extends _$QueueDb {
         await delete(cachedCases).go();
         await batch((b) => b.insertAll(cachedCases, rows));
       });
+
+  Future<void> replaceCachedTasks(List<CachedTask> rows) =>
+      transaction(() async {
+        await delete(cachedTasks).go();
+        await batch((b) => b.insertAll(cachedTasks, rows));
+      });
+
+  Future<List<CachedTask>> cachedTaskList() => select(cachedTasks).get();
 
   Future<List<CachedCase>> cachedCaseList() =>
       (select(cachedCases)..orderBy([(c) => OrderingTerm.asc(c.code)])).get();

@@ -13,4 +13,5 @@ export * from './evidence/evidence.ts';
 export * from './graph/graph.ts';
 export * from './ledger/ledger.ts';
 export * from './public/public.ts';
+export * from './tasks/tasks.ts';
 export * from './verification/verification.ts';

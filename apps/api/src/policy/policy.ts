@@ -31,6 +31,8 @@ export const ACTIONS = [
   'legalHold.set',
   'legalHold.release',
   'evidence.dispose',
+  'task.manage',
+  'task.complete',
   'analysis.run',
   'correlation.review',
   'dossier.generate',
@@ -63,6 +65,8 @@ export interface ResourceCtx {
   sharedWithActor?: boolean;
   /** Field officer is assigned to the case (or a task in it). */
   isAssigned?: boolean;
+  /** Actor is the officer a field task is assigned to. */
+  isTaskAssignee?: boolean;
   /** Evidence was captured by the actor. */
   isOwnCapture?: boolean;
   /** For uploads: the org the new item originates from. */
@@ -236,6 +240,18 @@ function decideForRole(role: Role, action: Action, actor: Actor, c: ResourceCtx)
         return deny('NOT_ORG_CASE');
       if (role !== 'INVESTIGATOR' && role !== 'SUPERVISOR') return null;
       return c.approvalGranted ? allow() : needs('APPROVAL', 'DISPOSITION_NEEDS_APPROVAL');
+
+    // Field tasking (spec §18): investigators and supervisors plan; the assigned officer completes.
+    case 'task.manage':
+      if (role === 'INVESTIGATOR') return c.isCaseMember ? allow() : deny('NOT_CASE_MEMBER');
+      if (role === 'SUPERVISOR')
+        return c.caseInActorOrg || c.isCaseMember ? allow() : deny('NOT_ORG_CASE');
+      return null;
+
+    case 'task.complete':
+      if (role === 'FIELD_OFFICER' || role === 'INVESTIGATOR' || role === 'SUPERVISOR')
+        return c.isTaskAssignee ? allow() : deny('NOT_TASK_ASSIGNEE');
+      return null;
 
     case 'analysis.run':
     case 'correlation.review':

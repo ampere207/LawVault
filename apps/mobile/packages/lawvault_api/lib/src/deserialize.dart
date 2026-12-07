@@ -29,6 +29,8 @@ import 'package:lawvault_api/src/model/case_detail.dart';
 import 'package:lawvault_api/src/model/case_detail_can.dart';
 import 'package:lawvault_api/src/model/case_graph.dart';
 import 'package:lawvault_api/src/model/case_list.dart';
+import 'package:lawvault_api/src/model/case_map.dart';
+import 'package:lawvault_api/src/model/case_map_no_location_inner.dart';
 import 'package:lawvault_api/src/model/case_member.dart';
 import 'package:lawvault_api/src/model/case_member_candidate_list.dart';
 import 'package:lawvault_api/src/model/case_member_candidate_list_items_inner.dart';
@@ -36,6 +38,7 @@ import 'package:lawvault_api/src/model/case_member_list.dart';
 import 'package:lawvault_api/src/model/case_summary.dart';
 import 'package:lawvault_api/src/model/chain_step.dart';
 import 'package:lawvault_api/src/model/chain_step_via.dart';
+import 'package:lawvault_api/src/model/complete_task_request.dart';
 import 'package:lawvault_api/src/model/correlation_item.dart';
 import 'package:lawvault_api/src/model/correlation_list.dart';
 import 'package:lawvault_api/src/model/correlation_list_counts.dart';
@@ -46,6 +49,7 @@ import 'package:lawvault_api/src/model/correlation_suggestion.dart';
 import 'package:lawvault_api/src/model/create_approval_request.dart';
 import 'package:lawvault_api/src/model/create_capture_request.dart';
 import 'package:lawvault_api/src/model/create_case_request.dart';
+import 'package:lawvault_api/src/model/create_task_request.dart';
 import 'package:lawvault_api/src/model/create_upload_request.dart';
 import 'package:lawvault_api/src/model/create_user_request.dart';
 import 'package:lawvault_api/src/model/custody_event.dart';
@@ -82,6 +86,8 @@ import 'package:lawvault_api/src/model/integrity_check.dart';
 import 'package:lawvault_api/src/model/ledger_status.dart';
 import 'package:lawvault_api/src/model/login_request.dart';
 import 'package:lawvault_api/src/model/login_response.dart';
+import 'package:lawvault_api/src/model/map_conflict.dart';
+import 'package:lawvault_api/src/model/map_point.dart';
 import 'package:lawvault_api/src/model/mfa_enroll_request.dart';
 import 'package:lawvault_api/src/model/mfa_enroll_response.dart';
 import 'package:lawvault_api/src/model/mfa_verify_request.dart';
@@ -101,10 +107,14 @@ import 'package:lawvault_api/src/model/reject_transfer_request.dart';
 import 'package:lawvault_api/src/model/respond_transfer_request.dart';
 import 'package:lawvault_api/src/model/revoke_sessions_response.dart';
 import 'package:lawvault_api/src/model/storage_copy.dart';
+import 'package:lawvault_api/src/model/task.dart';
+import 'package:lawvault_api/src/model/task_can.dart';
+import 'package:lawvault_api/src/model/task_list.dart';
 import 'package:lawvault_api/src/model/time_claim.dart';
 import 'package:lawvault_api/src/model/token_response.dart';
 import 'package:lawvault_api/src/model/tsa_check.dart';
 import 'package:lawvault_api/src/model/update_case_request.dart';
+import 'package:lawvault_api/src/model/update_task_request.dart';
 import 'package:lawvault_api/src/model/update_user_request.dart';
 import 'package:lawvault_api/src/model/upload_session.dart';
 import 'package:lawvault_api/src/model/user_list.dart';
@@ -223,6 +233,11 @@ ReturnType deserialize<ReturnType, BaseType>(
       return CaseGraph.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'CaseList':
       return CaseList.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'CaseMap':
+      return CaseMap.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'CaseMapNoLocationInner':
+      return CaseMapNoLocationInner.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
     case 'CaseMember':
       return CaseMember.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'CaseMemberCandidateList':
@@ -244,6 +259,9 @@ ReturnType deserialize<ReturnType, BaseType>(
       return ChainStep.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'ChainStepVia':
       return ChainStepVia.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'CompleteTaskRequest':
+      return CompleteTaskRequest.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
     case 'CorrelationItem':
       return CorrelationItem.fromJson(value as Map<String, dynamic>)
           as ReturnType;
@@ -275,6 +293,9 @@ ReturnType deserialize<ReturnType, BaseType>(
           as ReturnType;
     case 'CreateCaseRequest':
       return CreateCaseRequest.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'CreateTaskRequest':
+      return CreateTaskRequest.fromJson(value as Map<String, dynamic>)
           as ReturnType;
     case 'CreateUploadRequest':
       return CreateUploadRequest.fromJson(value as Map<String, dynamic>)
@@ -378,11 +399,16 @@ ReturnType deserialize<ReturnType, BaseType>(
     case 'KeySecurityLevel':
     case 'LedgerStatus':
       return LedgerStatus.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'LocationSource':
     case 'LoginRequest':
       return LoginRequest.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'LoginResponse':
       return LoginResponse.fromJson(value as Map<String, dynamic>)
           as ReturnType;
+    case 'MapConflict':
+      return MapConflict.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'MapPoint':
+      return MapPoint.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'MediaType':
     case 'MfaEnrollRequest':
       return MfaEnrollRequest.fromJson(value as Map<String, dynamic>)
@@ -442,8 +468,16 @@ ReturnType deserialize<ReturnType, BaseType>(
     case 'StorageCopy':
       return StorageCopy.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'SuggestionStatus':
+    case 'Task':
+      return Task.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'TaskCan':
+      return TaskCan.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'TaskList':
+      return TaskList.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'TaskStatus':
     case 'TimeClaim':
       return TimeClaim.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'TimeSource':
     case 'TokenResponse':
       return TokenResponse.fromJson(value as Map<String, dynamic>)
           as ReturnType;
@@ -451,6 +485,9 @@ ReturnType deserialize<ReturnType, BaseType>(
       return TsaCheck.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'UpdateCaseRequest':
       return UpdateCaseRequest.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'UpdateTaskRequest':
+      return UpdateTaskRequest.fromJson(value as Map<String, dynamic>)
           as ReturnType;
     case 'UpdateUserRequest':
       return UpdateUserRequest.fromJson(value as Map<String, dynamic>)

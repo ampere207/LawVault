@@ -2029,12 +2029,272 @@ class CachedCasesCompanion extends UpdateCompanion<CachedCase> {
   }
 }
 
+class $CachedTasksTable extends CachedTasks
+    with TableInfo<$CachedTasksTable, CachedTask> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CachedTasksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _jsonMeta = const VerificationMeta('json');
+  @override
+  late final GeneratedColumn<String> json = GeneratedColumn<String>(
+    'json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fetchedAtMeta = const VerificationMeta(
+    'fetchedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> fetchedAt = GeneratedColumn<DateTime>(
+    'fetched_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, json, fetchedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cached_tasks';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CachedTask> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('json')) {
+      context.handle(
+        _jsonMeta,
+        json.isAcceptableOrUnknown(data['json']!, _jsonMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_jsonMeta);
+    }
+    if (data.containsKey('fetched_at')) {
+      context.handle(
+        _fetchedAtMeta,
+        fetchedAt.isAcceptableOrUnknown(data['fetched_at']!, _fetchedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fetchedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CachedTask map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CachedTask(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      json: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}json'],
+      )!,
+      fetchedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}fetched_at'],
+      )!,
+    );
+  }
+
+  @override
+  $CachedTasksTable createAlias(String alias) {
+    return $CachedTasksTable(attachedDatabase, alias);
+  }
+}
+
+class CachedTask extends DataClass implements Insertable<CachedTask> {
+  final String id;
+  final String json;
+  final DateTime fetchedAt;
+  const CachedTask({
+    required this.id,
+    required this.json,
+    required this.fetchedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['json'] = Variable<String>(json);
+    map['fetched_at'] = Variable<DateTime>(fetchedAt);
+    return map;
+  }
+
+  CachedTasksCompanion toCompanion(bool nullToAbsent) {
+    return CachedTasksCompanion(
+      id: Value(id),
+      json: Value(json),
+      fetchedAt: Value(fetchedAt),
+    );
+  }
+
+  factory CachedTask.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CachedTask(
+      id: serializer.fromJson<String>(json['id']),
+      json: serializer.fromJson<String>(json['json']),
+      fetchedAt: serializer.fromJson<DateTime>(json['fetchedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'json': serializer.toJson<String>(json),
+      'fetchedAt': serializer.toJson<DateTime>(fetchedAt),
+    };
+  }
+
+  CachedTask copyWith({String? id, String? json, DateTime? fetchedAt}) =>
+      CachedTask(
+        id: id ?? this.id,
+        json: json ?? this.json,
+        fetchedAt: fetchedAt ?? this.fetchedAt,
+      );
+  CachedTask copyWithCompanion(CachedTasksCompanion data) {
+    return CachedTask(
+      id: data.id.present ? data.id.value : this.id,
+      json: data.json.present ? data.json.value : this.json,
+      fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedTask(')
+          ..write('id: $id, ')
+          ..write('json: $json, ')
+          ..write('fetchedAt: $fetchedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, json, fetchedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CachedTask &&
+          other.id == this.id &&
+          other.json == this.json &&
+          other.fetchedAt == this.fetchedAt);
+}
+
+class CachedTasksCompanion extends UpdateCompanion<CachedTask> {
+  final Value<String> id;
+  final Value<String> json;
+  final Value<DateTime> fetchedAt;
+  final Value<int> rowid;
+  const CachedTasksCompanion({
+    this.id = const Value.absent(),
+    this.json = const Value.absent(),
+    this.fetchedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CachedTasksCompanion.insert({
+    required String id,
+    required String json,
+    required DateTime fetchedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       json = Value(json),
+       fetchedAt = Value(fetchedAt);
+  static Insertable<CachedTask> custom({
+    Expression<String>? id,
+    Expression<String>? json,
+    Expression<DateTime>? fetchedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (json != null) 'json': json,
+      if (fetchedAt != null) 'fetched_at': fetchedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CachedTasksCompanion copyWith({
+    Value<String>? id,
+    Value<String>? json,
+    Value<DateTime>? fetchedAt,
+    Value<int>? rowid,
+  }) {
+    return CachedTasksCompanion(
+      id: id ?? this.id,
+      json: json ?? this.json,
+      fetchedAt: fetchedAt ?? this.fetchedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (json.present) {
+      map['json'] = Variable<String>(json.value);
+    }
+    if (fetchedAt.present) {
+      map['fetched_at'] = Variable<DateTime>(fetchedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedTasksCompanion(')
+          ..write('id: $id, ')
+          ..write('json: $json, ')
+          ..write('fetchedAt: $fetchedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$QueueDb extends GeneratedDatabase {
   _$QueueDb(QueryExecutor e) : super(e);
   $QueueDbManager get managers => $QueueDbManager(this);
   late final $CapturesTable captures = $CapturesTable(this);
   late final $SyncLogTable syncLog = $SyncLogTable(this);
   late final $CachedCasesTable cachedCases = $CachedCasesTable(this);
+  late final $CachedTasksTable cachedTasks = $CachedTasksTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2043,6 +2303,7 @@ abstract class _$QueueDb extends GeneratedDatabase {
     captures,
     syncLog,
     cachedCases,
+    cachedTasks,
   ];
 }
 
@@ -3031,6 +3292,174 @@ typedef $$CachedCasesTableProcessedTableManager =
       CachedCase,
       PrefetchHooks Function()
     >;
+typedef $$CachedTasksTableCreateCompanionBuilder =
+    CachedTasksCompanion Function({
+      required String id,
+      required String json,
+      required DateTime fetchedAt,
+      Value<int> rowid,
+    });
+typedef $$CachedTasksTableUpdateCompanionBuilder =
+    CachedTasksCompanion Function({
+      Value<String> id,
+      Value<String> json,
+      Value<DateTime> fetchedAt,
+      Value<int> rowid,
+    });
+
+class $$CachedTasksTableFilterComposer
+    extends Composer<_$QueueDb, $CachedTasksTable> {
+  $$CachedTasksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get json => $composableBuilder(
+    column: $table.json,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get fetchedAt => $composableBuilder(
+    column: $table.fetchedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CachedTasksTableOrderingComposer
+    extends Composer<_$QueueDb, $CachedTasksTable> {
+  $$CachedTasksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get json => $composableBuilder(
+    column: $table.json,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get fetchedAt => $composableBuilder(
+    column: $table.fetchedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CachedTasksTableAnnotationComposer
+    extends Composer<_$QueueDb, $CachedTasksTable> {
+  $$CachedTasksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get json =>
+      $composableBuilder(column: $table.json, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get fetchedAt =>
+      $composableBuilder(column: $table.fetchedAt, builder: (column) => column);
+}
+
+class $$CachedTasksTableTableManager
+    extends
+        RootTableManager<
+          _$QueueDb,
+          $CachedTasksTable,
+          CachedTask,
+          $$CachedTasksTableFilterComposer,
+          $$CachedTasksTableOrderingComposer,
+          $$CachedTasksTableAnnotationComposer,
+          $$CachedTasksTableCreateCompanionBuilder,
+          $$CachedTasksTableUpdateCompanionBuilder,
+          (
+            CachedTask,
+            BaseReferences<_$QueueDb, $CachedTasksTable, CachedTask>,
+          ),
+          CachedTask,
+          PrefetchHooks Function()
+        > {
+  $$CachedTasksTableTableManager(_$QueueDb db, $CachedTasksTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CachedTasksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CachedTasksTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CachedTasksTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> json = const Value.absent(),
+                Value<DateTime> fetchedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CachedTasksCompanion(
+                id: id,
+                json: json,
+                fetchedAt: fetchedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String json,
+                required DateTime fetchedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => CachedTasksCompanion.insert(
+                id: id,
+                json: json,
+                fetchedAt: fetchedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CachedTasksTable, CachedTask>(table),
+                  BaseReferences<_$QueueDb, $CachedTasksTable, CachedTask>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CachedTasksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$QueueDb,
+      $CachedTasksTable,
+      CachedTask,
+      $$CachedTasksTableFilterComposer,
+      $$CachedTasksTableOrderingComposer,
+      $$CachedTasksTableAnnotationComposer,
+      $$CachedTasksTableCreateCompanionBuilder,
+      $$CachedTasksTableUpdateCompanionBuilder,
+      (CachedTask, BaseReferences<_$QueueDb, $CachedTasksTable, CachedTask>),
+      CachedTask,
+      PrefetchHooks Function()
+    >;
 
 class $QueueDbManager {
   final _$QueueDb _db;
@@ -3041,4 +3470,6 @@ class $QueueDbManager {
       $$SyncLogTableTableManager(_db, _db.syncLog);
   $$CachedCasesTableTableManager get cachedCases =>
       $$CachedCasesTableTableManager(_db, _db.cachedCases);
+  $$CachedTasksTableTableManager get cachedTasks =>
+      $$CachedTasksTableTableManager(_db, _db.cachedTasks);
 }

@@ -6,7 +6,7 @@
 ## Current position
 
 - **Phase:** 3 — Legal & workspace (started 2026-12-07, maintainer decision; Phase 2 review scope unchanged)
-- **Milestone:** P3.1 done 2026-12-07. Next: P3.2 Map & tasking.
+- **Milestone:** P3.1 and P3.2 done 2026-12-07. Next: P3.3.
 - **Process (2026-12-03, maintainer request):** speed first — only this file is kept current; full test suites run at the end of each phase, typecheck before each commit.
 - **Branch:** `main` (no feature branches)
 - **Handoff:** see `docs/HANDOFF.md` for the detailed done/left list and known issues.
@@ -35,7 +35,7 @@
 ## Phase 3 — Legal & workspace (Month 5)
 
 - [x] **P3.1 Approvals & legal hold** — `go test ./core/` (approval_test.go), `test/evidence.e2e.test.ts` (P3.1 block), web Approvals inbox
-- [ ] P3.2 Map & tasking
+- [x] **P3.2 Map & tasking** — `test/tasks.e2e.test.ts`, `src/modules/tasks/conflicts.test.ts`, mobile `test/features/tasks/my_tasks_test.dart`
 - [ ] P3.3 Legal corpus & RAG
 - [ ] P3.4 §63 certificate & compliance checker
 - [ ] P3.5 Dossier
@@ -159,6 +159,29 @@ correlation-train` once per machine before `make ai-worker`.
   (`PG_HOST_PORT`, `REDIS_HOST_PORT`).
 
 ## Session log
+
+### 2026-12-07 — P3.2 Map & tasking
+
+- API: `Task` table (migration `20261210090000_tasks`; plain case data, audited, not on the ledger). Routes
+  `GET /cases/{id}/map`, `GET|POST /cases/{id}/tasks`, `GET /tasks/mine`, `PATCH /tasks/{id}`,
+  `POST /tasks/{id}/complete` (idempotent: a repeat returns the DONE task). Assignee must be an active case member.
+  Completion links chosen evidence plus captures whose manifest named the task. Policy actions `task.manage`
+  (investigator member / supervisor) and `task.complete` (the assignee).
+- Map payload: points carry location source, accuracy, capture time + source and collector; items with no location
+  go to `noLocation` (never placed, never blocked). Conflicts = open `LOCATION_TIME_CONFLICT` screening flags plus
+  a server travel-speed check (same device/collector, net of accuracy radii and time uncertainty, > 70 m/s and
+  > 1 km). Those two thresholds are engineering choices, not spec values.
+- Web: case tabs Map (react-leaflet, OSM tiles via `VITE_MAP_TILE_URL`; GPS solid / network hollow / EXIF dotted /
+  manual dashed, accuracy halos, task circles by status, source filters, time slider + playback, no-location tray,
+  conflict list, "Drop a task" with assignee/due) and Tasks (list, mark done, cancel/reopen). Leaflet is lazy-loaded.
+- Mobile: Tasks screen shows "Assigned to you" from `/tasks/mine`, cached in the SQLCipher queue DB (`CachedTasks`,
+  schema v2) for offline use; overdue recomputed on the phone; "Mark done" online. Map screen uses flutter_map with
+  open tasks and the officer's own captures (accuracy halos); captures without location are counted, not placed.
+- Tests: API 499 pass (policy matrix incl. task actions, tasks e2e), web 50 pass, mobile 51 pass + analyze clean.
+  Not run: Playwright, goldens (no design-system component changed), phone.
+- Not done: heat/cluster layer, community colouring, offline tile cache, choosing a task when capturing on the phone
+  (the manifest's `taskId` is supported server-side but the capture screen does not set it yet), offline queueing
+  of "Mark done".
 
 ### 2026-12-07 — P3.1 Approvals & legal hold
 

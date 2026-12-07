@@ -185,6 +185,15 @@ const MATRIX: Record<Action, Row[]> = {
     ['org case', { caseInActorOrg: true }, ['D', 'D', 'D', 'R', 'D', 'D']],
     ['unrelated', { approvalGranted: true }, ['D', 'D', 'D', 'D', 'D', 'D']],
   ],
+  'task.manage': [
+    ['member', { isCaseMember: true }, ['D', 'A', 'D', 'A', 'D', 'D']],
+    ['org case', { caseInActorOrg: true }, ['D', 'D', 'D', 'A', 'D', 'D']],
+    ['unrelated', {}, ['D', 'D', 'D', 'D', 'D', 'D']],
+  ],
+  'task.complete': [
+    ['assignee', { isTaskAssignee: true }, ['A', 'A', 'D', 'A', 'D', 'D']],
+    ['member, not assignee', { isCaseMember: true }, ['D', 'D', 'D', 'D', 'D', 'D']],
+  ],
   'analysis.run': [
     ['member', { isCaseMember: true }, ['D', 'A', 'D', 'A', 'D', 'D']],
     ['shared', { sharedWithActor: true }, ['D', 'D', 'A', 'D', 'D', 'D']],

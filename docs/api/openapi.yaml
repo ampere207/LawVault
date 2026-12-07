@@ -998,6 +998,37 @@ paths:
         - MFA_REQUIRED
         - NOT_FOUND
         - GRAPH_UNAVAILABLE
+  /cases/{id}/map:
+    get:
+      operationId: getCaseMap
+      summary: Evidence locations with their source and accuracy, tasks, and location/time conflicts.
+      tags:
+        - tasks
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseMap"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
   /cases/{id}/member-candidates:
     get:
       operationId: listCaseMemberCandidates
@@ -1142,6 +1173,84 @@ paths:
         - MFA_REQUIRED
         - NOT_FOUND
         - CANNOT_REMOVE_LEAD
+  /cases/{id}/tasks:
+    get:
+      operationId: listCaseTasks
+      summary: Field tasks of a case.
+      tags:
+        - tasks
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskList"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+    post:
+      operationId: createTask
+      summary: Drop a task (point + radius), optionally assigned with a due time. Requires Idempotency-Key.
+      tags:
+        - tasks
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Client-generated unique key; retries with the same key return the stored response (24 h).
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTaskRequest"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND, VALIDATION_FAILED, IDEMPOTENCY_KEY_REQUIRED, CONFLICT."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+        - VALIDATION_FAILED
+        - IDEMPOTENCY_KEY_REQUIRED
+        - CONFLICT
   /cases/{id}/uploads:
     post:
       operationId: createUpload
@@ -2042,6 +2151,107 @@ paths:
       x-error-codes:
         - TOKEN_INVALID
         - RATE_LIMITED
+  /tasks/{id}:
+    patch:
+      operationId: updateTask
+      summary: Move, reassign, reschedule, cancel or reopen a task.
+      tags:
+        - tasks
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTaskRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND, VALIDATION_FAILED, CONFLICT."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+        - VALIDATION_FAILED
+        - CONFLICT
+  /tasks/{id}/complete:
+    post:
+      operationId: completeTask
+      summary: Mark a task done and link the evidence collected. Repeating the same completion is safe (idempotent).
+      tags:
+        - tasks
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CompleteTaskRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND, VALIDATION_FAILED, CONFLICT."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+        - VALIDATION_FAILED
+        - CONFLICT
+  /tasks/mine:
+    get:
+      operationId: listMyTasks
+      summary: Tasks assigned to the caller (open first). The phone keeps a copy for offline use.
+      tags:
+        - tasks
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskList"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
   /uploads/{id}:
     get:
       operationId: getUpload
@@ -2937,6 +3147,50 @@ components:
             $ref: "#/components/schemas/CaseSummary"
       required:
         - items
+    CaseMap:
+      type: object
+      properties:
+        points:
+          type: array
+          items:
+            $ref: "#/components/schemas/MapPoint"
+        noLocation:
+          type: array
+          items:
+            type: object
+            properties:
+              evidenceId:
+                type: string
+                format: uuid
+              code:
+                type: string
+              title:
+                type: string
+              mediaType:
+                $ref: "#/components/schemas/MediaType"
+              receivedAt:
+                type: string
+                format: date-time
+            required:
+              - evidenceId
+              - code
+              - title
+              - mediaType
+              - receivedAt
+          description: "Items with no recorded location: listed, never placed on the map by guesswork."
+        tasks:
+          type: array
+          items:
+            $ref: "#/components/schemas/Task"
+        conflicts:
+          type: array
+          items:
+            $ref: "#/components/schemas/MapConflict"
+      required:
+        - points
+        - noLocation
+        - tasks
+        - conflicts
     CaseMember:
       type: object
       properties:
@@ -3112,6 +3366,19 @@ components:
         - time
         - flags
         - via
+    CompleteTaskRequest:
+      type: object
+      properties:
+        evidenceIds:
+          description: Evidence collected for this task (same case). Captures that named the task are added.
+          maxItems: 50
+          type: array
+          items:
+            type: string
+            format: uuid
+        note:
+          type: string
+          maxLength: 1000
     CorrelationItem:
       type: object
       properties:
@@ -3393,6 +3660,40 @@ components:
       required:
         - title
         - policeStation
+    CreateTaskRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 3
+          maxLength: 200
+        instructions:
+          type: string
+          maxLength: 2000
+        lat:
+          type: number
+          minimum: -90
+          maximum: 90
+        lon:
+          type: number
+          minimum: -180
+          maximum: 180
+        radiusM:
+          default: 100
+          type: integer
+          minimum: 5
+          maximum: 50000
+        assigneeId:
+          description: An active member of the case.
+          type: string
+          format: uuid
+        dueAt:
+          type: string
+          format: date-time
+      required:
+        - title
+        - lat
+        - lon
     CreateUploadRequest:
       type: object
       properties:
@@ -4423,6 +4724,14 @@ components:
         - checkedAt
         - pendingSubmissions
         - failedSubmissions
+    LocationSource:
+      type: string
+      enum:
+        - GPS
+        - NETWORK
+        - MANUAL
+        - EXIF
+        - NONE
     LoginRequest:
       type: object
       properties:
@@ -4450,6 +4759,107 @@ components:
       required:
         - stage
         - mfaToken
+    MapConflict:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+            - TRAVEL_SPEED
+            - SCREENING_FLAG
+        evidenceIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        summary:
+          type: string
+          description: Flagged for review; positions are never corrected automatically.
+        distanceM:
+          type:
+            - number
+            - "null"
+        seconds:
+          type:
+            - number
+            - "null"
+        anomalyId:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: "null"
+      required:
+        - kind
+        - evidenceIds
+        - summary
+        - distanceM
+        - seconds
+        - anomalyId
+    MapPoint:
+      type: object
+      properties:
+        evidenceId:
+          type: string
+          format: uuid
+        code:
+          type: string
+        title:
+          type: string
+        mediaType:
+          $ref: "#/components/schemas/MediaType"
+        integrity:
+          $ref: "#/components/schemas/IntegrityState"
+        lat:
+          type: number
+        lon:
+          type: number
+        accuracyM:
+          description: Claimed accuracy radius; null = unknown.
+          type:
+            - number
+            - "null"
+        locationSource:
+          $ref: "#/components/schemas/LocationSource"
+        capturedAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+        capturedAtSource:
+          anyOf:
+            - $ref: "#/components/schemas/TimeSource"
+            - type: "null"
+        receivedAt:
+          type: string
+          format: date-time
+        collector:
+          anyOf:
+            - $ref: "#/components/schemas/PersonRef"
+            - type: "null"
+        deviceId:
+          type:
+            - string
+            - "null"
+        taskId:
+          type:
+            - string
+            - "null"
+      required:
+        - evidenceId
+        - code
+        - title
+        - mediaType
+        - integrity
+        - lat
+        - lon
+        - accuracyM
+        - locationSource
+        - capturedAt
+        - capturedAtSource
+        - receivedAt
+        - collector
+        - deviceId
+        - taskId
     MediaType:
       type: string
       enum:
@@ -4825,6 +5235,131 @@ components:
         - CONFIRMED
         - REJECTED
         - INCONCLUSIVE
+    Task:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        caseId:
+          type: string
+          format: uuid
+        caseCode:
+          type: string
+        title:
+          type: string
+        instructions:
+          type:
+            - string
+            - "null"
+        lat:
+          type: number
+        lon:
+          type: number
+        radiusM:
+          type: integer
+        assignee:
+          anyOf:
+            - $ref: "#/components/schemas/PersonRef"
+            - type: "null"
+        dueAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+        overdue:
+          type: boolean
+          description: OPEN and past dueAt (derived on read).
+        status:
+          $ref: "#/components/schemas/TaskStatus"
+        evidence:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              code:
+                type: string
+              title:
+                type: string
+            required:
+              - id
+              - code
+              - title
+        completionNote:
+          type:
+            - string
+            - "null"
+        completedAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+        completedBy:
+          anyOf:
+            - $ref: "#/components/schemas/PersonRef"
+            - type: "null"
+        createdBy:
+          anyOf:
+            - $ref: "#/components/schemas/PersonRef"
+            - type: "null"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        can:
+          type: object
+          properties:
+            manage:
+              type: boolean
+            complete:
+              type: boolean
+          required:
+            - manage
+            - complete
+      required:
+        - id
+        - caseId
+        - caseCode
+        - title
+        - instructions
+        - lat
+        - lon
+        - radiusM
+        - assignee
+        - dueAt
+        - overdue
+        - status
+        - evidence
+        - completionNote
+        - completedAt
+        - completedBy
+        - createdBy
+        - createdAt
+        - updatedAt
+        - can
+    TaskList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Task"
+        canManage:
+          type: boolean
+      required:
+        - items
+        - canManage
+    TaskStatus:
+      type: string
+      enum:
+        - OPEN
+        - DONE
+        - CANCELLED
     TimeClaim:
       type: object
       properties:
@@ -4849,6 +5384,16 @@ components:
         - value
         - source
         - uncertaintySec
+    TimeSource:
+      type: string
+      enum:
+        - DEVICE
+        - SERVER
+        - TSA
+        - LEDGER
+        - EXIF
+        - MANUAL
+        - EXTERNAL
     TokenResponse:
       type: object
       properties:
@@ -4928,6 +5473,46 @@ components:
           $ref: "#/components/schemas/CaseStatus"
         sensitivity:
           $ref: "#/components/schemas/Sensitivity"
+    UpdateTaskRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 3
+          maxLength: 200
+        instructions:
+          anyOf:
+            - type: string
+              maxLength: 2000
+            - type: "null"
+        lat:
+          type: number
+          minimum: -90
+          maximum: 90
+        lon:
+          type: number
+          minimum: -180
+          maximum: 180
+        radiusM:
+          type: integer
+          minimum: 5
+          maximum: 50000
+        assigneeId:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: "null"
+        dueAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+        status:
+          description: Cancel, or reopen a cancelled task. DONE is set by completing.
+          type: string
+          enum:
+            - OPEN
+            - CANCELLED
     UpdateUserRequest:
       type: object
       properties:

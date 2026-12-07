@@ -1,11 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lawvault_api/lawvault_api.dart';
 import 'package:lawvault_mobile/core/design_system/components/empty_state.dart';
+import 'package:lawvault_mobile/core/design_system/format.dart';
 import 'package:lawvault_mobile/core/design_system/lv_theme.dart';
 import 'package:lawvault_mobile/core/design_system/tokens/lv_tokens.g.dart';
 import 'package:lawvault_mobile/core/widgets/screen_header.dart';
 import 'package:lawvault_mobile/features/auth/data/auth_repository.dart';
 import 'package:lawvault_mobile/features/capture/data/capture_repository.dart';
+import 'package:lawvault_mobile/features/tasks/data/my_tasks.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -28,84 +30,270 @@ const Map<OrgCode, String> _org = {
   OrgCode.COURT: 'Court',
 };
 
-/// Field tasks (P3.2) are not here yet; this lists custody transfers waiting for the user, who can accept or
-/// reject them on the phone. Results come from the server after the ledger answers (no optimistic updates).
+/// Field tasks assigned to the officer (kept on the phone for offline use, P3.2) and custody transfers waiting
+/// for them. Results come from the server after it answers (no optimistic updates).
 class TasksScreen extends ConsumerWidget {
   const TasksScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final inbox = ref.watch(custodyInboxProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const ScreenHeader(eyebrow: 'Field', title: 'Tasks'),
         Expanded(
           child: RefreshIndicator(
-            onRefresh: () => ref.refresh(custodyInboxProvider.future),
-            child: inbox.when(
-              loading: () => const Center(
-                child: CircularProgressIndicator(
-                  semanticsLabel: 'Loading tasks',
-                ),
-              ),
-              error: (e, _) {
-                final f = CaptureFailure.from(e);
-                final offline = f.code == 'OFFLINE';
-                final denied = f.code == 'FORBIDDEN' || f.code == 'HTTP_403';
-                return EmptyState(
-                  icon: offline
-                      ? LucideIcons.wifiOff
-                      : denied
-                      ? LucideIcons.lock
-                      : LucideIcons.triangleAlert,
-                  title: offline
-                      ? 'You’re offline'
-                      : denied
-                      ? 'No access to custody tasks'
-                      : 'Tasks could not be loaded',
-                  body: offline
-                      ? 'Reconnect to see transfers waiting for you.'
-                      : f.message,
-                  action: denied
-                      ? null
-                      : OutlinedButton(
-                          onPressed: () => ref.invalidate(custodyInboxProvider),
-                          child: const Text('Retry'),
-                        ),
-                );
-              },
-              data: (inbox) {
-                final waiting = inbox.incoming
-                    .where((i) => i.pending != null)
-                    .toList();
-                if (waiting.isEmpty) {
-                  return ListView(
-                    children: const [
-                      SizedBox(height: LvSpace.s8),
-                      EmptyState(
-                        icon: LucideIcons.clipboardList,
-                        title: 'Nothing waiting for you',
-                        body:
-                            'Custody transfers sent to you appear here. '
-                            'Field task assignment arrives in P3.2.',
-                      ),
-                    ],
-                  );
-                }
-                return ListView.separated(
-                  padding: const EdgeInsets.all(LvSpace.s6),
-                  itemCount: waiting.length,
-                  separatorBuilder: (_, _) =>
-                      const SizedBox(height: LvSpace.s3),
-                  itemBuilder: (_, i) => _TransferCard(item: waiting[i]),
-                );
-              },
+            onRefresh: () async {
+              ref
+                ..invalidate(myTasksProvider)
+                ..invalidate(custodyInboxProvider);
+              await ref.read(myTasksProvider.future);
+            },
+            child: ListView(
+              padding: const EdgeInsets.all(LvSpace.s6),
+              children: const [
+                _SectionTitle('Assigned to you'),
+                _AssignedTasks(),
+                SizedBox(height: LvSpace.s8),
+                _SectionTitle('Custody transfers'),
+                _Transfers(),
+              ],
             ),
           ),
         ),
       ],
     );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: LvSpace.s3),
+    child: Semantics(
+      header: true,
+      child: Text(
+        text,
+        style: LvType.heading.copyWith(color: context.lv.textPrimary),
+      ),
+    ),
+  );
+}
+
+class _AssignedTasks extends ConsumerWidget {
+  const _AssignedTasks();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final lv = context.lv;
+    return ref
+        .watch(myTasksProvider)
+        .when(
+          loading: () => const Center(
+            child: CircularProgressIndicator(semanticsLabel: 'Loading tasks'),
+          ),
+          error: (e, _) => EmptyState(
+            icon: LucideIcons.triangleAlert,
+            title: 'Tasks could not be loaded',
+            body: CaptureFailure.from(e).message,
+            action: OutlinedButton(
+              onPressed: () => ref.invalidate(myTasksProvider),
+              child: const Text('Retry'),
+            ),
+          ),
+          data: (my) {
+            final now = DateTime.now();
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: LvSpace.s3,
+              children: [
+                if (my.offline)
+                  Text(
+                    my.fetchedAt == null
+                        ? 'Offline, and no saved copy on this phone yet.'
+                        : 'Offline: showing the copy saved '
+                              '${formatInstant(my.fetchedAt!)}.',
+                    style: LvType.caption.copyWith(color: lv.statePending),
+                  ),
+                if (my.tasks.isEmpty)
+                  const EmptyState(
+                    icon: LucideIcons.clipboardList,
+                    title: 'No tasks assigned',
+                    body:
+                        'Tasks an investigator assigns to you appear here '
+                        'and stay available offline.',
+                  )
+                else
+                  for (final t in my.tasks)
+                    _TaskCard(task: t, overdue: isOverdue(t, now)),
+              ],
+            );
+          },
+        );
+  }
+}
+
+class _TaskCard extends ConsumerStatefulWidget {
+  const _TaskCard({required this.task, required this.overdue});
+  final Task task;
+  final bool overdue;
+
+  @override
+  ConsumerState<_TaskCard> createState() => _TaskCardState();
+}
+
+class _TaskCardState extends ConsumerState<_TaskCard> {
+  bool _busy = false;
+  String? _error;
+
+  Future<void> _complete() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref
+          .read(apiProvider)
+          .getTasksApi()
+          .completeTask(
+            id: widget.task.id,
+            completeTaskRequest: CompleteTaskRequest(),
+          );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Marked done. Captures that named this task are linked.',
+          ),
+        ),
+      );
+      ref.invalidate(myTasksProvider);
+    } on Object catch (e) {
+      if (mounted) setState(() => _error = CaptureFailure.from(e).message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lv = context.lv;
+    final t = widget.task;
+    final open = t.status == TaskStatus.OPEN;
+    final state = widget.overdue ? 'Overdue' : t.status.name.toLowerCase();
+    return Container(
+      padding: const EdgeInsets.all(LvSpace.s4),
+      decoration: BoxDecoration(
+        color: lv.bgRaised,
+        borderRadius: BorderRadius.circular(LvRadius.rCard),
+        border: Border.all(
+          color: widget.overdue ? lv.stateMismatch : lv.lineSubtle,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: LvSpace.s2,
+        children: [
+          Text(t.title, style: LvType.heading.copyWith(color: lv.textPrimary)),
+          Text(
+            '${t.caseCode} · $state'
+            '${t.dueAt != null ? ' · due ${formatInstant(t.dueAt!)}' : ''}',
+            style: LvType.caption.copyWith(
+              color: widget.overdue ? lv.stateMismatch : lv.textSecondary,
+            ),
+          ),
+          Text(
+            '${t.lat.toStringAsFixed(5)}, ${t.lon.toStringAsFixed(5)} · '
+            'within ${t.radiusM} m',
+            style: LvType.mono.copyWith(color: lv.textSecondary),
+          ),
+          if (t.instructions != null)
+            Text(
+              t.instructions!,
+              style: LvType.bodyS.copyWith(color: lv.textPrimary),
+            ),
+          if (_error != null)
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                _error!,
+                style: LvType.bodyS.copyWith(color: lv.stateMismatch),
+              ),
+            ),
+          if (open && t.can.complete)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: FilledButton(
+                onPressed: _busy ? null : _complete,
+                child: Text(_busy ? 'Saving…' : 'Mark done'),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Transfers extends ConsumerWidget {
+  const _Transfers();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return ref
+        .watch(custodyInboxProvider)
+        .when(
+          loading: () => const Center(
+            child: CircularProgressIndicator(
+              semanticsLabel: 'Loading transfers',
+            ),
+          ),
+          error: (e, _) {
+            final f = CaptureFailure.from(e);
+            final offline = f.code == 'OFFLINE';
+            final denied = f.code == 'FORBIDDEN' || f.code == 'HTTP_403';
+            return EmptyState(
+              icon: offline
+                  ? LucideIcons.wifiOff
+                  : denied
+                  ? LucideIcons.lock
+                  : LucideIcons.triangleAlert,
+              title: offline
+                  ? 'You’re offline'
+                  : denied
+                  ? 'No access to custody transfers'
+                  : 'Transfers could not be loaded',
+              body: offline
+                  ? 'Reconnect to see transfers waiting for you.'
+                  : f.message,
+              action: denied
+                  ? null
+                  : OutlinedButton(
+                      onPressed: () => ref.invalidate(custodyInboxProvider),
+                      child: const Text('Retry'),
+                    ),
+            );
+          },
+          data: (inbox) {
+            final waiting = inbox.incoming
+                .where((i) => i.pending != null)
+                .toList();
+            if (waiting.isEmpty) {
+              return const EmptyState(
+                icon: LucideIcons.packageCheck,
+                title: 'Nothing waiting for you',
+                body: 'Custody transfers sent to you appear here.',
+              );
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: LvSpace.s3,
+              children: [for (final w in waiting) _TransferCard(item: w)],
+            );
+          },
+        );
   }
 }
 

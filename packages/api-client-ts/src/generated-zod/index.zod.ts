@@ -13,4 +13,5 @@ export * from './evidence/evidence.zod.ts';
 export * from './graph/graph.zod.ts';
 export * from './ledger/ledger.zod.ts';
 export * from './public/public.zod.ts';
+export * from './tasks/tasks.zod.ts';
 export * from './verification/verification.zod.ts';

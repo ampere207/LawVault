@@ -16,6 +16,7 @@ import { EvidenceModule } from './modules/evidence/evidence.module';
 import { LedgerModule } from './modules/ledger/ledger.module';
 import { VerificationModule } from './modules/verification/verification.module';
 import { StorageModule } from './modules/storage/storage.module';
+import { TasksModule } from './modules/tasks/tasks.module';
 
 @Module({
   imports: [
@@ -31,6 +32,7 @@ import { StorageModule } from './modules/storage/storage.module';
     AnomaliesModule,
     CustodyModule,
     ApprovalsModule,
+    TasksModule,
     VerificationModule,
     HealthModule,
   ],
