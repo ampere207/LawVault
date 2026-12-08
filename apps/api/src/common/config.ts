@@ -10,6 +10,15 @@ const Env = z.object({
   AI_SERVICE_TOKEN: z.string().min(32).optional(),
   AI_SERVICE_URL: z.url().optional(),
   AI_JOBS_STREAM: z.string().default('lv.jobs'),
+  /**
+   * Ed25519 PEM key that signs copilot scope tokens for the AI service (spec §6.2): a different key from the access
+   * tokens. Dev/test: ephemeral if unset (the AI service fetches the public key on demand).
+   */
+  SCOPE_TOKEN_KEY_PATH: z.string().optional(),
+  /** Lifetime of a copilot scope token (spec: ≤ 5 min). */
+  SCOPE_TOKEN_TTL_SEC: z.coerce.number().int().min(30).max(300).default(300),
+  /** Copilot answer timeout (a local model on a small GPU can be slow). */
+  COPILOT_TIMEOUT_MS: z.coerce.number().int().min(5_000).default(180_000),
   /** Lifetime of a signed content link handed to the AI worker. */
   AI_CONTENT_LINK_TTL_SEC: z.coerce.number().int().min(60).default(3600),
   /** PEM Ed25519 private key path for access tokens. In dev/test an ephemeral key is generated if missing. */

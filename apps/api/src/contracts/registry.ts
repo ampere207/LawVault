@@ -18,7 +18,8 @@ export interface RouteContract {
   query?: z.ZodObject;
   params?: z.ZodObject;
   /** Success response schema; null = no content, unless `binary` (a raw byte stream, e.g. evidence content). */
-  response: { status: number; schema: z.ZodType | null; binary?: boolean };
+  /** `stream`: the body is text/event-stream; `schema` describes one event (each `data:` line). */
+  response: { status: number; schema: z.ZodType | null; binary?: boolean; stream?: boolean };
   /** Stable problem `code`s this route can return. */
   errors: string[];
 }

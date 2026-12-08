@@ -605,9 +605,9 @@ model AnalysisJob {
 
 /// Provenance of one analysis step (spec §13.2): tool, model and weights, config, input/output hashes.
 model AnalysisRun {
-  id                 String            @id @db.Uuid
-  jobId              String            @db.Uuid
-  job                AnalysisJob       @relation(fields: [jobId], references: [id])
+  id                 String             @id @db.Uuid
+  jobId              String             @db.Uuid
+  job                AnalysisJob        @relation(fields: [jobId], references: [id])
   pipeline           String
   tool               String
   toolVersion        String
@@ -678,30 +678,30 @@ enum SuggestionStatus {
 /// Learned correlation output for one evidence pair (spec §13.4 C): a suggestion until an investigator reviews it.
 /// aId < bId. Reviews become labels (label_source = INVESTIGATOR) for the next manual, versioned retrain.
 model CorrelationSuggestion {
-  id              String               @id @db.Uuid
-  caseId          String               @db.Uuid
-  aId             String               @db.Uuid
-  bId             String               @db.Uuid
-  relation        CorrelationRelation
-  confidence      Float
+  id           String               @id @db.Uuid
+  caseId       String               @db.Uuid
+  aId          String               @db.Uuid
+  bId          String               @db.Uuid
+  relation     CorrelationRelation
+  confidence   Float
   /// Calibrated class probabilities {DUPLICATE, RELATED, SUPPLEMENTARY, UNRELATED}.
-  probs           Json
+  probs        Json
   /// 1 − (top-1 − top-2 probability): ranks the "Help the model" queue (uncertainty sampling).
-  uncertainty     Float
+  uncertainty  Float
   /// Top TreeSHAP contributions as plain reasons.
-  reasons         Json
+  reasons      Json
   /// Feature vector the model scored (kept for retraining on investigator labels).
-  features        Json
-  engine          String
-  modelVersion    String
-  status          SuggestionStatus     @default(SUGGESTED)
+  features     Json
+  engine       String
+  modelVersion String
+  status       SuggestionStatus     @default(SUGGESTED)
   /// The investigator's label: the suggested relation on CONFIRM, the corrected one (default UNRELATED) on REJECT.
-  reviewLabel     CorrelationRelation?
-  reviewNote      String?
-  reviewedById    String?              @db.Uuid
-  reviewedAt      DateTime?
-  createdAt       DateTime             @default(now())
-  updatedAt       DateTime             @updatedAt
+  reviewLabel  CorrelationRelation?
+  reviewNote   String?
+  reviewedById String?              @db.Uuid
+  reviewedAt   DateTime?
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
 
   @@unique([aId, bId])
   @@index([caseId, status, uncertainty])
@@ -1102,4 +1102,42 @@ model RecoveryRequest {
 
   @@index([status, requestedAt])
   @@index([storageObjectId])
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Copilot (P4.1, spec §16). A conversation is about one case and belongs to one user. Messages are append-only:
+// the question as asked and the post-verified answer as shown (with its citations, engine and model).
+
+model CopilotSession {
+  id        String           @id @db.Uuid
+  caseId    String           @db.Uuid
+  userId    String           @db.Uuid
+  createdAt DateTime         @default(now())
+  messages  CopilotMessage[]
+
+  @@index([userId, createdAt])
+}
+
+enum CopilotRole {
+  USER
+  ASSISTANT
+}
+
+model CopilotMessage {
+  id        String         @id @db.Uuid
+  sessionId String         @db.Uuid
+  session   CopilotSession @relation(fields: [sessionId], references: [id])
+  role      CopilotRole
+  /// The question (USER).
+  text      String?
+  /// The verified CopilotAnswer (ASSISTANT).
+  answer    Json?
+  intent    String?
+  engine    String?
+  model     String?
+  citedRefs String[]
+  latencyMs Int?
+  createdAt DateTime       @default(now())
+
+  @@index([sessionId, createdAt])
 }

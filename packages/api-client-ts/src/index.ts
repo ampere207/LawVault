@@ -1,6 +1,7 @@
 // Public surface: generated endpoints/hooks/models + the fetch configuration. Zod form schemas are exported
 // separately from '@lawvault/api-client-ts/zod' to keep them out of bundles that do not need them.
 export * from './http';
+export * from './copilot-stream';
 export * from './generated/admin/admin';
 export * from './generated/audit/audit';
 export * from './generated/auth/auth';
@@ -22,4 +23,5 @@ export * from './generated/anomalies/anomalies';
 export * from './generated/dossier/dossier';
 export * from './generated/anchors/anchors';
 export * from './generated/resilience/resilience';
+export * from './generated/copilot/copilot';
 export * from './generated/model';

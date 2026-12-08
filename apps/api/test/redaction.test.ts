@@ -16,7 +16,13 @@ describe('log redaction', () => {
     const log = pino({ redact: { paths: REDACT_PATHS, censor: '[REDACTED]' } }, sink);
     log.info(
       {
-        req: { headers: { authorization: 'Bearer eyJhbGciOi.secret', cookie: 'rt=abc' } },
+        req: {
+          headers: {
+            authorization: 'Bearer eyJhbGciOi.secret',
+            cookie: 'rt=abc',
+            'x-lv-service-token': 'svc-0123abcd',
+          },
+        },
         body: {
           password: 'hunter2',
           otp: '123456',
@@ -36,6 +42,7 @@ describe('log redaction', () => {
       'rt-xyz',
       'k3y',
       'evidence-bytes',
+      'svc-0123abcd',
     ])
       expect(out).not.toContain(secret);
     expect(out).toContain('[REDACTED]');

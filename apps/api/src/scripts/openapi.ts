@@ -121,10 +121,19 @@ export function buildOpenApi(): Json {
               },
             }
           : { description: 'No content' }
-        : {
-            description: 'OK',
-            content: { 'application/json': { schema: comps.convert(c.response.schema, 'output') } },
-          };
+        : c.response.stream
+          ? {
+              description: 'OK (text/event-stream; each data line is one event)',
+              content: {
+                'text/event-stream': { schema: comps.convert(c.response.schema, 'output') },
+              },
+            }
+          : {
+              description: 'OK',
+              content: {
+                'application/json': { schema: comps.convert(c.response.schema, 'output') },
+              },
+            };
     const op: Json = {
       operationId: c.operationId,
       summary: c.summary,

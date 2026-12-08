@@ -9,6 +9,7 @@ lib/src/api/audit_api.dart
 lib/src/api/auth_api.dart
 lib/src/api/captures_api.dart
 lib/src/api/cases_api.dart
+lib/src/api/copilot_api.dart
 lib/src/api/correlation_api.dart
 lib/src/api/custody_api.dart
 lib/src/api/devices_api.dart
@@ -53,6 +54,7 @@ lib/src/model/approval_list.dart
 lib/src/model/approval_need.dart
 lib/src/model/approval_result.dart
 lib/src/model/approval_status.dart
+lib/src/model/ask_copilot.dart
 lib/src/model/audit_chain_report.dart
 lib/src/model/audit_event.dart
 lib/src/model/audit_page.dart
@@ -86,6 +88,21 @@ lib/src/model/compliance_report.dart
 lib/src/model/compliance_report_summary.dart
 lib/src/model/compliance_result.dart
 lib/src/model/compliance_result_findings_inner.dart
+lib/src/model/copilot_action.dart
+lib/src/model/copilot_action_one_of.dart
+lib/src/model/copilot_action_one_of1.dart
+lib/src/model/copilot_action_one_of2.dart
+lib/src/model/copilot_answer.dart
+lib/src/model/copilot_citation.dart
+lib/src/model/copilot_intent.dart
+lib/src/model/copilot_message.dart
+lib/src/model/copilot_segment.dart
+lib/src/model/copilot_session.dart
+lib/src/model/copilot_stream_event.dart
+lib/src/model/copilot_stream_event_one_of.dart
+lib/src/model/copilot_stream_event_one_of1.dart
+lib/src/model/copilot_stream_event_one_of2.dart
+lib/src/model/copilot_truth.dart
 lib/src/model/copy_state.dart
 lib/src/model/correlation_item.dart
 lib/src/model/correlation_list.dart
@@ -99,6 +116,7 @@ lib/src/model/correlation_suggestion.dart
 lib/src/model/create_approval_request.dart
 lib/src/model/create_capture_request.dart
 lib/src/model/create_case_request.dart
+lib/src/model/create_copilot_session.dart
 lib/src/model/create_dossier_request.dart
 lib/src/model/create_task_request.dart
 lib/src/model/create_upload_request.dart

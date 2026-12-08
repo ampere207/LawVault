@@ -10,6 +10,8 @@ export const REDACT_PATHS = [
   'req.headers.authorization',
   'req.headers.cookie',
   'req.headers["x-api-key"]',
+  // Shared API ↔ AI service secret on the internal endpoints.
+  'req.headers["x-lv-service-token"]',
   'res.headers["set-cookie"]',
   '*.password',
   '*.passwordHash',

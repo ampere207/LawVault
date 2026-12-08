@@ -1659,6 +1659,117 @@ paths:
         - CASE_CLOSED
         - UPLOAD_TOO_LARGE
         - IDEMPOTENCY_KEY_REQUIRED
+  /copilot/sessions:
+    post:
+      operationId: createCopilotSession
+      summary: Start a copilot conversation about one case you may read.
+      tags:
+        - copilot
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Client-generated unique key; retries with the same key return the stored response (24 h).
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCopilotSession"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CopilotSession"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND, VALIDATION_FAILED, IDEMPOTENCY_KEY_REQUIRED."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+        - VALIDATION_FAILED
+        - IDEMPOTENCY_KEY_REQUIRED
+  /copilot/sessions/{id}:
+    get:
+      operationId: getCopilotSession
+      summary: Your own copilot conversation with its verified answers.
+      tags:
+        - copilot
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CopilotSession"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+  /copilot/sessions/{id}/messages:
+    post:
+      operationId: askCopilot
+      summary: Ask a question. Streams progress stages, then the post-verified answer (text/event-stream of CopilotStreamEvent).
+      tags:
+        - copilot
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AskCopilot"
+      responses:
+        "200":
+          description: OK (text/event-stream; each data line is one event)
+          content:
+            text/event-stream:
+              schema:
+                $ref: "#/components/schemas/CopilotStreamEvent"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND, VALIDATION_FAILED, COPILOT_UNAVAILABLE."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+        - VALIDATION_FAILED
+        - COPILOT_UNAVAILABLE
   /correlations/{id}/review:
     post:
       operationId: reviewCorrelation
@@ -3634,6 +3745,15 @@ components:
         - EXECUTED
         - EXPIRED
       description: "EXPIRED is derived: an unused request past expiresAt."
+    AskCopilot:
+      type: object
+      properties:
+        question:
+          type: string
+          minLength: 2
+          maxLength: 1000
+      required:
+        - question
     AuditChainReport:
       type: object
       properties:
@@ -4398,6 +4518,284 @@ components:
         - remediation
         - findings
         - verifiedByCounsel
+    CopilotAction:
+      oneOf:
+        - type: object
+          properties:
+            kind:
+              type: string
+              const: OPEN_EVIDENCE
+            label:
+              type: string
+            evidenceId:
+              type: string
+              format: uuid
+            ref:
+              type: string
+          required:
+            - kind
+            - label
+            - evidenceId
+            - ref
+        - type: object
+          properties:
+            kind:
+              type: string
+              const: REVIEW_CORRELATION
+            label:
+              type: string
+            correlationId:
+              type: string
+              format: uuid
+            ref:
+              type: string
+          required:
+            - kind
+            - label
+            - correlationId
+            - ref
+        - type: object
+          properties:
+            kind:
+              type: string
+              const: CREATE_TASK
+            label:
+              type: string
+            title:
+              type: string
+              maxLength: 200
+            instructions:
+              anyOf:
+                - type: string
+                  maxLength: 2000
+                - type: "null"
+            lat:
+              description: From the cited item, when it has a location claim.
+              type:
+                - number
+                - "null"
+            lon:
+              type:
+                - number
+                - "null"
+            basedOn:
+              description: Ref the proposal is based on.
+              type:
+                - string
+                - "null"
+          required:
+            - kind
+            - label
+            - title
+            - instructions
+            - lat
+            - lon
+            - basedOn
+      description: A proposal only. The client confirms with the user and calls the normal endpoint.
+    CopilotAnswer:
+      type: object
+      properties:
+        intent:
+          $ref: "#/components/schemas/CopilotIntent"
+        segments:
+          type: array
+          items:
+            $ref: "#/components/schemas/CopilotSegment"
+        citations:
+          type: array
+          items:
+            $ref: "#/components/schemas/CopilotCitation"
+        actions:
+          type: array
+          items:
+            $ref: "#/components/schemas/CopilotAction"
+        notFound:
+          type: boolean
+          description: Nothing in the permitted records supports an answer ("Not found in available records").
+        legal:
+          type: boolean
+          description: "Legal-reference answer: show the counsel banner."
+        engine:
+          type: string
+          enum:
+            - OLLAMA
+            - ANTHROPIC
+            - EXTRACTIVE
+          description: OLLAMA local model · ANTHROPIC external (redacted input) · EXTRACTIVE no model, quotes records.
+        model:
+          type: string
+        external:
+          type: boolean
+          description: Text left this machine (redacted). Show the "External AI" indicator.
+        dropped:
+          type: integer
+          description: Sentences removed by post-verification (unknown or missing citation).
+        latencyMs:
+          type: integer
+      required:
+        - intent
+        - segments
+        - citations
+        - actions
+        - notFound
+        - legal
+        - engine
+        - model
+        - external
+        - dropped
+        - latencyMs
+    CopilotCitation:
+      type: object
+      properties:
+        ref:
+          type: string
+          description: What the answer cites, e.g. LV-EV-2026-000012, LV-TSK-1a2b3c4d, BNS §103.
+        kind:
+          type: string
+          enum:
+            - CASE
+            - EVIDENCE
+            - TASK
+            - CORRELATION
+            - LEGAL
+        targetId:
+          description: "Id to open: evidence/task/correlation UUID; null for legal."
+          type:
+            - string
+            - "null"
+        label:
+          type: string
+      required:
+        - ref
+        - kind
+        - targetId
+        - label
+    CopilotIntent:
+      type: string
+      enum:
+        - BRIEFING
+        - QA
+        - EXPLAIN
+        - PLAN
+        - LEGAL
+        - DRAFT
+        - OUT_OF_SCOPE
+    CopilotMessage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        role:
+          type: string
+          enum:
+            - USER
+            - ASSISTANT
+        text:
+          description: The question (USER messages).
+          type:
+            - string
+            - "null"
+        answer:
+          anyOf:
+            - $ref: "#/components/schemas/CopilotAnswer"
+            - type: "null"
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - role
+        - text
+        - answer
+        - createdAt
+    CopilotSegment:
+      type: object
+      properties:
+        text:
+          type: string
+        truth:
+          $ref: "#/components/schemas/CopilotTruth"
+        citations:
+          type: array
+          items:
+            type: string
+          description: Refs from `citations` that support this sentence.
+      required:
+        - text
+        - truth
+        - citations
+    CopilotSession:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        caseId:
+          type: string
+          format: uuid
+        caseCode:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/CopilotMessage"
+      required:
+        - id
+        - caseId
+        - caseCode
+        - createdAt
+        - messages
+    CopilotStreamEvent:
+      oneOf:
+        - type: object
+          properties:
+            type:
+              type: string
+              const: status
+            stage:
+              type: string
+              enum:
+                - RETRIEVING
+                - GENERATING
+                - VERIFYING
+          required:
+            - type
+            - stage
+        - type: object
+          properties:
+            type:
+              type: string
+              const: answer
+            message:
+              $ref: "#/components/schemas/CopilotMessage"
+          required:
+            - type
+            - message
+        - type: object
+          properties:
+            type:
+              type: string
+              const: error
+            code:
+              type: string
+            title:
+              type: string
+          required:
+            - type
+            - code
+            - title
+      description: One `data:` line of the text/event-stream response. Stages, then the verified answer, or an error. Unverified model text is never streamed.
+    CopilotTruth:
+      type: string
+      enum:
+        - FACT
+        - INFERENCE
+        - SUGGESTION
+      description: "FACT: states what a cited record says · INFERENCE: reasoning over cited records, marked as such · SUGGESTION: a proposal for the investigator (spec §19.4 truth levels)."
     CopyState:
       type: string
       enum:
@@ -4687,6 +5085,14 @@ components:
       required:
         - title
         - policeStation
+    CreateCopilotSession:
+      type: object
+      properties:
+        caseId:
+          type: string
+          format: uuid
+      required:
+        - caseId
     CreateDossierRequest:
       type: object
       properties:

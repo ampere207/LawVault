@@ -32,3 +32,5 @@ export { anchorRoutes } from './anchors';
 export * from './anchors';
 export { resilienceRoutes } from './resilience';
 export * from './resilience';
+export { copilotRoutes } from './copilot';
+export * from './copilot';

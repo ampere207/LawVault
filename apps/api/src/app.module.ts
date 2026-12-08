@@ -21,6 +21,7 @@ import { LegalModule } from './modules/legal/legal.module';
 import { ResilienceModule } from './modules/resilience/resilience.module';
 import { AnchorModule } from './modules/anchoring/anchor.module';
 import { DossierModule } from './modules/dossier/dossier.module';
+import { CopilotModule } from './modules/copilot/copilot.module';
 
 @Module({
   imports: [
@@ -42,6 +43,7 @@ import { DossierModule } from './modules/dossier/dossier.module';
     AnchorModule,
     ResilienceModule,
     DossierModule,
+    CopilotModule,
     HealthModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: ProblemFilter }],

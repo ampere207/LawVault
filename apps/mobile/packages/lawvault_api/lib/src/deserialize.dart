@@ -16,6 +16,7 @@ import 'package:lawvault_api/src/model/approval_decisions_inner.dart';
 import 'package:lawvault_api/src/model/approval_evidence.dart';
 import 'package:lawvault_api/src/model/approval_list.dart';
 import 'package:lawvault_api/src/model/approval_result.dart';
+import 'package:lawvault_api/src/model/ask_copilot.dart';
 import 'package:lawvault_api/src/model/audit_chain_report.dart';
 import 'package:lawvault_api/src/model/audit_event.dart';
 import 'package:lawvault_api/src/model/audit_page.dart';
@@ -47,6 +48,19 @@ import 'package:lawvault_api/src/model/compliance_report.dart';
 import 'package:lawvault_api/src/model/compliance_report_summary.dart';
 import 'package:lawvault_api/src/model/compliance_result.dart';
 import 'package:lawvault_api/src/model/compliance_result_findings_inner.dart';
+import 'package:lawvault_api/src/model/copilot_action.dart';
+import 'package:lawvault_api/src/model/copilot_action_one_of.dart';
+import 'package:lawvault_api/src/model/copilot_action_one_of1.dart';
+import 'package:lawvault_api/src/model/copilot_action_one_of2.dart';
+import 'package:lawvault_api/src/model/copilot_answer.dart';
+import 'package:lawvault_api/src/model/copilot_citation.dart';
+import 'package:lawvault_api/src/model/copilot_message.dart';
+import 'package:lawvault_api/src/model/copilot_segment.dart';
+import 'package:lawvault_api/src/model/copilot_session.dart';
+import 'package:lawvault_api/src/model/copilot_stream_event.dart';
+import 'package:lawvault_api/src/model/copilot_stream_event_one_of.dart';
+import 'package:lawvault_api/src/model/copilot_stream_event_one_of1.dart';
+import 'package:lawvault_api/src/model/copilot_stream_event_one_of2.dart';
 import 'package:lawvault_api/src/model/correlation_item.dart';
 import 'package:lawvault_api/src/model/correlation_list.dart';
 import 'package:lawvault_api/src/model/correlation_list_counts.dart';
@@ -57,6 +71,7 @@ import 'package:lawvault_api/src/model/correlation_suggestion.dart';
 import 'package:lawvault_api/src/model/create_approval_request.dart';
 import 'package:lawvault_api/src/model/create_capture_request.dart';
 import 'package:lawvault_api/src/model/create_case_request.dart';
+import 'package:lawvault_api/src/model/create_copilot_session.dart';
 import 'package:lawvault_api/src/model/create_dossier_request.dart';
 import 'package:lawvault_api/src/model/create_task_request.dart';
 import 'package:lawvault_api/src/model/create_upload_request.dart';
@@ -251,6 +266,8 @@ ReturnType deserialize<ReturnType, BaseType>(
       return ApprovalResult.fromJson(value as Map<String, dynamic>)
           as ReturnType;
     case 'ApprovalStatus':
+    case 'AskCopilot':
+      return AskCopilot.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'AuditChainReport':
       return AuditChainReport.fromJson(value as Map<String, dynamic>)
           as ReturnType;
@@ -343,6 +360,47 @@ ReturnType deserialize<ReturnType, BaseType>(
             value as Map<String, dynamic>,
           )
           as ReturnType;
+    case 'CopilotAction':
+      return CopilotAction.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'CopilotActionOneOf':
+      return CopilotActionOneOf.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'CopilotActionOneOf1':
+      return CopilotActionOneOf1.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'CopilotActionOneOf2':
+      return CopilotActionOneOf2.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'CopilotAnswer':
+      return CopilotAnswer.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'CopilotCitation':
+      return CopilotCitation.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'CopilotIntent':
+    case 'CopilotMessage':
+      return CopilotMessage.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'CopilotSegment':
+      return CopilotSegment.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'CopilotSession':
+      return CopilotSession.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'CopilotStreamEvent':
+      return CopilotStreamEvent.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'CopilotStreamEventOneOf':
+      return CopilotStreamEventOneOf.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'CopilotStreamEventOneOf1':
+      return CopilotStreamEventOneOf1.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'CopilotStreamEventOneOf2':
+      return CopilotStreamEventOneOf2.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'CopilotTruth':
     case 'CopyState':
     case 'CorrelationItem':
       return CorrelationItem.fromJson(value as Map<String, dynamic>)
@@ -375,6 +433,9 @@ ReturnType deserialize<ReturnType, BaseType>(
           as ReturnType;
     case 'CreateCaseRequest':
       return CreateCaseRequest.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'CreateCopilotSession':
+      return CreateCopilotSession.fromJson(value as Map<String, dynamic>)
           as ReturnType;
     case 'CreateDossierRequest':
       return CreateDossierRequest.fromJson(value as Map<String, dynamic>)
