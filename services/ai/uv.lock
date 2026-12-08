@@ -685,6 +685,7 @@ version = "0.1.0"
 source = { editable = "." }
 default-groups = ["dev", "dossier"]
 dependencies = [
+    { name = "cryptography" },
     { name = "fastapi" },
     { name = "httpx" },
     { name = "neo4j" },
@@ -734,6 +735,7 @@ dossier = [
 
 [package.metadata]
 requires-dist = [
+    { name = "cryptography", specifier = ">=51.0" },
     { name = "fastapi", specifier = ">=0.165,<1" },
     { name = "httpx", specifier = ">=0.29" },
     { name = "neo4j", specifier = ">=5.28" },

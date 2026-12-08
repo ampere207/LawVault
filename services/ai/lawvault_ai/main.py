@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import hmac
 import os
+from collections.abc import Iterator
 from typing import Any
 
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from fastapi import FastAPI, Header, HTTPException, Response
 from pydantic import BaseModel, Field
 
@@ -82,3 +84,85 @@ def dossier_ca(x_lv_service_token: str | None = Header(default=None)) -> Respons
     from lawvault_ai.dossier.pki import ensure_pki
 
     return Response(ensure_pki().ca_cert.read_bytes(), media_type="application/x-pem-file")
+
+
+class CopilotAsk(BaseModel):
+    question: str = Field(min_length=2, max_length=1000)
+    case_id: str = Field(alias="caseId")
+    case_code: str = Field(alias="caseCode")
+
+
+_scope_key: Ed25519PublicKey | None = None
+
+
+def _scope_public_key(refresh: bool = False) -> Ed25519PublicKey:
+    """The API scope-token public key, fetched over the internal network with the service token and cached."""
+    global _scope_key
+    if _scope_key is None or refresh:
+        import httpx
+
+        from lawvault_ai.copilot.scope import load_public_key
+
+        api = os.environ.get("LV_API_URL", "http://127.0.0.1:3000/api/v1").rstrip("/")
+        r = httpx.get(
+            f"{api}/internal/copilot/scope-key",
+            headers={"x-lv-service-token": os.environ.get("AI_SERVICE_TOKEN", "")},
+            timeout=10,
+        )
+        r.raise_for_status()
+        _scope_key = load_public_key(r.json()["publicKeyPem"])
+    return _scope_key
+
+
+@app.post("/copilot/answer")
+def copilot_answer(
+    body: CopilotAsk,
+    x_lv_service_token: str | None = Header(default=None),
+    authorization: str | None = Header(default=None),
+) -> Response:
+    """Grounded copilot answer (spec §16): NDJSON status lines, then one verified answer. API only."""
+    _check_token(x_lv_service_token)
+    import json
+
+    import structlog
+    from fastapi.responses import StreamingResponse
+
+    from lawvault_ai.copilot import orchestrator
+    from lawvault_ai.copilot.llm import from_env
+    from lawvault_ai.copilot.scope import ScopeError, verify
+    from lawvault_ai.copilot.tools import HttpTools
+
+    token = (authorization or "").removeprefix("Bearer ").strip()
+    if not token:
+        raise HTTPException(401, "scope token required")
+    try:
+        try:
+            scope = verify(token, _scope_public_key())
+        except ScopeError as e:
+            if str(e) != "BAD_SIGNATURE":
+                raise
+            # The API may have restarted with a new (dev, ephemeral) key.
+            scope = verify(token, _scope_public_key(refresh=True))
+    except ScopeError as e:
+        raise HTTPException(401, f"scope token rejected: {e}") from None
+    if body.case_id not in scope.cases:
+        raise HTTPException(403, "case not in scope")
+    llm, fallback = from_env()
+    tools = HttpTools(
+        os.environ.get("LV_API_URL", "http://127.0.0.1:3000/api/v1"),
+        os.environ.get("AI_SERVICE_TOKEN", ""),
+        scope.token,
+    )
+    log = structlog.get_logger("copilot")
+
+    def lines() -> Iterator[str]:
+        try:
+            for line in orchestrator.run(body.question, body.case_id, body.case_code, tools, llm, fallback):
+                yield json.dumps(line, ensure_ascii=False) + "\n"
+        except Exception as e:
+            log.error("copilot.failed", error=type(e).__name__)
+            yield json.dumps({"type": "error", "code": "ORCHESTRATOR_FAILED"}) + "\n"
+        finally:
+            tools.close()
+
+    return StreamingResponse(lines(), media_type="application/x-ndjson")
