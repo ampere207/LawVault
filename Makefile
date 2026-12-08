@@ -216,7 +216,11 @@ sim-corrupt: ## P3.7: flip one byte of the S3 replica of one item: make sim-corr
 sim-insider: ## Insider-threat simulation (P4.2)
 	$(call todo,P4.2 Insider-threat alerts)
 
-EVALS := E1 E2 E3 E4 E5 E6 E7 E8 E9
+EVALS := E1 E2 E3 E4 E5 E6 E7 E8
+.PHONY: eval-E9
+eval-E9: ## P4.1 E9 copilot grounding on the running stack (synthetic fixture; E9_LABEL=x names the output)
+	pnpm --filter @lawvault/api build >/dev/null
+	node apps/api/dist/scripts/eval-e9.js; s=$$?; pnpm exec prettier --log-level warn --write 'docs/evaluation/E9-copilot*'; exit $$s
 .PHONY: eval-E10
 eval-E10: ## P3.7 E10 resilience on the running stack: outage / missing / corrupt detected separately, recovered
 	pnpm --filter @lawvault/api build >/dev/null
