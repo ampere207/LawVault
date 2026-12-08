@@ -5,8 +5,10 @@ import 'package:lawvault_mobile/core/design_system/format.dart';
 import 'package:lawvault_mobile/core/design_system/lv_theme.dart';
 import 'package:lawvault_mobile/core/design_system/tokens/lv_tokens.g.dart';
 import 'package:lawvault_mobile/core/widgets/screen_header.dart';
+import 'package:lawvault_mobile/features/auth/application/auth_controller.dart';
 import 'package:lawvault_mobile/features/auth/data/auth_repository.dart';
 import 'package:lawvault_mobile/features/capture/data/capture_repository.dart';
+import 'package:lawvault_mobile/features/copilot/presentation/copilot_sheet.dart';
 import 'package:lawvault_mobile/features/tasks/data/my_tasks.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -178,6 +180,12 @@ class _TaskCardState extends ConsumerState<_TaskCard> {
     }
   }
 
+  /// The copilot is for investigators and supervisors (spec §3 copilot.query); the API enforces it.
+  bool get _canAsk {
+    final auth = ref.watch(authControllerProvider);
+    return auth.hasRole(Role.INVESTIGATOR) || auth.hasRole(Role.SUPERVISOR);
+  }
+
   @override
   Widget build(BuildContext context) {
     final lv = context.lv;
@@ -221,6 +229,19 @@ class _TaskCardState extends ConsumerState<_TaskCard> {
               child: Text(
                 _error!,
                 style: LvType.bodyS.copyWith(color: lv.stateMismatch),
+              ),
+            ),
+          if (_canAsk)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => showCopilotSheet(
+                  context,
+                  caseId: t.caseId,
+                  caseCode: t.caseCode,
+                ),
+                icon: const Icon(LucideIcons.sparkles),
+                label: const Text('Ask copilot about this case'),
               ),
             ),
           if (open && t.can.complete)
