@@ -18,6 +18,7 @@ import { VerificationModule } from './modules/verification/verification.module';
 import { StorageModule } from './modules/storage/storage.module';
 import { TasksModule } from './modules/tasks/tasks.module';
 import { LegalModule } from './modules/legal/legal.module';
+import { AnchorModule } from './modules/anchoring/anchor.module';
 import { DossierModule } from './modules/dossier/dossier.module';
 
 @Module({
@@ -37,6 +38,7 @@ import { DossierModule } from './modules/dossier/dossier.module';
     TasksModule,
     LegalModule,
     VerificationModule,
+    AnchorModule,
     DossierModule,
     HealthModule,
   ],

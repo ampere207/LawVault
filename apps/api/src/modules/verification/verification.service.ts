@@ -7,6 +7,7 @@ import { AuditService } from '../audit/audit.service';
 import { actorFields, CaseAccess, evidenceShared, type Meta } from '../cases/case-access.service';
 import { LedgerPort } from '../ledger/ports';
 import { DossierSigner } from '../dossier/ports';
+import { AnchorService } from '../anchoring/anchor.service';
 import { QrService } from './qr.service';
 
 const invalid = () =>
@@ -28,6 +29,7 @@ export class VerificationService {
     private readonly qr: QrService,
     private readonly ledger: LedgerPort,
     private readonly dossierKey: DossierSigner,
+    private readonly anchors: AnchorService,
   ) {}
 
   async issue(actor: Actor, id: string, meta: Meta) {
@@ -127,7 +129,7 @@ export class VerificationService {
         ? { result: last.result, checkedAt: last.checkedAt.toISOString() }
         : null,
       integrity: ev.integrity,
-      anchor: null as string | null,
+      anchor: await this.anchors.proofForEvidence(ev.id),
     };
   }
 }

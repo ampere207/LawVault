@@ -43,6 +43,8 @@ export const ACTIONS = [
   'users.manage',
   'devices.manage',
   'audit.view',
+  'anchor.view',
+  'anchor.run',
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -112,8 +114,11 @@ function decideForRole(role: Role, action: Action, actor: Actor, c: ResourceCtx)
   // Separation of duties: the system admin never touches evidence content or case data (spec §3.2).
   if (role === 'SYSTEM_ADMIN') {
     switch (action) {
+      // Public anchors (anchor.*) hold Merkle roots and chain tx hashes only, no case data (spec §9.8).
       case 'users.manage':
       case 'devices.manage':
+      case 'anchor.view':
+      case 'anchor.run':
         return allow();
       case 'audit.view':
         return c.auditScope === 'system'
@@ -294,6 +299,12 @@ function decideForRole(role: Role, action: Action, actor: Actor, c: ResourceCtx)
     case 'users.manage':
     case 'devices.manage':
       return null;
+
+    case 'anchor.view':
+      return role === 'SUPERVISOR' || role === 'LEGAL_REVIEWER' ? allow() : null;
+
+    case 'anchor.run':
+      return role === 'SUPERVISOR' ? allow() : null;
 
     case 'audit.view':
       if (role === 'FIELD_OFFICER') return c.auditScope === 'own' ? allow() : deny('AUDIT_SCOPE');

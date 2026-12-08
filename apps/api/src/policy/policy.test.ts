@@ -227,6 +227,8 @@ const MATRIX: Record<Action, Row[]> = {
     ['any', { isCaseMember: true, caseInActorOrg: true }, ['D', 'D', 'D', 'D', 'D', 'A']],
   ],
   'devices.manage': [['any', {}, ['D', 'D', 'D', 'D', 'D', 'A']]],
+  'anchor.view': [['any', {}, ['D', 'D', 'D', 'A', 'A', 'A']]],
+  'anchor.run': [['any', {}, ['D', 'D', 'D', 'A', 'D', 'A']]],
   'audit.view': [
     ['own', { auditScope: 'own' }, ['A', 'D', 'D', 'D', 'D', 'D']],
     ['case, member', { auditScope: 'case', isCaseMember: true }, ['D', 'A', 'A', 'A', 'D', 'D']],

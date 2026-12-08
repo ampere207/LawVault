@@ -29,7 +29,7 @@ abstract class _$PublicVerificationCWProxy {
 
   PublicVerification integrity(PublicVerificationIntegrityEnum integrity);
 
-  PublicVerification anchor(String? anchor);
+  PublicVerification anchor(PublicAnchorProof? anchor);
 
   /// This function **does support** nullification of nullable fields. All `null` values passed to `non-nullable` fields will be ignored. You can also use `PublicVerification(...).copyWith.fieldName(...)` to override fields one at a time with nullification support.
   ///
@@ -48,7 +48,7 @@ abstract class _$PublicVerificationCWProxy {
     int custodyEventCount,
     PublicVerificationLastIntegrityCheck? lastIntegrityCheck,
     PublicVerificationIntegrityEnum integrity,
-    String? anchor,
+    PublicAnchorProof? anchor,
   });
 }
 
@@ -96,7 +96,7 @@ class _$PublicVerificationCWProxyImpl implements _$PublicVerificationCWProxy {
       this(integrity: integrity);
 
   @override
-  PublicVerification anchor(String? anchor) => this(anchor: anchor);
+  PublicVerification anchor(PublicAnchorProof? anchor) => this(anchor: anchor);
 
   @override
   /// This function **does support** nullification of nullable fields. All `null` values passed to `non-nullable` fields will be ignored. You can also use `PublicVerification(...).copyWith.fieldName(...)` to override fields one at a time with nullification support.
@@ -162,7 +162,7 @@ class _$PublicVerificationCWProxyImpl implements _$PublicVerificationCWProxy {
       anchor: anchor == const $CopyWithPlaceholder()
           ? _value.anchor
           // ignore: cast_nullable_to_non_nullable
-          : anchor as String?,
+          : anchor as PublicAnchorProof?,
     );
   }
 }
@@ -232,7 +232,12 @@ PublicVerification _$PublicVerificationFromJson(Map<String, dynamic> json) =>
           'integrity',
           (v) => $enumDecode(_$PublicVerificationIntegrityEnumEnumMap, v),
         ),
-        anchor: $checkedConvert('anchor', (v) => v as String?),
+        anchor: $checkedConvert(
+          'anchor',
+          (v) => v == null
+              ? null
+              : PublicAnchorProof.fromJson(v as Map<String, dynamic>),
+        ),
       );
       return val;
     });
@@ -250,7 +255,7 @@ Map<String, dynamic> _$PublicVerificationToJson(
   'custodyEventCount': instance.custodyEventCount,
   'lastIntegrityCheck': instance.lastIntegrityCheck?.toJson(),
   'integrity': _$PublicVerificationIntegrityEnumEnumMap[instance.integrity]!,
-  'anchor': instance.anchor,
+  'anchor': instance.anchor?.toJson(),
 };
 
 const _$PublicVerificationKindEnumEnumMap = {

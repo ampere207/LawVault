@@ -237,6 +237,14 @@ services:
       TSA_URL: http://tsa:8318/
       TSA_CA_CERT_PATH: /run/lawvault/tsa/ca.pem
       VERIFY_BASE_URL: ${VERIFY_BASE_URL:-http://localhost:4174}
+      # Public anchoring (P3.6). The API reaches the Amoy RPC / OTS calendar over the edge network.
+      ANCHOR_MODE: ${ANCHOR_MODE:-noop}
+      AMOY_RPC_URL: ${AMOY_RPC_URL:-}
+      ANCHOR_CONTRACT: ${ANCHOR_CONTRACT:-}
+      ANCHOR_PRIVATE_KEY: ${ANCHOR_PRIVATE_KEY:-}
+      ANCHOR_INTERVAL: ${ANCHOR_INTERVAL:-3600}
+      ANCHOR_CONFIRMATIONS: ${ANCHOR_CONFIRMATIONS:-5}
+      ANCHOR_FALLBACK: ${ANCHOR_FALLBACK:-ots}
       # Dev runs over http://localhost; production keeps the default (Secure cookies).
       COOKIE_SECURE: 'false'
     # Keys created by scripts/bootstrap-env.sh (owned by the host user; the image runs as uid 1000 `node`).

@@ -5,6 +5,7 @@
  * Generated from apps/api/src/contracts by `make api-client`. Do not edit by hand. Errors are RFC 9457 problem details with a stable `code`. Web clients send `X-CSRF-Token` on refresh; mobile clients send `X-Client: mobile` to receive the refresh token in the body.
  * OpenAPI spec version: 0.1.0
  */
+import type { PublicAnchorProof } from './publicAnchorProof.ts';
 import type { PublicDossierVerificationKind } from './publicDossierVerificationKind.ts';
 import type { PublicDossierVerificationLedger } from './publicDossierVerificationLedger.ts';
 
@@ -23,6 +24,6 @@ export interface PublicDossierVerification {
   blockers: number;
   warnings: number;
   ledger: PublicDossierVerificationLedger;
-  /** @nullable */
-  anchor: string | null;
+  /** Inclusion proof of the dossier registration in a public anchor batch; null until batched. */
+  anchor: PublicAnchorProof | null;
 }

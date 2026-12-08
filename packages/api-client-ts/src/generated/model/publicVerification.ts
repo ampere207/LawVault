@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { MediaType } from './mediaType.ts';
+import type { PublicAnchorProof } from './publicAnchorProof.ts';
 import type { PublicVerificationIntegrity } from './publicVerificationIntegrity.ts';
 import type { PublicVerificationKind } from './publicVerificationKind.ts';
 import type { PublicVerificationLastIntegrityCheck } from './publicVerificationLastIntegrityCheck.ts';
@@ -22,9 +23,6 @@ export interface PublicVerification {
   custodyEventCount: number;
   lastIntegrityCheck: PublicVerificationLastIntegrityCheck;
   integrity: PublicVerificationIntegrity;
-  /**
-   * Public anchor reference; null until P3.6.
-   * @nullable
-   */
-  anchor: string | null;
+  /** Inclusion proof of the registration event in a public anchor batch; null until batched. */
+  anchor: PublicAnchorProof | null;
 }

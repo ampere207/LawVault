@@ -13,7 +13,29 @@ export interface PublicVerification {
   custodyEventCount: number;
   lastIntegrityCheck: { result: 'PASS' | 'FAIL' | 'UNAVAILABLE'; checkedAt: string } | null;
   integrity: 'VERIFIED' | 'UNVERIFIED' | 'MISMATCH' | 'UNAVAILABLE';
-  anchor: string | null;
+  anchor: PublicAnchorProof | null;
+}
+/** PublicAnchorProof: inclusion of one ledger event in a public anchor batch (spec §9.8). */
+export interface PublicAnchorProof {
+  batchId: number;
+  network: 'POLYGON_AMOY' | 'OTS' | 'NOOP';
+  status: 'PENDING' | 'SUBMITTED' | 'CONFIRMED' | 'RECORDING' | 'RECORDED' | 'FAILED';
+  merkleRoot: string;
+  txHash: string | null;
+  chainId: number | null;
+  contract: string | null;
+  explorerUrl: string | null;
+  anchoredAt: string | null;
+  fields: {
+    txId: string;
+    blockNumber: number | null;
+    eventType: string;
+    evidenceId: string;
+    seq: number;
+    sha256?: string;
+  };
+  leaf: string;
+  proof: Array<{ sibling: string; position: 'left' | 'right' }>;
 }
 export interface PublicKey {
   kid: string;
@@ -34,7 +56,7 @@ export interface PublicDossierVerification {
   blockers: number;
   warnings: number;
   ledger: PublicVerification['ledger'];
-  anchor: string | null;
+  anchor: PublicAnchorProof | null;
 }
 
 export class ApiError extends Error {

@@ -19,7 +19,7 @@ abstract class _$DossierManifestItemsInnerCWProxy {
 
   DossierManifestItemsInner lastCustodySeq(int lastCustodySeq);
 
-  DossierManifestItemsInner anchor(String? anchor);
+  DossierManifestItemsInner anchor(DossierManifestItemsInnerAnchor? anchor);
 
   /// This function **does support** nullification of nullable fields. All `null` values passed to `non-nullable` fields will be ignored. You can also use `DossierManifestItemsInner(...).copyWith.fieldName(...)` to override fields one at a time with nullification support.
   ///
@@ -34,7 +34,7 @@ abstract class _$DossierManifestItemsInnerCWProxy {
     String? ledgerTx,
     int custodyEvents,
     int lastCustodySeq,
-    String? anchor,
+    DossierManifestItemsInnerAnchor? anchor,
   });
 }
 
@@ -68,7 +68,8 @@ class _$DossierManifestItemsInnerCWProxyImpl
       this(lastCustodySeq: lastCustodySeq);
 
   @override
-  DossierManifestItemsInner anchor(String? anchor) => this(anchor: anchor);
+  DossierManifestItemsInner anchor(DossierManifestItemsInnerAnchor? anchor) =>
+      this(anchor: anchor);
 
   @override
   /// This function **does support** nullification of nullable fields. All `null` values passed to `non-nullable` fields will be ignored. You can also use `DossierManifestItemsInner(...).copyWith.fieldName(...)` to override fields one at a time with nullification support.
@@ -114,7 +115,7 @@ class _$DossierManifestItemsInnerCWProxyImpl
       anchor: anchor == const $CopyWithPlaceholder()
           ? _value.anchor
           // ignore: cast_nullable_to_non_nullable
-          : anchor as String?,
+          : anchor as DossierManifestItemsInnerAnchor?,
     );
   }
 }
@@ -155,7 +156,12 @@ DossierManifestItemsInner _$DossierManifestItemsInnerFromJson(
       'lastCustodySeq',
       (v) => (v as num).toInt(),
     ),
-    anchor: $checkedConvert('anchor', (v) => v as String?),
+    anchor: $checkedConvert(
+      'anchor',
+      (v) => v == null
+          ? null
+          : DossierManifestItemsInnerAnchor.fromJson(v as Map<String, dynamic>),
+    ),
   );
   return val;
 });
@@ -169,5 +175,5 @@ Map<String, dynamic> _$DossierManifestItemsInnerToJson(
   'ledgerTx': instance.ledgerTx,
   'custodyEvents': instance.custodyEvents,
   'lastCustodySeq': instance.lastCustodySeq,
-  'anchor': instance.anchor,
+  'anchor': instance.anchor?.toJson(),
 };

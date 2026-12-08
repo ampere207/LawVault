@@ -8,6 +8,60 @@
 import * as zod from 'zod';
 
 /**
+ * @summary Public (no login, rate-limited): inclusion proof of one leaf in an anchored batch.
+ */
+export const publicAnchorProofPathBatchIdMin = 1;
+
+export const publicAnchorProofPathLeafRegExp = new RegExp('^[0-9a-f]{64}$');
+
+export const PublicAnchorProofParams = zod.object({
+  batchId: zod.int().min(publicAnchorProofPathBatchIdMin),
+  leaf: zod.string().regex(publicAnchorProofPathLeafRegExp),
+});
+
+export const publicAnchorProofResponseMerkleRootRegExp = new RegExp('^[0-9a-f]{64}$');
+export const publicAnchorProofResponseFieldsSha256RegExp = new RegExp('^[0-9a-f]{64}$');
+export const publicAnchorProofResponseLeafRegExp = new RegExp('^[0-9a-f]{64}$');
+export const publicAnchorProofResponseProofItemSiblingRegExp = new RegExp('^[0-9a-f]{64}$');
+
+export const PublicAnchorProofResponse = zod.object({
+  batchId: zod.int(),
+  network: zod
+    .enum(['POLYGON_AMOY', 'OTS', 'NOOP'])
+    .describe('NOOP: development only, the root was published nowhere.'),
+  status: zod
+    .enum(['PENDING', 'SUBMITTED', 'CONFIRMED', 'RECORDING', 'RECORDED', 'FAILED'])
+    .describe(
+      'PENDING built · SUBMITTED chain tx sent · CONFIRMED enough confirmations (or OTS calendar receipt) · RECORDING / RECORDED the anchor record on the LawVault ledger · FAILED needs a person.',
+    ),
+  merkleRoot: zod.string().regex(publicAnchorProofResponseMerkleRootRegExp),
+  txHash: zod.string().nullable(),
+  chainId: zod.union([zod.int(), zod.null()]),
+  contract: zod.string().nullable(),
+  explorerUrl: zod.string().nullable(),
+  anchoredAt: zod
+    .union([zod.iso.datetime({ offset: true }), zod.null()])
+    .describe('When the chain confirmed the batch.'),
+  fields: zod
+    .object({
+      txId: zod.string(),
+      blockNumber: zod.union([zod.int(), zod.null()]),
+      eventType: zod.string(),
+      evidenceId: zod.uuid(),
+      seq: zod.int(),
+      sha256: zod.string().regex(publicAnchorProofResponseFieldsSha256RegExp).optional(),
+    })
+    .describe('The ledger-event fields the leaf commits to: leaf = SHA-256(JCS(fields)).'),
+  leaf: zod.string().regex(publicAnchorProofResponseLeafRegExp),
+  proof: zod.array(
+    zod.object({
+      sibling: zod.string().regex(publicAnchorProofResponseProofItemSiblingRegExp),
+      position: zod.enum(['left', 'right']),
+    }),
+  ),
+});
+
+/**
  * @summary Public (no login, rate-limited): registered hashes of the dossier a QR token names, checked against the ledger.
  */
 export const publicVerifyDossierPathTokenMin = 20;
@@ -20,6 +74,12 @@ export const PublicVerifyDossierParams = zod.object({
 export const publicVerifyDossierResponsePdfSha256RegExp = new RegExp('^[0-9a-f]{64}$');
 export const publicVerifyDossierResponseManifestSha256RegExp = new RegExp('^[0-9a-f]{64}$');
 export const publicVerifyDossierResponseSignerCertSha256RegExp = new RegExp('^[0-9a-f]{64}$');
+export const publicVerifyDossierResponseAnchorOneMerkleRootRegExp = new RegExp('^[0-9a-f]{64}$');
+export const publicVerifyDossierResponseAnchorOneFieldsSha256RegExp = new RegExp('^[0-9a-f]{64}$');
+export const publicVerifyDossierResponseAnchorOneLeafRegExp = new RegExp('^[0-9a-f]{64}$');
+export const publicVerifyDossierResponseAnchorOneProofItemSiblingRegExp = new RegExp(
+  '^[0-9a-f]{64}$',
+);
 
 export const PublicVerifyDossierResponse = zod.object({
   kind: zod.enum(['DOSSIER']),
@@ -38,7 +98,52 @@ export const PublicVerifyDossierResponse = zod.object({
       .describe('CONFIRMED: the ledger record holds these PDF and manifest hashes right now.'),
     txId: zod.string().nullable(),
   }),
-  anchor: zod.string().nullable(),
+  anchor: zod
+    .union([
+      zod.object({
+        batchId: zod.int(),
+        network: zod
+          .enum(['POLYGON_AMOY', 'OTS', 'NOOP'])
+          .describe('NOOP: development only, the root was published nowhere.'),
+        status: zod
+          .enum(['PENDING', 'SUBMITTED', 'CONFIRMED', 'RECORDING', 'RECORDED', 'FAILED'])
+          .describe(
+            'PENDING built · SUBMITTED chain tx sent · CONFIRMED enough confirmations (or OTS calendar receipt) · RECORDING / RECORDED the anchor record on the LawVault ledger · FAILED needs a person.',
+          ),
+        merkleRoot: zod.string().regex(publicVerifyDossierResponseAnchorOneMerkleRootRegExp),
+        txHash: zod.string().nullable(),
+        chainId: zod.union([zod.int(), zod.null()]),
+        contract: zod.string().nullable(),
+        explorerUrl: zod.string().nullable(),
+        anchoredAt: zod
+          .union([zod.iso.datetime({ offset: true }), zod.null()])
+          .describe('When the chain confirmed the batch.'),
+        fields: zod
+          .object({
+            txId: zod.string(),
+            blockNumber: zod.union([zod.int(), zod.null()]),
+            eventType: zod.string(),
+            evidenceId: zod.uuid(),
+            seq: zod.int(),
+            sha256: zod
+              .string()
+              .regex(publicVerifyDossierResponseAnchorOneFieldsSha256RegExp)
+              .optional(),
+          })
+          .describe('The ledger-event fields the leaf commits to: leaf = SHA-256(JCS(fields)).'),
+        leaf: zod.string().regex(publicVerifyDossierResponseAnchorOneLeafRegExp),
+        proof: zod.array(
+          zod.object({
+            sibling: zod.string().regex(publicVerifyDossierResponseAnchorOneProofItemSiblingRegExp),
+            position: zod.enum(['left', 'right']),
+          }),
+        ),
+      }),
+      zod.null(),
+    ])
+    .describe(
+      'Inclusion proof of the dossier registration in a public anchor batch; null until batched.',
+    ),
 });
 
 /**
@@ -65,6 +170,11 @@ export const PublicVerifyParams = zod.object({
   token: zod.string().min(publicVerifyPathTokenMin).max(publicVerifyPathTokenMax),
 });
 
+export const publicVerifyResponseAnchorOneMerkleRootRegExp = new RegExp('^[0-9a-f]{64}$');
+export const publicVerifyResponseAnchorOneFieldsSha256RegExp = new RegExp('^[0-9a-f]{64}$');
+export const publicVerifyResponseAnchorOneLeafRegExp = new RegExp('^[0-9a-f]{64}$');
+export const publicVerifyResponseAnchorOneProofItemSiblingRegExp = new RegExp('^[0-9a-f]{64}$');
+
 export const PublicVerifyResponse = zod.object({
   kind: zod.enum(['EVIDENCE']),
   code: zod.string(),
@@ -87,5 +197,47 @@ export const PublicVerifyResponse = zod.object({
     zod.null(),
   ]),
   integrity: zod.enum(['VERIFIED', 'UNVERIFIED', 'MISMATCH', 'UNAVAILABLE']),
-  anchor: zod.string().nullable().describe('Public anchor reference; null until P3.6.'),
+  anchor: zod
+    .union([
+      zod.object({
+        batchId: zod.int(),
+        network: zod
+          .enum(['POLYGON_AMOY', 'OTS', 'NOOP'])
+          .describe('NOOP: development only, the root was published nowhere.'),
+        status: zod
+          .enum(['PENDING', 'SUBMITTED', 'CONFIRMED', 'RECORDING', 'RECORDED', 'FAILED'])
+          .describe(
+            'PENDING built · SUBMITTED chain tx sent · CONFIRMED enough confirmations (or OTS calendar receipt) · RECORDING / RECORDED the anchor record on the LawVault ledger · FAILED needs a person.',
+          ),
+        merkleRoot: zod.string().regex(publicVerifyResponseAnchorOneMerkleRootRegExp),
+        txHash: zod.string().nullable(),
+        chainId: zod.union([zod.int(), zod.null()]),
+        contract: zod.string().nullable(),
+        explorerUrl: zod.string().nullable(),
+        anchoredAt: zod
+          .union([zod.iso.datetime({ offset: true }), zod.null()])
+          .describe('When the chain confirmed the batch.'),
+        fields: zod
+          .object({
+            txId: zod.string(),
+            blockNumber: zod.union([zod.int(), zod.null()]),
+            eventType: zod.string(),
+            evidenceId: zod.uuid(),
+            seq: zod.int(),
+            sha256: zod.string().regex(publicVerifyResponseAnchorOneFieldsSha256RegExp).optional(),
+          })
+          .describe('The ledger-event fields the leaf commits to: leaf = SHA-256(JCS(fields)).'),
+        leaf: zod.string().regex(publicVerifyResponseAnchorOneLeafRegExp),
+        proof: zod.array(
+          zod.object({
+            sibling: zod.string().regex(publicVerifyResponseAnchorOneProofItemSiblingRegExp),
+            position: zod.enum(['left', 'right']),
+          }),
+        ),
+      }),
+      zod.null(),
+    ])
+    .describe(
+      'Inclusion proof of the registration event in a public anchor batch; null until batched.',
+    ),
 });

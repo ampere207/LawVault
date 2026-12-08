@@ -17,28 +17,13 @@ import {
   type PublicKey,
   type PublicVerification,
 } from './api';
+import { anchorCard, anchorSummary } from './anchor';
+import { h, result, type Child } from './dom';
 
 const app = document.getElementById('app') ?? document.body;
 
-type Child = Node | string | null | false | undefined;
-/** Tiny element builder: text only goes through textContent, never HTML. */
-function h(tag: string, attrs: Record<string, string> = {}, ...children: Child[]): HTMLElement {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
-  for (const c of children) if (c) el.append(c);
-  return el;
-}
 const show = (...nodes: Child[]) =>
   app.replaceChildren(...nodes.filter((n): n is Node | string => !!n));
-
-function result(kind: 'ok' | 'bad' | 'wait' | 'off', title: string, body: string) {
-  return h(
-    'section',
-    { class: `result ${kind}`, role: kind === 'bad' ? 'alert' : 'status' },
-    h('h2', {}, title),
-    h('p', {}, body),
-  );
-}
 
 function home(note?: string) {
   document.title = 'LawVault · Verify a record';
@@ -182,7 +167,7 @@ async function verifyPage(token: string) {
       h('dt', {}, 'Last integrity check'),
       h('dd', {}, integrity ? `${integrity.result} · ${fmtDate(integrity.checkedAt)}` : 'None yet'),
       h('dt', {}, 'Public anchor'),
-      h('dd', {}, facts.anchor ?? 'Not anchored yet'),
+      h('dd', {}, anchorSummary(facts.anchor)),
     ),
     facts.integrity === 'MISMATCH'
       ? result(
@@ -192,7 +177,7 @@ async function verifyPage(token: string) {
         )
       : null,
   );
-  show(details, dropZone(facts));
+  show(details, dropZone(facts), anchorCard(facts.anchor, facts.sha256));
 }
 
 function dropZone(facts: PublicVerification) {
@@ -298,7 +283,7 @@ function dossierPage(d: PublicDossierVerification, keys: PublicKey[]) {
       h('dt', {}, 'Ledger transaction'),
       h('dd', { class: 'mono' }, d.ledger.txId ?? '—'),
       h('dt', {}, 'Public anchor'),
-      h('dd', {}, d.anchor ?? 'Not anchored yet'),
+      h('dd', {}, anchorSummary(d.anchor)),
     ),
     h(
       'p',
@@ -378,7 +363,7 @@ function dossierPage(d: PublicDossierVerification, keys: PublicKey[]) {
       ];
     },
   );
-  show(details, pdfCheck, manifestCheck);
+  show(details, pdfCheck, manifestCheck, anchorCard(d.anchor, d.manifestSha256));
 }
 
 /** A file picker / drop target whose result is computed locally by `check`. */

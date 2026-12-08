@@ -269,7 +269,19 @@ export const GetDossierManifestResponse = zod.object({
         ledgerTx: zod.string().nullable(),
         custodyEvents: zod.int(),
         lastCustodySeq: zod.int(),
-        anchor: zod.string().nullable(),
+        anchor: zod
+          .union([
+            zod.object({
+              batchId: zod.int(),
+              root: zod.string(),
+              network: zod.enum(['polygon-amoy', 'opentimestamps']),
+              tx: zod.string().nullable(),
+            }),
+            zod.null(),
+          ])
+          .describe(
+            'Public anchor batch covering the item registration, if published when generated.',
+          ),
       }),
     ),
     warnings: zod.array(

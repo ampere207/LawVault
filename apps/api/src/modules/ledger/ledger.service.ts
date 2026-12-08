@@ -184,6 +184,17 @@ export class LedgerService implements OnApplicationBootstrap, OnModuleDestroy {
           },
         });
       }
+      if (row.fn === 'RecordAnchor') {
+        const d = r as unknown as { txId?: string; recordedAt?: string };
+        await tx.anchor.updateMany({
+          where: { outboxId: row.id, status: 'RECORDING' },
+          data: {
+            status: 'RECORDED',
+            ledgerTxId: d.txId ?? out.txId,
+            recordedAt: d.recordedAt ? new Date(d.recordedAt) : new Date(),
+          },
+        });
+      }
       if (r.approval) await this.mirrorApproval(tx, r.approval);
       if (!r.event || !r.evidence) return;
       const ev = r.event;

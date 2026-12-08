@@ -4,6 +4,7 @@
 
 // ignore_for_file: unused_element
 import 'package:lawvault_api/src/model/public_verification_last_integrity_check.dart';
+import 'package:lawvault_api/src/model/public_anchor_proof.dart';
 import 'package:lawvault_api/src/model/public_verification_ledger.dart';
 import 'package:lawvault_api/src/model/media_type.dart';
 import 'package:copy_with_extension/copy_with_extension.dart';
@@ -74,9 +75,9 @@ class PublicVerification {
   @JsonKey(name: r'integrity', required: true, includeIfNull: false)
   final PublicVerificationIntegrityEnum integrity;
 
-  /// Public anchor reference; null until P3.6.
+  /// Inclusion proof of the registration event in a public anchor batch; null until batched.
   @JsonKey(name: r'anchor', required: true, includeIfNull: true)
-  final String? anchor;
+  final PublicAnchorProof? anchor;
 
   @override
   bool operator ==(Object other) =>

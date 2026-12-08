@@ -8,7 +8,7 @@
 - **Phase:** 3 — Legal & workspace (started 2026-12-07, maintainer decision; Phase 2 review scope unchanged)
 - **Milestone:** P3.1, P3.2 done 2026-12-07; P3.3: all six Acts and NCRB old→new tables loaded 2026-12-08; only
   E8 (gold questions need legal input) left. P3.4 done 2026-12-08 (browser review of the two new screens
-  pending). P3.5 Dossier done 2026-12-08. Next: P3.6 Public anchoring.
+  pending). P3.5 Dossier and P3.6 Public anchoring done 2026-12-08. Next: P3.7 Resilience monitor.
 - **Process (2026-12-03, maintainer request):** speed first — only this file is kept current; full test suites run at the end of each phase, typecheck before each commit.
 - **Branch:** `main` (no feature branches)
 - **Handoff:** see `docs/HANDOFF.md` for the detailed done/left list and known issues.
@@ -44,7 +44,7 @@
 - [x] **P3.4 §63 certificate & compliance checker** — `make compliance-check`, `test/compliance.e2e.test.ts`,
       `src/modules/legal/{compliance,sec63}/*.test.ts`, web `features/legal/compliance.test.tsx`
 - [x] **P3.5 Dossier** — `make dossier-check`, `test/dossier.e2e.test.ts`, AI `tests/test_dossier.py`
-- [ ] P3.6 Public anchoring
+- [x] **P3.6 Public anchoring** — `make anchor-check` (Amoy), `test/anchoring.e2e.test.ts`, contract `0x511b…eb4f`
 - [ ] P3.7 Resilience monitor
 
 ## Phase 4 — Copilot & validation (Months 6–7)
@@ -164,6 +164,64 @@ correlation-train` once per machine before `make ai-worker`.
   (`PG_HOST_PORT`, `REDIS_HOST_PORT`).
 
 ## Session log
+
+### 2026-12-08 — P3.6 Public anchoring
+
+- **Contract** `blockchain/anchor/src/LawVaultAnchor.sol` (Foundry, 5 tests: owner-only, write-once per batch,
+  event). Deployed by `make anchor-deploy` (Node/ethers script; reads the key from `infra/.env`, never prints it,
+  refuses to redeploy without `--force`) to **Polygon Amoy at `0x511b599a3d8b77d5c14ee7234b1f398cde1beb4f`**
+  (deploy tx `0x86760bd8…67cb`). Deviation: the contract also refuses an all-zero root (`empty root`), so "no
+  root" and "a root" cannot be confused when reading `roots[batchId]`.
+- **API** `apps/api/src/modules/anchoring`:
+  - Leaves are CustodyEvents and registered Dossiers not yet in a batch: leaf = SHA-256(JCS({txId,
+    blockNumber, eventType, evidenceId, seq, sha256?})), where `sha256` is the item hash for (DERIVATIVE_)REGISTERED
+    and the manifest hash for `DOSSIER_REGISTERED`.
+  - RFC 6962 tree (`merkle.ts`), checked against the shared `test-vectors/merkle.json` in TS (API + lv-crypto-ts).
+  - The batch (leaves, proofs and root) is frozen in `Anchor`/`AnchorLeaf` before anything is published. DB
+    triggers: leaves are append-only; a batch's root, count and range are write-once, and nothing is deleted.
+  - States: PENDING → SUBMITTED (tx sent) → CONFIRMED (≥ `ANCHOR_CONFIRMATIONS` blocks and `roots[batchId]` read
+    back from the contract) → RECORDING → RECORDED (`RecordAnchor` on Fabric via the outbox). FAILED needs a
+    person (another root already in that batch id, a reverted tx, or the ledger refused the record).
+  - Retries are idempotent: before sending, the contract is asked whether the batch id already holds this root.
+  - After 3 failed submits a pending batch goes to the **OpenTimestamps** fallback (`ANCHOR_FALLBACK=ots`).
+  - Ports: `PolygonAnchor` / `OpenTimestampsAnchor` / `NoopAnchor`. `ANCHOR_INTERVAL` timer (3600 s) plus a
+    20 s confirmation poll.
+  - Endpoints: `GET /anchors` (supervisor, court, admin), `POST /admin/anchors/run` ("Anchor now": supervisor,
+    admin; new policy actions `anchor.view` / `anchor.run` with matrix tests), and public
+    `GET /public/anchors/{batchId}/proof/{leaf}`.
+  - The QR verify and dossier verify answers now carry the proof object (`anchor` was a string placeholder).
+  - Dossier manifest items and the PDF's anchors section use any public batch that already covers the items.
+- **Chaincode** `RecordAnchor` / `GetAnchor` (network POLYGON_AMOY/OTS, 0x tx hash for Amoy); deployed with
+  `make fabric-up`.
+- **Portal:** "Public anchor" card → **Verify on public chain**:
+  1. recompute the leaf from the fields and check it names the registered hash;
+  2. fold the proof;
+  3. `eth_chainId` + `eth_call roots(uint64)` against a public Amoy RPC (`VITE_AMOY_RPC_URL`, default
+     publicnode), not through LawVault;
+  4. ✓ Anchored on Polygon Amoy, with contract and tx explorer links.
+
+  OTS batches show "calendar receipt only".
+
+- **Web:** Anchors page (nav, supervisor/court/admin) with batch states, explorer links, errors and Anchor now.
+- **Acceptance:** `make anchor-check` (live stack, real Amoy) passed:
+  - batch 1 (59 events) was sent to Amoy, confirmed and recorded on Fabric;
+  - the public proof's leaf names the file hash and folds to the root;
+  - `roots[1]` read from Amoy equals the root.
+
+  Explorer: https://amoy.polygonscan.com/tx/0xcf975ef037f9f5cacdb5c548062ce5dbca2028e547b85eced027b2eb0738c324.
+  Checked in the browser on the portal (no login needed): "✓ Anchored on Polygon Amoy" with both explorer links.
+  Tests: `test/anchoring.e2e.test.ts` (roles and 403s, noop batch, public proof, fake-chain path to RECORDED,
+  OTS fallback, conflicting root → FAILED, DB guards), `src/modules/anchoring/*.test.ts`, web
+  `features/anchors/anchors.test.tsx`.
+
+- **Not done / limits:**
+  - OTS receipts are not upgraded to Bitcoin attestations (`ots upgrade`), and the portal cannot check them.
+  - Audit-batch roots (spec §11.6) are not yet included in anchoring.
+  - The proof-by-tx lookup on a lost reply scans only the last 9 000 blocks.
+  - Chaincode coverage is 75.8 % (spec target 85 %).
+  - The Anchors web page was not reviewed in a browser (needs the maintainer's sign-in).
+  - Amoy is a testnet: the anchor shows the batch existed when it was anchored, on a test network, and says
+    nothing about whether evidence content is true.
 
 ### 2026-12-08 — P3.5 Case dossier
 

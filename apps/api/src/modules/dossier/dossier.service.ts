@@ -1,3 +1,4 @@
+import { AnchorService } from '../anchoring/anchor.service';
 import { Injectable, Logger } from '@nestjs/common';
 import canonicalize from 'canonicalize';
 import { createHash } from 'node:crypto';
@@ -12,7 +13,7 @@ import type {
   DossierManifestSchema,
   DossierSchema,
 } from '../../contracts/dossier';
-import type { Dossier, Prisma } from '../../generated/prisma/client';
+import type { Anchor, Dossier, Prisma } from '../../generated/prisma/client';
 import { uuidv7 } from '../../infra/ids';
 import { PrismaService } from '../../infra/prisma.service';
 import type { Actor } from '../../policy/policy';
@@ -68,6 +69,7 @@ export class DossierService {
     private readonly ledger: LedgerPort,
     private readonly qr: QrService,
     private readonly tsa: TsaPort,
+    private readonly anchors: AnchorService,
   ) {}
 
   verifyUrl(d: Pick<Dossier, 'id' | 'contentSha256'>) {
@@ -100,6 +102,20 @@ export class DossierService {
         'A dossier needs at least one evidence item.',
       );
     const ids = evs.map((e) => e.id);
+    // Public anchors that already cover these items' registration events (spec §15.2 item 10).
+    const anchored = await this.anchors.summaries(ids);
+    const anchorRows = [...new Map([...anchored.values()].map((a) => [a.batchId, a])).values()]
+      .sort((a, b) => a.batchId - b.batchId)
+      .map((a) => ({
+        batchId: String(a.batchId),
+        network:
+          a.network === 'POLYGON_AMOY'
+            ? 'Polygon Amoy (testnet)'
+            : 'OpenTimestamps (calendar receipt)',
+        root: a.merkleRoot,
+        tx: a.txHash ?? 'calendar receipt, Bitcoin attestation pending',
+        explorer: this.anchors.explorerUrl(a) ?? '',
+      }));
 
     const [custody, links, correlations, anomalies, certs, compliance, me] = await Promise.all([
       this.db.custodyEvent.findMany({ where: { evidenceId: { in: ids } } }),
@@ -240,7 +256,7 @@ export class DossierService {
         fields: x.fields as FieldValues,
       })),
       sec63: sec63Template(),
-      anchors: [],
+      anchors: anchorRows,
     });
 
     // contentSha256 covers the model before the verify link, its own value and the TSA stamp are filled in.
@@ -300,7 +316,7 @@ export class DossierService {
         ledgerTx: e.registeredTxId,
         custodyEvents: lastSeq.get(e.id)?.n ?? 0,
         lastCustodySeq: lastSeq.get(e.id)?.max ?? 0,
-        anchor: null,
+        anchor: manifestAnchor(anchored.get(e.id)),
       })),
       warnings,
     };
@@ -538,7 +554,7 @@ export class DossierService {
       blockers: d.blockers,
       warnings: d.warnings,
       ledger,
-      anchor: null as string | null,
+      anchor: await this.anchors.proofForDossier(d.id),
     };
   }
 
@@ -572,4 +588,15 @@ export class DossierService {
       verifyUrl: this.verifyUrl(d),
     };
   }
+}
+
+/** Manifest form of an anchor (spec §15.2 example). */
+function manifestAnchor(a: Anchor | undefined) {
+  if (!a) return null;
+  return {
+    batchId: a.batchId,
+    root: `0x${a.merkleRoot}`,
+    network: a.network === 'POLYGON_AMOY' ? ('polygon-amoy' as const) : ('opentimestamps' as const),
+    tx: a.txHash,
+  };
 }

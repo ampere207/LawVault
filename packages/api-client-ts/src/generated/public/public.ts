@@ -18,7 +18,13 @@ import type {
   UseQueryResult,
 } from '@tanstack/react-query';
 
-import type { Problem, PublicDossierVerification, PublicKeys, PublicVerification } from '../model';
+import type {
+  Problem,
+  PublicAnchorProof,
+  PublicDossierVerification,
+  PublicKeys,
+  PublicVerification,
+} from '../model';
 
 import { lvFetch } from '../../http.ts';
 
@@ -38,6 +44,138 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getPublicAnchorProofUrl = (batchId: number, leaf: string) => {
+  return `/public/anchors/${batchId}/proof/${leaf}`;
+};
+
+/**
+ * @summary Public (no login, rate-limited): inclusion proof of one leaf in an anchored batch.
+ */
+export const publicAnchorProof = async (
+  batchId: number,
+  leaf: string,
+  options?: Parameters<typeof lvFetch>[1],
+): Promise<PublicAnchorProof> => {
+  return lvFetch<PublicAnchorProof>(getPublicAnchorProofUrl(batchId, leaf), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getPublicAnchorProofQueryKey = (batchId: number, leaf: string) => {
+  return [`/public/anchors/${batchId}/proof/${leaf}`] as const;
+};
+
+export const getPublicAnchorProofQueryOptions = <
+  TData = Awaited<ReturnType<typeof publicAnchorProof>>,
+  TError = Problem,
+>(
+  batchId: number,
+  leaf: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof publicAnchorProof>>, TError, TData>>;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getPublicAnchorProofQueryKey(batchId, leaf);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof publicAnchorProof>>> = ({ signal }) =>
+    publicAnchorProof(batchId, leaf, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: batchId !== null && batchId !== undefined && leaf !== null && leaf !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof publicAnchorProof>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type PublicAnchorProofQueryResult = NonNullable<
+  Awaited<ReturnType<typeof publicAnchorProof>>
+>;
+export type PublicAnchorProofQueryError = Problem;
+
+/** @summary Public (no login, rate-limited): inclusion proof of one leaf in an anchored batch. */
+export function usePublicAnchorProof<
+  TData = Awaited<ReturnType<typeof publicAnchorProof>>,
+  TError = Problem,
+>(
+  batchId: number,
+  leaf: string,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof publicAnchorProof>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof publicAnchorProof>>,
+          TError,
+          Awaited<ReturnType<typeof publicAnchorProof>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Public (no login, rate-limited): inclusion proof of one leaf in an anchored batch. */
+export function usePublicAnchorProof<
+  TData = Awaited<ReturnType<typeof publicAnchorProof>>,
+  TError = Problem,
+>(
+  batchId: number,
+  leaf: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof publicAnchorProof>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof publicAnchorProof>>,
+          TError,
+          Awaited<ReturnType<typeof publicAnchorProof>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Public (no login, rate-limited): inclusion proof of one leaf in an anchored batch. */
+export function usePublicAnchorProof<
+  TData = Awaited<ReturnType<typeof publicAnchorProof>>,
+  TError = Problem,
+>(
+  batchId: number,
+  leaf: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof publicAnchorProof>>, TError, TData>>;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Public (no login, rate-limited): inclusion proof of one leaf in an anchored batch. */
+export function usePublicAnchorProof<
+  TData = Awaited<ReturnType<typeof publicAnchorProof>>,
+  TError = Problem,
+>(
+  batchId: number,
+  leaf: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof publicAnchorProof>>, TError, TData>>;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getPublicAnchorProofQueryOptions(batchId, leaf, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export const getPublicVerifyDossierUrl = (token: string) => {
   return `/public/dossiers/verify/${token}`;

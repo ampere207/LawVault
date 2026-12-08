@@ -9,6 +9,7 @@ import 'package:lawvault_api/src/auth/bearer_auth.dart';
 import 'package:lawvault_api/src/auth/oauth.dart';
 import 'package:lawvault_api/src/api/admin_api.dart';
 import 'package:lawvault_api/src/api/analysis_api.dart';
+import 'package:lawvault_api/src/api/anchors_api.dart';
 import 'package:lawvault_api/src/api/anomalies_api.dart';
 import 'package:lawvault_api/src/api/approvals_api.dart';
 import 'package:lawvault_api/src/api/audit_api.dart';
@@ -160,6 +161,12 @@ class LawvaultApi {
   /// by doing that all interceptors will not be executed
   AnalysisApi getAnalysisApi() {
     return AnalysisApi(dio);
+  }
+
+  /// Get AnchorsApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  AnchorsApi getAnchorsApi() {
+    return AnchorsApi(dio);
   }
 
   /// Get AnomaliesApi instance, base route and serializer can be overridden by a given but be careful,

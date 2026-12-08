@@ -9,6 +9,30 @@ servers:
 security:
   - bearer: []
 paths:
+  /admin/anchors/run:
+    post:
+      operationId: runAnchor
+      summary: "Anchor now: batch the ledger events not yet anchored and publish the Merkle root."
+      tags:
+        - anchors
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnchorRun"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, ANCHOR_BUSY."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - ANCHOR_BUSY
   /admin/users:
     get:
       operationId: adminListUsers
@@ -142,6 +166,38 @@ paths:
         - FORBIDDEN
         - MFA_REQUIRED
         - NOT_FOUND
+  /anchors:
+    get:
+      operationId: listAnchors
+      summary: Public anchor batches, newest first.
+      tags:
+        - anchors
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            default: 50
+            type: integer
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnchorList"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
   /anomalies/{id}/review:
     post:
       operationId: reviewAnomaly
@@ -2554,6 +2610,42 @@ paths:
         - UNAUTHENTICATED
         - FORBIDDEN
         - MFA_REQUIRED
+  /public/anchors/{batchId}/proof/{leaf}:
+    get:
+      operationId: publicAnchorProof
+      summary: "Public (no login, rate-limited): inclusion proof of one leaf in an anchored batch."
+      tags:
+        - public
+      security: []
+      parameters:
+        - name: batchId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+        - name: leaf
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[0-9a-f]{64}$
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicAnchorProof"
+        default:
+          description: "Problem details. Possible codes: NOT_FOUND, RATE_LIMITED."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - NOT_FOUND
+        - RATE_LIMITED
   /public/dossiers/verify/{token}:
     get:
       operationId: publicVerifyDossier
@@ -2915,6 +3007,172 @@ components:
         - FAILED
         - SKIPPED_UNSUPPORTED
       description: "SKIPPED_UNSUPPORTED: the format has no pipeline yet; recorded, never silently ignored."
+    Anchor:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        batchId:
+          type: integer
+        merkleRoot:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        eventCount:
+          type: integer
+        fromBlock:
+          type: integer
+        toBlock:
+          type: integer
+        network:
+          $ref: "#/components/schemas/AnchorNetwork"
+        status:
+          $ref: "#/components/schemas/AnchorStatus"
+        txHash:
+          type:
+            - string
+            - "null"
+        chainId:
+          anyOf:
+            - type: integer
+            - type: "null"
+        contract:
+          type:
+            - string
+            - "null"
+        chainBlockNumber:
+          anyOf:
+            - type: integer
+            - type: "null"
+        explorerUrl:
+          type:
+            - string
+            - "null"
+        attempts:
+          type: integer
+        lastError:
+          type:
+            - string
+            - "null"
+        ledgerTxId:
+          type:
+            - string
+            - "null"
+        createdAt:
+          type: string
+          format: date-time
+        submittedAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+        confirmedAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+        recordedAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+      required:
+        - id
+        - batchId
+        - merkleRoot
+        - eventCount
+        - fromBlock
+        - toBlock
+        - network
+        - status
+        - txHash
+        - chainId
+        - contract
+        - chainBlockNumber
+        - explorerUrl
+        - attempts
+        - lastError
+        - ledgerTxId
+        - createdAt
+        - submittedAt
+        - confirmedAt
+        - recordedAt
+    AnchorLeafFields:
+      type: object
+      properties:
+        txId:
+          type: string
+        blockNumber:
+          anyOf:
+            - type: integer
+            - type: "null"
+        eventType:
+          type: string
+        evidenceId:
+          type: string
+          format: uuid
+        seq:
+          type: integer
+        sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+      required:
+        - txId
+        - blockNumber
+        - eventType
+        - evidenceId
+        - seq
+      description: "The ledger-event fields the leaf commits to: leaf = SHA-256(JCS(fields))."
+    AnchorList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Anchor"
+        mode:
+          type: string
+          enum:
+            - noop
+            - amoy
+            - ots
+        intervalSeconds:
+          type: integer
+        unanchoredEvents:
+          type: integer
+          description: Ledger events not yet in any batch.
+      required:
+        - items
+        - mode
+        - intervalSeconds
+        - unanchoredEvents
+    AnchorNetwork:
+      type: string
+      enum:
+        - POLYGON_AMOY
+        - OTS
+        - NOOP
+      description: "NOOP: development only, the root was published nowhere."
+    AnchorRun:
+      type: object
+      properties:
+        anchor:
+          anyOf:
+            - $ref: "#/components/schemas/Anchor"
+            - type: "null"
+          description: null when there was nothing new to anchor.
+      required:
+        - anchor
+    AnchorStatus:
+      type: string
+      enum:
+        - PENDING
+        - SUBMITTED
+        - CONFIRMED
+        - RECORDING
+        - RECORDED
+        - FAILED
+      description: PENDING built · SUBMITTED chain tx sent · CONFIRMED enough confirmations (or OTS calendar receipt) · RECORDING / RECORDED the anchor record on the LawVault ledger · FAILED needs a person.
     Anomaly:
       type: object
       properties:
@@ -4910,9 +5168,29 @@ components:
               lastCustodySeq:
                 type: integer
               anchor:
-                type:
-                  - string
-                  - "null"
+                anyOf:
+                  - type: object
+                    properties:
+                      batchId:
+                        type: integer
+                      root:
+                        type: string
+                      network:
+                        type: string
+                        enum:
+                          - polygon-amoy
+                          - opentimestamps
+                      tx:
+                        type:
+                          - string
+                          - "null"
+                    required:
+                      - batchId
+                      - root
+                      - network
+                      - tx
+                  - type: "null"
+                description: Public anchor batch covering the item registration, if published when generated.
             required:
               - evidenceId
               - code
@@ -6076,6 +6354,20 @@ components:
         - LOG
         - IOT
         - OTHER
+    MerkleStep:
+      type: object
+      properties:
+        sibling:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        position:
+          type: string
+          enum:
+            - left
+            - right
+      required:
+        - sibling
+        - position
     MfaEnrollRequest:
       type: object
       properties:
@@ -6163,6 +6455,62 @@ components:
         - status
         - code
       description: RFC 9457 problem details with a stable `code`.
+    PublicAnchorProof:
+      type: object
+      properties:
+        batchId:
+          type: integer
+        network:
+          $ref: "#/components/schemas/AnchorNetwork"
+        status:
+          $ref: "#/components/schemas/AnchorStatus"
+        merkleRoot:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        txHash:
+          type:
+            - string
+            - "null"
+        chainId:
+          anyOf:
+            - type: integer
+            - type: "null"
+        contract:
+          type:
+            - string
+            - "null"
+        explorerUrl:
+          type:
+            - string
+            - "null"
+        anchoredAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+          description: When the chain confirmed the batch.
+        fields:
+          $ref: "#/components/schemas/AnchorLeafFields"
+        leaf:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        proof:
+          type: array
+          items:
+            $ref: "#/components/schemas/MerkleStep"
+      required:
+        - batchId
+        - network
+        - status
+        - merkleRoot
+        - txHash
+        - chainId
+        - contract
+        - explorerUrl
+        - anchoredAt
+        - fields
+        - leaf
+        - proof
     PublicDossierVerification:
       type: object
       properties:
@@ -6211,9 +6559,10 @@ components:
             - state
             - txId
         anchor:
-          type:
-            - string
-            - "null"
+          anyOf:
+            - $ref: "#/components/schemas/PublicAnchorProof"
+            - type: "null"
+          description: Inclusion proof of the dossier registration in a public anchor batch; null until batched.
       required:
         - kind
         - code
@@ -6320,10 +6669,10 @@ components:
             - MISMATCH
             - UNAVAILABLE
         anchor:
-          description: Public anchor reference; null until P3.6.
-          type:
-            - string
-            - "null"
+          anyOf:
+            - $ref: "#/components/schemas/PublicAnchorProof"
+            - type: "null"
+          description: Inclusion proof of the registration event in a public anchor batch; null until batched.
       required:
         - kind
         - code

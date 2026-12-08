@@ -177,7 +177,7 @@ mobile-apk: mobile-sync ## Build a debug APK on Windows
 	$(PWSH) -NoProfile -Command "$(WIN_PATH) cd '$(WIN_DIR_W)\\apps\\mobile'; & '$(FLUTTER_WIN)' build apk --debug -t lib/main_dev.dart"
 
 # ---------------------------------------------------------------- later milestones (stubs)
-.PHONY: fabric-up fabric-down fabric-reset test-cc demo e2e anchor-now
+.PHONY: fabric-up fabric-down fabric-reset test-cc demo e2e anchor-now anchor-deploy anchor-check
 fabric-up: ## 3-org Fabric network + chaincode (needs `make up`); redeploys when the chaincode changed
 	blockchain/fabric/network/network.sh up
 fabric-down: ## Stop the Fabric network (keeps ledgers)
@@ -201,8 +201,6 @@ demo: ## Phase-1 demo end to end on the running stack (needs make up, fabric-up,
 	node apps/api/dist/scripts/demo.js
 e2e: ## Playwright journey tests (P1.4)
 	$(call todo,P1.4 Custody & timeline UI)
-anchor-now: ## Anchor latest Merkle root on Amoy (P3.6)
-	$(call todo,P3.6 Public anchoring)
 
 .PHONY: sim-tamper sim-outage sim-missing sim-corrupt sim-insider
 sim-tamper: ## Tamper both stored copies of one evidence item (dev): make sim-tamper EV=LV-EV-2026-000001
@@ -254,6 +252,19 @@ compliance-check: ## P3.4 acceptance on the running stack: missing BNSS s.105 re
 	node apps/api/dist/scripts/compliance-check.js
 
 .PHONY: dossier-check
+anchor-deploy: ## P3.6: deploy LawVaultAnchor to Polygon Amoy (key read from infra/.env, never printed)
+	cd blockchain/anchor && $(HOME)/.foundry/bin/forge build >/dev/null
+	pnpm --filter @lawvault/api build >/dev/null
+	node apps/api/dist/scripts/anchor-deploy.js
+
+anchor-now: ## P3.6: anchor the ledger events not yet anchored (Anchor now)
+	pnpm --filter @lawvault/api build >/dev/null
+	node apps/api/dist/scripts/anchor-check.js --run-only
+
+anchor-check: ## P3.6 acceptance on the running stack: anchor, confirm on Amoy, check the proof like the portal
+	pnpm --filter @lawvault/api build >/dev/null
+	node apps/api/dist/scripts/anchor-check.js
+
 dossier-check: ## P3.5 acceptance on the running stack: dossier PDF + manifest verified like a recipient would
 	pnpm --filter @lawvault/api build >/dev/null
 	node apps/api/dist/scripts/dossier-check.js

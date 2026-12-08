@@ -29,7 +29,7 @@ abstract class _$PublicDossierVerificationCWProxy {
 
   PublicDossierVerification ledger(PublicDossierVerificationLedger ledger);
 
-  PublicDossierVerification anchor(String? anchor);
+  PublicDossierVerification anchor(PublicAnchorProof? anchor);
 
   /// This function **does support** nullification of nullable fields. All `null` values passed to `non-nullable` fields will be ignored. You can also use `PublicDossierVerification(...).copyWith.fieldName(...)` to override fields one at a time with nullification support.
   ///
@@ -49,7 +49,7 @@ abstract class _$PublicDossierVerificationCWProxy {
     int blockers,
     int warnings,
     PublicDossierVerificationLedger ledger,
-    String? anchor,
+    PublicAnchorProof? anchor,
   });
 }
 
@@ -101,7 +101,8 @@ class _$PublicDossierVerificationCWProxyImpl
       this(ledger: ledger);
 
   @override
-  PublicDossierVerification anchor(String? anchor) => this(anchor: anchor);
+  PublicDossierVerification anchor(PublicAnchorProof? anchor) =>
+      this(anchor: anchor);
 
   @override
   /// This function **does support** nullification of nullable fields. All `null` values passed to `non-nullable` fields will be ignored. You can also use `PublicDossierVerification(...).copyWith.fieldName(...)` to override fields one at a time with nullification support.
@@ -172,7 +173,7 @@ class _$PublicDossierVerificationCWProxyImpl
       anchor: anchor == const $CopyWithPlaceholder()
           ? _value.anchor
           // ignore: cast_nullable_to_non_nullable
-          : anchor as String?,
+          : anchor as PublicAnchorProof?,
     );
   }
 }
@@ -230,7 +231,12 @@ PublicDossierVerification _$PublicDossierVerificationFromJson(
       (v) =>
           PublicDossierVerificationLedger.fromJson(v as Map<String, dynamic>),
     ),
-    anchor: $checkedConvert('anchor', (v) => v as String?),
+    anchor: $checkedConvert(
+      'anchor',
+      (v) => v == null
+          ? null
+          : PublicAnchorProof.fromJson(v as Map<String, dynamic>),
+    ),
   );
   return val;
 });
@@ -249,7 +255,7 @@ Map<String, dynamic> _$PublicDossierVerificationToJson(
   'blockers': instance.blockers,
   'warnings': instance.warnings,
   'ledger': instance.ledger.toJson(),
-  'anchor': instance.anchor,
+  'anchor': instance.anchor?.toJson(),
 };
 
 const _$PublicDossierVerificationKindEnumEnumMap = {

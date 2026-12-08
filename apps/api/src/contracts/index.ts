@@ -28,3 +28,5 @@ export { complianceRoutes } from './compliance';
 export * from './compliance';
 export { dossierRoutes } from './dossier';
 export * from './dossier';
+export { anchorRoutes } from './anchors';
+export * from './anchors';

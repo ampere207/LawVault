@@ -970,3 +970,71 @@ model Dossier {
 
   @@index([caseId, createdAt])
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Public anchoring (P3.6, spec §9.8)
+
+enum AnchorNetwork {
+  POLYGON_AMOY
+  OTS
+  /// Dev only: the root is computed but published nowhere.
+  NOOP
+}
+
+/// PENDING (built) → SUBMITTED (chain tx sent) → CONFIRMED (enough blocks / calendar receipt) → RECORDING
+/// (RecordAnchor queued on Fabric) → RECORDED. FAILED needs a person. NOOP batches stop at CONFIRMED.
+enum AnchorStatus {
+  PENDING
+  SUBMITTED
+  CONFIRMED
+  RECORDING
+  RECORDED
+  FAILED
+}
+
+model Anchor {
+  id               String        @id @db.Uuid
+  batchId          Int           @unique
+  merkleRoot       String
+  eventCount       Int
+  fromBlock        BigInt
+  toBlock          BigInt
+  network          AnchorNetwork
+  status           AnchorStatus
+  txHash           String?
+  chainId          Int?
+  contract         String?
+  chainBlockNumber BigInt?
+  /// OpenTimestamps calendar receipt (pending Bitcoin attestation).
+  otsReceipt       Bytes?
+  attempts         Int           @default(0)
+  lastError        String?
+  outboxId         String?       @db.Uuid
+  ledgerTxId       String?
+  createdAt        DateTime      @default(now())
+  submittedAt      DateTime?
+  confirmedAt      DateTime?
+  recordedAt       DateTime?
+  leaves           AnchorLeaf[]
+
+  @@index([status])
+}
+
+/// One ledger event inside an anchored batch, with its frozen leaf fields and inclusion proof. Write-once.
+model AnchorLeaf {
+  id         String @id @db.Uuid
+  anchorId   String @db.Uuid
+  anchor     Anchor @relation(fields: [anchorId], references: [id])
+  idx        Int
+  /// CUSTODY (CustodyEvent id) or DOSSIER (Dossier id).
+  kind       String
+  refId      String @unique @db.Uuid
+  evidenceId String @db.Uuid
+  fields     Json
+  leaf       String
+  proof      Json
+
+  @@unique([anchorId, idx])
+  @@unique([anchorId, leaf])
+  @@index([evidenceId])
+}

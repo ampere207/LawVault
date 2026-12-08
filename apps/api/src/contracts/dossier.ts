@@ -1,6 +1,7 @@
 // Case dossier (P3.5, spec §15): a signed PDF plus a signed manifest, both registered on the ledger.
 // A dossier supports court-readiness; it does not decide admissibility.
 import { z } from 'zod';
+import { PublicAnchorProofSchema } from './anchors';
 import { PersonRefSchema } from './cases';
 import { route } from './registry';
 
@@ -65,7 +66,15 @@ const ManifestItem = z.object({
   ledgerTx: z.string().nullable(),
   custodyEvents: z.number().int(),
   lastCustodySeq: z.number().int(),
-  anchor: z.string().nullable(),
+  anchor: z
+    .object({
+      batchId: z.number().int(),
+      root: z.string(),
+      network: z.enum(['polygon-amoy', 'opentimestamps']),
+      tx: z.string().nullable(),
+    })
+    .nullable()
+    .describe('Public anchor batch covering the item registration, if published when generated.'),
 });
 
 export const DossierManifestSchema = z
@@ -123,7 +132,9 @@ export const PublicDossierVerificationSchema = z
         .describe('CONFIRMED: the ledger record holds these PDF and manifest hashes right now.'),
       txId: z.string().nullable(),
     }),
-    anchor: z.string().nullable(),
+    anchor: PublicAnchorProofSchema.nullable().describe(
+      'Inclusion proof of the dossier registration in a public anchor batch; null until batched.',
+    ),
   })
   .meta({ id: 'PublicDossierVerification' });
 

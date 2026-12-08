@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PublicAnchorProofSchema } from './anchors';
 import { MediaTypeSchema } from './evidence';
 import { route } from './registry';
 
@@ -29,7 +30,9 @@ export const PublicVerificationSchema = z
       .object({ result: z.enum(['PASS', 'FAIL', 'UNAVAILABLE']), checkedAt: z.iso.datetime() })
       .nullable(),
     integrity: z.enum(['VERIFIED', 'UNVERIFIED', 'MISMATCH', 'UNAVAILABLE']),
-    anchor: z.string().nullable().describe('Public anchor reference; null until P3.6.'),
+    anchor: PublicAnchorProofSchema.nullable().describe(
+      'Inclusion proof of the registration event in a public anchor batch; null until batched.',
+    ),
   })
   .meta({ id: 'PublicVerification' });
 

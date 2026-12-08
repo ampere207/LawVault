@@ -5,6 +5,7 @@
  * Generated from apps/api/src/contracts by `make api-client`. Do not edit by hand. Errors are RFC 9457 problem details with a stable `code`. Web clients send `X-CSRF-Token` on refresh; mobile clients send `X-Client: mobile` to receive the refresh token in the body.
  * OpenAPI spec version: 0.1.0
  */
+import type { DossierManifestItemsItemAnchor } from './dossierManifestItemsItemAnchor.ts';
 
 export type DossierManifestItemsItem = {
   evidenceId: string;
@@ -15,6 +16,6 @@ export type DossierManifestItemsItem = {
   ledgerTx: string | null;
   custodyEvents: number;
   lastCustodySeq: number;
-  /** @nullable */
-  anchor: string | null;
+  /** Public anchor batch covering the item registration, if published when generated. */
+  anchor: DossierManifestItemsItemAnchor;
 };

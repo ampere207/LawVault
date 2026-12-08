@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:lawvault_api/src/model/dossier_manifest_items_inner_anchor.dart';
 import 'package:copy_with_extension/copy_with_extension.dart';
 import 'package:json_annotation/json_annotation.dart';
 
@@ -52,7 +53,7 @@ class DossierManifestItemsInner {
   final int lastCustodySeq;
 
   @JsonKey(name: r'anchor', required: true, includeIfNull: true)
-  final String? anchor;
+  final DossierManifestItemsInnerAnchor? anchor;
 
   @override
   bool operator ==(Object other) =>

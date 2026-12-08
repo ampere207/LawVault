@@ -1,6 +1,10 @@
 import 'package:lawvault_api/src/model/add_case_member_request.dart';
 import 'package:lawvault_api/src/model/analysis_job.dart';
 import 'package:lawvault_api/src/model/analysis_run.dart';
+import 'package:lawvault_api/src/model/anchor.dart';
+import 'package:lawvault_api/src/model/anchor_leaf_fields.dart';
+import 'package:lawvault_api/src/model/anchor_list.dart';
+import 'package:lawvault_api/src/model/anchor_run.dart';
 import 'package:lawvault_api/src/model/anomaly.dart';
 import 'package:lawvault_api/src/model/anomaly_evidence.dart';
 import 'package:lawvault_api/src/model/anomaly_list.dart';
@@ -77,6 +81,7 @@ import 'package:lawvault_api/src/model/dossier_manifest.dart';
 import 'package:lawvault_api/src/model/dossier_manifest_file.dart';
 import 'package:lawvault_api/src/model/dossier_manifest_file_signature.dart';
 import 'package:lawvault_api/src/model/dossier_manifest_items_inner.dart';
+import 'package:lawvault_api/src/model/dossier_manifest_items_inner_anchor.dart';
 import 'package:lawvault_api/src/model/dossier_manifest_tsa.dart';
 import 'package:lawvault_api/src/model/dossier_manifest_warnings_inner.dart';
 import 'package:lawvault_api/src/model/dossier_tsa.dart';
@@ -117,11 +122,13 @@ import 'package:lawvault_api/src/model/login_request.dart';
 import 'package:lawvault_api/src/model/login_response.dart';
 import 'package:lawvault_api/src/model/map_conflict.dart';
 import 'package:lawvault_api/src/model/map_point.dart';
+import 'package:lawvault_api/src/model/merkle_step.dart';
 import 'package:lawvault_api/src/model/mfa_enroll_request.dart';
 import 'package:lawvault_api/src/model/mfa_enroll_response.dart';
 import 'package:lawvault_api/src/model/mfa_verify_request.dart';
 import 'package:lawvault_api/src/model/person_ref.dart';
 import 'package:lawvault_api/src/model/problem.dart';
+import 'package:lawvault_api/src/model/public_anchor_proof.dart';
 import 'package:lawvault_api/src/model/public_dossier_verification.dart';
 import 'package:lawvault_api/src/model/public_dossier_verification_ledger.dart';
 import 'package:lawvault_api/src/model/public_keys.dart';
@@ -191,6 +198,17 @@ ReturnType deserialize<ReturnType, BaseType>(
     case 'AnalysisRun':
       return AnalysisRun.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'AnalysisStatus':
+    case 'Anchor':
+      return Anchor.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'AnchorLeafFields':
+      return AnchorLeafFields.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'AnchorList':
+      return AnchorList.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'AnchorNetwork':
+    case 'AnchorRun':
+      return AnchorRun.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'AnchorStatus':
     case 'Anomaly':
       return Anomaly.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'AnomalyEvidence':
@@ -418,6 +436,11 @@ ReturnType deserialize<ReturnType, BaseType>(
     case 'DossierManifestItemsInner':
       return DossierManifestItemsInner.fromJson(value as Map<String, dynamic>)
           as ReturnType;
+    case 'DossierManifestItemsInnerAnchor':
+      return DossierManifestItemsInnerAnchor.fromJson(
+            value as Map<String, dynamic>,
+          )
+          as ReturnType;
     case 'DossierManifestTsa':
       return DossierManifestTsa.fromJson(value as Map<String, dynamic>)
           as ReturnType;
@@ -536,6 +559,8 @@ ReturnType deserialize<ReturnType, BaseType>(
     case 'MapPoint':
       return MapPoint.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'MediaType':
+    case 'MerkleStep':
+      return MerkleStep.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'MfaEnrollRequest':
       return MfaEnrollRequest.fromJson(value as Map<String, dynamic>)
           as ReturnType;
@@ -550,6 +575,9 @@ ReturnType deserialize<ReturnType, BaseType>(
       return PersonRef.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'Problem':
       return Problem.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'PublicAnchorProof':
+      return PublicAnchorProof.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
     case 'PublicDossierVerification':
       return PublicDossierVerification.fromJson(value as Map<String, dynamic>)
           as ReturnType;

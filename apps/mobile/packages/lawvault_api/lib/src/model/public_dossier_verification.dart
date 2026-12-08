@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:lawvault_api/src/model/public_anchor_proof.dart';
 import 'package:lawvault_api/src/model/public_dossier_verification_ledger.dart';
 import 'package:copy_with_extension/copy_with_extension.dart';
 import 'package:json_annotation/json_annotation.dart';
@@ -77,8 +78,9 @@ class PublicDossierVerification {
   @JsonKey(name: r'ledger', required: true, includeIfNull: false)
   final PublicDossierVerificationLedger ledger;
 
+  /// Inclusion proof of the dossier registration in a public anchor batch; null until batched.
   @JsonKey(name: r'anchor', required: true, includeIfNull: true)
-  final String? anchor;
+  final PublicAnchorProof? anchor;
 
   @override
   bool operator ==(Object other) =>

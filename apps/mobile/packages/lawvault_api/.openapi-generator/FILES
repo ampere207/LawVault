@@ -2,6 +2,7 @@ lib/lawvault_api.dart
 lib/src/api.dart
 lib/src/api/admin_api.dart
 lib/src/api/analysis_api.dart
+lib/src/api/anchors_api.dart
 lib/src/api/anomalies_api.dart
 lib/src/api/approvals_api.dart
 lib/src/api/audit_api.dart
@@ -29,6 +30,12 @@ lib/src/model/add_case_member_request.dart
 lib/src/model/analysis_job.dart
 lib/src/model/analysis_run.dart
 lib/src/model/analysis_status.dart
+lib/src/model/anchor.dart
+lib/src/model/anchor_leaf_fields.dart
+lib/src/model/anchor_list.dart
+lib/src/model/anchor_network.dart
+lib/src/model/anchor_run.dart
+lib/src/model/anchor_status.dart
 lib/src/model/anomaly.dart
 lib/src/model/anomaly_evidence.dart
 lib/src/model/anomaly_kind.dart
@@ -115,6 +122,7 @@ lib/src/model/dossier_manifest.dart
 lib/src/model/dossier_manifest_file.dart
 lib/src/model/dossier_manifest_file_signature.dart
 lib/src/model/dossier_manifest_items_inner.dart
+lib/src/model/dossier_manifest_items_inner_anchor.dart
 lib/src/model/dossier_manifest_tsa.dart
 lib/src/model/dossier_manifest_warnings_inner.dart
 lib/src/model/dossier_status.dart
@@ -164,12 +172,14 @@ lib/src/model/login_response.dart
 lib/src/model/map_conflict.dart
 lib/src/model/map_point.dart
 lib/src/model/media_type.dart
+lib/src/model/merkle_step.dart
 lib/src/model/mfa_enroll_request.dart
 lib/src/model/mfa_enroll_response.dart
 lib/src/model/mfa_verify_request.dart
 lib/src/model/org_code.dart
 lib/src/model/person_ref.dart
 lib/src/model/problem.dart
+lib/src/model/public_anchor_proof.dart
 lib/src/model/public_dossier_verification.dart
 lib/src/model/public_dossier_verification_ledger.dart
 lib/src/model/public_keys.dart
