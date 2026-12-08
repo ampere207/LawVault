@@ -206,7 +206,8 @@ const IST = new Intl.DateTimeFormat('en-GB', {
   hourCycle: 'h23',
 });
 const ISO = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z/g;
-const PLATE = /\b[A-Z]{2}[ -]?\d{1,2}[ -]?[A-Z]{0,3}[ -]?\d{3,4}\b/gi;
+// Upper case as written (case-insensitive would read "on 2026" in a date as a plate).
+const PLATE = /\b[A-Z]{2}[ -]?\d{1,2}[ -]?[A-Z]{0,3}[ -]?\d{3,4}\b/g;
 const PHONE = /(?<!\d)[6-9]\d{9}(?!\d)/g;
 const TIME = /\b\d{1,2}:\d{2}\b/g;
 const CODES = /\bLV-(?:EV|TSK|COR|CASE)-[\w-]+/gi;

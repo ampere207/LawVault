@@ -62,14 +62,14 @@ def verify(text: str, retrieved: Retrieved) -> Verified:
     out = Verified()
     raw = [s.strip(" -*•\t") for s in _SPLIT.split(text.strip())]
     for s in (x for x in raw if x):
-        if s.rstrip(".").strip().lower() == NOT_FOUND.rstrip(".").lower():
+        if _CITE.sub("", s).strip().rstrip(".").strip().lower() == NOT_FOUND.rstrip(".").lower():
             continue
         m = _MARK.match(s)
         truth = m.group(1).upper() if m else "FACT"
         refs = list(dict.fromkeys(_refs_in(s)))
         body = _CITE.sub("", s).strip()
         body = re.sub(r"\s+([.,;:])", r"\1", body)
-        if not body:
+        if not body or not _MARK.sub("", body).strip(" .:"):
             continue
         if _BANNED.search(body):
             out.dropped += 1

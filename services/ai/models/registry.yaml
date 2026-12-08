@@ -26,6 +26,16 @@ models:
     sha256: 9b09cc8bf347f0fc8a5f7657480587f25db09b34bf33b0652110fb03a8ad4fef
     size_bytes: 5544453
 
+  - name: qwen2.5-3b
+    task: copilot answers (P4.1; local LLM through Ollama, OLLAMA_MODEL=qwen2.5:3b)
+    framework: Ollama >= 0.40 (GGUF, Q4_K_M)
+    source: https://ollama.com/library/qwen2.5:3b
+    revision: ollama manifest 357c53fb659c # `ollama list` ID, pulled 2026-12-08
+    licence: Qwen Research License (non-commercial research use) # read from `ollama show --license`, 2026-12-08
+    path: ~/.ollama/models (managed by Ollama, outside the repo)
+    sha256: 5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6 # GGUF weights layer
+    size_bytes: 1929903008
+
 # P2.3 decisions (2026-12-03):
 #   - OCR: Tesseract 5 (system package, eng+hin+kan); PaddleOCR not used.
 #   - Number plates: no dedicated plate detector pinned. Plates are read by Tesseract from YOLO vehicle crops and

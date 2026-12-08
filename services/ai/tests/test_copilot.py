@@ -311,3 +311,13 @@ def test_a_date_is_not_read_as_a_plate_and_lower_case_compact_plates_are() -> No
     assert it.entities == []
     assert (it.day_from, it.day_to, it.date) == ("09:00", "11:00", "2026-11-21")
     assert classify("Is ka09ma4471 in the records?", "LV-CASE-2026-0001").entities == ["ka09ma4471"]
+
+
+def test_empty_suggestion_and_cited_not_found_are_not_claims() -> None:
+    r = rec("LV-EV-2026-000056", "Evidence LV-EV-2026-000056: receipt.")
+    v = post_verify("Suggestion: [LV-EV-2026-000056]", Retrieved(records=[r]))
+    assert v.segments == []
+    assert v.not_found
+    v = post_verify("Not found in available records [LV-EV-2026-000056]", Retrieved(records=[r]))
+    assert v.segments == []
+    assert v.not_found
