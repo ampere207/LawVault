@@ -2,6 +2,7 @@ import { Navigate, Outlet, createFileRoute, redirect, useLocation } from '@tanst
 import { NavRail } from '@/components/layout/NavRail';
 import { TopBar } from '@/components/layout/TopBar';
 import { ensureSession, useSession } from '@/features/auth/session';
+import { CopilotDock } from '@/features/copilot/CopilotDock';
 
 export const Route = createFileRoute('/_app')({
   // Every workspace route needs a session: restore it from the refresh cookie once, otherwise go to sign-in.
@@ -24,11 +25,14 @@ function AppLayout() {
       <NavRail />
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar />
-        <main id="main" className="flex-1 overflow-y-auto">
-          <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-8 py-8">
-            <Outlet />
-          </div>
-        </main>
+        <div className="flex min-h-0 flex-1">
+          <main id="main" className="min-w-0 flex-1 overflow-y-auto">
+            <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-8 py-8">
+              <Outlet />
+            </div>
+          </main>
+          <CopilotDock />
+        </div>
       </div>
     </div>
   );

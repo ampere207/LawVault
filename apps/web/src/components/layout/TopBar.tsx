@@ -14,6 +14,7 @@ import { useState } from 'react';
 import { useUi } from '@/app/ui-store';
 import { OrgChip } from '@/components/ds/OrgChip';
 import { signOut, useSession } from '@/features/auth/session';
+import { CopilotToggle } from '@/features/copilot/CopilotDock';
 import { Button } from '@/components/ui/button';
 import { Kbd } from '@/components/ui/kbd';
 import { Tooltip } from '@/components/ui/tooltip';
@@ -158,6 +159,7 @@ export function TopBar() {
       </button>
 
       <div className="ml-auto flex items-center gap-2">
+        <CopilotToggle />
         <LedgerPulse />
         <Tooltip
           content={
