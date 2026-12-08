@@ -46,6 +46,10 @@ if [[ ! -f infra/.data/keys/qr-ed25519.pem ]]; then
   (umask 077 && openssl genpkey -algorithm ed25519 -out infra/.data/keys/qr-ed25519.pem)
   echo "created infra/.data/keys/qr-ed25519.pem (git-ignored)"
 fi
+if [[ ! -f infra/.data/keys/scope-ed25519.pem ]]; then
+  (umask 077 && openssl genpkey -algorithm ed25519 -out infra/.data/keys/scope-ed25519.pem)
+  echo "created infra/.data/keys/scope-ed25519.pem (git-ignored)"
+fi
 if [[ ! -f infra/.data/keys/jwt-ed25519.pem ]]; then
   (umask 077 && openssl genpkey -algorithm ed25519 -out infra/.data/keys/jwt-ed25519.pem)
   echo "created infra/.data/keys/jwt-ed25519.pem (git-ignored)"

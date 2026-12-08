@@ -234,6 +234,7 @@ services:
       MFA_SECRET_KEY: ${MFA_SECRET_KEY}
       JWT_PRIVATE_KEY_PATH: /run/lawvault/keys/jwt-ed25519.pem
       QR_SIGNING_KEY_PATH: /run/lawvault/keys/qr-ed25519.pem
+      SCOPE_TOKEN_KEY_PATH: /run/lawvault/keys/scope-ed25519.pem
       TSA_URL: http://tsa:8318/
       TSA_CA_CERT_PATH: /run/lawvault/tsa/ca.pem
       VERIFY_BASE_URL: ${VERIFY_BASE_URL:-http://localhost:4174}
@@ -269,6 +270,16 @@ services:
           "fetch('http://127.0.0.1:3000/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
         ]
 
+  # Copilot LLM gateway (P4.1): the only path from the internal network to the local Ollama server on the Docker
+  # host (Ollama in WSL with OLLAMA_HOST=0.0.0.0). Forwards TCP 11434 and nothing else.
+  llm-gw:
+    profiles: [core]
+    build: ./llm-gw
+    image: lawvault/llm-gw:dev
+    extra_hosts: ['host.docker.internal:host-gateway']
+    networks: [internal, edge]
+    mem_limit: 32m
+
   ai:
     profiles: [core]
     build: ../services/ai
@@ -280,6 +291,13 @@ services:
       NEO4J_USER: ${NEO4J_USER}
       NEO4J_PASSWORD: ${NEO4J_PASSWORD}
       DOSSIER_PKI_DIR: /var/lib/lawvault/dossier-pki
+      # Copilot (P4.1): read-only tools on the API, and the LLM (local Ollama by default; spec §16.3).
+      LV_API_URL: http://api:3000/api/v1
+      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      OLLAMA_URL: http://llm-gw:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-}
+      ALLOW_EXTERNAL_LLM: ${ALLOW_EXTERNAL_LLM:-false}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     # Demo dossier-signing PKI (self-signed, not CCA-licensed), created on first render.
     volumes: ['aidossierpki:/var/lib/lawvault/dossier-pki']
     # Internal only (spec §6.2): no host ports, internal network only.
