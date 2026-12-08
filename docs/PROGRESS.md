@@ -8,7 +8,8 @@
 - **Phase:** 3 — Legal & workspace (started 2026-12-07, maintainer decision; Phase 2 review scope unchanged)
 - **Milestone:** P3.1, P3.2 done 2026-12-07; P3.3: all six Acts and NCRB old→new tables loaded 2026-12-08; only
   E8 (gold questions need legal input) left. P3.4 done 2026-12-08 (browser review of the two new screens
-  pending). P3.5 Dossier and P3.6 Public anchoring done 2026-12-08. Next: P3.7 Resilience monitor.
+  pending). P3.5 Dossier, P3.6 Public anchoring and P3.7 Resilience monitor done 2026-12-08. Phase 3
+  milestones done apart from E8. Next: Phase 4 (P4.1).
 - **Process (2026-12-03, maintainer request):** speed first — only this file is kept current; full test suites run at the end of each phase, typecheck before each commit.
 - **Branch:** `main` (no feature branches)
 - **Handoff:** see `docs/HANDOFF.md` for the detailed done/left list and known issues.
@@ -45,7 +46,7 @@
       `src/modules/legal/{compliance,sec63}/*.test.ts`, web `features/legal/compliance.test.tsx`
 - [x] **P3.5 Dossier** — `make dossier-check`, `test/dossier.e2e.test.ts`, AI `tests/test_dossier.py`
 - [x] **P3.6 Public anchoring** — `make anchor-check` (Amoy), `test/anchoring.e2e.test.ts`, contract `0x511b…eb4f`
-- [ ] P3.7 Resilience monitor
+- [x] **P3.7 Resilience monitor** — `make eval-E10` (live), `test/resilience.e2e.test.ts`, `docs/evaluation/E10-resilience.md`
 
 ## Phase 4 — Copilot & validation (Months 6–7)
 
@@ -164,6 +165,64 @@ correlation-train` once per machine before `make ai-worker`.
   (`PG_HOST_PORT`, `REDIS_HOST_PORT`).
 
 ## Session log
+
+### 2026-12-08 — P3.7 Resilience monitor
+
+- **States.** Each stored copy (IPFS primary, S3 replica) is HEALTHY, UNAVAILABLE (the store did not answer),
+  MISSING (the store answered, the object is gone) or CORRUPT (the bytes no longer match the recorded ciphertext
+  hash). `StoragePort.stat` was added; a not-found read throws `ObjectMissing`, which extends `StoreUnavailable`,
+  so content reads treat it as unavailable and never as an integrity failure. Quarantined copies are skipped on
+  read.
+- **Scans** (`modules/resilience`):
+  - availability probe (stat only) every `RESILIENCE_AVAILABILITY_INTERVAL` (900 s);
+  - integrity pass (streaming SHA-256 of the ciphertext) every `RESILIENCE_INTEGRITY_INTERVAL` (86 400 s);
+  - manual runs of either.
+
+  Scans are serialized and recorded in the append-only `ResilienceScan` table. Every state change and every
+  integrity pass writes an `IntegrityCheck` row. Alerts are log lines with distinct codes: `STORAGE_UNAVAILABLE`,
+  `OBJECT_MISSING`, `INTEGRITY_MISMATCH` (no content in logs).
+
+- **Recovery** (`RecoveryRequest`):
+  - Supervisor or admin requests; a different SUPERVISOR approves (`SELF_APPROVAL` 403, audited DENY).
+  - Only MISSING or CORRUPT copies with a HEALTHY copy elsewhere qualify. An outage gets `NOT_RECOVERABLE`, and no
+    healthy copy gets `NO_HEALTHY_COPY`.
+  - Execution: the source ciphertext is re-hashed into a temp file and must match the target's recorded hash.
+    IPFS rewrites the same CID; S3 writes a new key with a new row, and the bad row is quarantined
+    (`replacedById`) with its object kept as found, never overwritten. The copy is then read back and an
+    `IntegrityCheck RECOVERY` row is written.
+  - `RecordRecovery` on Fabric (custody event `RECOVERED_FROM_REPLICA`, new chaincode function and MockLedger
+    case), plus audit `resilience.recover`.
+  - DB guard: decided requests cannot be edited, and nothing is deleted.
+- **Policy:** `resilience.view` / `resilience.operate` (SUPERVISOR, SYSTEM_ADMIN; ciphertext only, no case
+  data); `resilience.approveRecovery` (SUPERVISOR). Matrix tests updated.
+- **Web:** Storage page (nav "Storage", supervisor/admin) with:
+  - the copy-state grid and last scans;
+  - a Needs attention list with each state worded differently and Request recovery;
+  - the Recoveries list: Approve/Reject is shown only to a supervisor who did not request it, with no optimistic
+    update.
+
+  Custody label "Stored copy restored" in web and mobile.
+
+- **Sims:** `make sim-outage` / `sim-outage-end` (stop/start both Kubo nodes), `make sim-missing EV=…`,
+  `make sim-corrupt EV=…` (S3 replica; `src/scripts/sim-storage.ts` in the api container).
+- **Acceptance:** `make eval-E10` on the live stack passed:
+  - outage → UNAVAILABLE only, not offered for recovery, HEALTHY again when the nodes return;
+  - missing → MISSING only, then recovered;
+  - corrupt → not seen by the presence probe, CORRUPT only after the hash scan, then recovered;
+  - in both recoveries, the admin requester could not approve, a supervisor approved, the integrity scan was
+    clean afterwards and `RECOVERED_FROM_REPLICA` is in the ledger custody timeline.
+
+  Report: `docs/evaluation/E10-resilience.{json,md}`. Tests: `test/resilience.e2e.test.ts` (8), web
+  `features/resilience/resilience.test.tsx` (4), chaincode `RecordRecovery` tests.
+
+- **Deviations / limits:**
+  - Recovery approval is an off-ledger two-person `RecoveryRequest`, not a ledger `ApprovalRequest`; the
+    executed recovery is on the ledger.
+  - The integrity scan hashes ciphertext only. There is no rotating decrypt-and-hash sample of plaintext.
+  - There are no in-app notifications; alerts are logs plus the dashboard.
+  - The missing and corrupt sims target the S3 replica only (IPFS is content-addressed).
+  - The Storage page was not reviewed in a browser (needs the maintainer's sign-in).
+  - Chaincode coverage is 76.1 % (spec target 85 %).
 
 ### 2026-12-08 — P3.6 Public anchoring
 

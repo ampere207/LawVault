@@ -1,0 +1,43 @@
+{
+  "experiment": "E10 resilience",
+  "ranAt": "2026-12-08T00:30:10.873Z",
+  "stack": "make up (2 Kubo nodes + IPFS Cluster primary, MinIO replica), on-demand scans",
+  "copiesScanned": 98,
+  "intervals": {
+    "availabilitySeconds": 900,
+    "integritySeconds": 86400
+  },
+  "results": [
+    {
+      "condition": "outage",
+      "injectedState": "UNAVAILABLE",
+      "detectedCorrectly": true,
+      "detectionDelayMs": 1502,
+      "injectMs": 832,
+      "recovery": "not needed: backend returned",
+      "clearedAfterMs": 3163
+    },
+    {
+      "condition": "missing",
+      "injectedState": "MISSING",
+      "scanUsed": "availability",
+      "detectedCorrectly": true,
+      "detectionDelayMs": 410,
+      "recovery": "EXECUTED",
+      "recoveryMs": 664,
+      "recoveredHashMatches": true,
+      "ledgerRecorded": true
+    },
+    {
+      "condition": "corrupt",
+      "injectedState": "CORRUPT",
+      "scanUsed": "integrity",
+      "detectedCorrectly": true,
+      "detectionDelayMs": 1143,
+      "recovery": "EXECUTED",
+      "recoveryMs": 620,
+      "recoveredHashMatches": true,
+      "ledgerRecorded": true
+    }
+  ]
+}

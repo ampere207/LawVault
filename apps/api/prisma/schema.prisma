@@ -365,6 +365,12 @@ model StorageObject {
   isPrimary        Boolean
   state            StorageState     @default(HEALTHY)
   lastVerifiedAt   DateTime?
+  /// When the current state was first detected (resilience monitor, spec §17).
+  stateSince       DateTime?
+  lastCheckedAt    DateTime?
+  /// Set when a recovery replaced this copy: kept as found, never read or overwritten again.
+  quarantinedAt    DateTime?
+  replacedById     String?          @db.Uuid
   createdAt        DateTime         @default(now())
   checks           IntegrityCheck[]
 
@@ -1037,4 +1043,63 @@ model AnchorLeaf {
   @@unique([anchorId, idx])
   @@unique([anchorId, leaf])
   @@index([evidenceId])
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Resilience monitor (P3.7, spec §17)
+
+enum ResilienceScanKind {
+  AVAILABILITY
+  INTEGRITY
+}
+
+/// One pass over every stored copy; the dashboard shows the last successful pass of each kind.
+model ResilienceScan {
+  id          String             @id @db.Uuid
+  kind        ResilienceScanKind
+  trigger     IntegrityTrigger
+  startedAt   DateTime
+  finishedAt  DateTime
+  objects     Int
+  healthy     Int
+  unavailable Int
+  missing     Int
+  corrupt     Int
+  /// Copies whose state changed in this pass.
+  changed     Int
+  durationMs  Int
+
+  @@index([kind, finishedAt])
+}
+
+enum RecoveryStatus {
+  PENDING
+  EXECUTED
+  FAILED
+  REJECTED
+}
+
+/// Recovery of a MISSING or CORRUPT copy from a verified one; needs a SUPERVISOR other than the requester.
+model RecoveryRequest {
+  id                 String         @id @db.Uuid
+  evidenceId         String         @db.Uuid
+  storageObjectId    String         @db.Uuid
+  backend            StorageBackend
+  condition          StorageState
+  reason             String
+  status             RecoveryStatus @default(PENDING)
+  requestedById      String         @db.Uuid
+  requestedAt        DateTime       @default(now())
+  decidedById        String?        @db.Uuid
+  decidedAt          DateTime?
+  decisionNote       String?
+  sourceObjectId     String?        @db.Uuid
+  newStorageObjectId String?        @db.Uuid
+  recoveredSha256    String?
+  failureCode        String?
+  outboxId           String?        @db.Uuid
+  executedAt         DateTime?
+
+  @@index([status, requestedAt])
+  @@index([storageObjectId])
 }

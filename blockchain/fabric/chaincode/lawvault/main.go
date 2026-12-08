@@ -68,6 +68,10 @@ func (LawVault) FindByHash(c Ctx, sha string) (string, error) { return core.Find
 func (LawVault) RecordIntegrityCheck(c Ctx, req string) (string, error) {
 	return core.RecordIntegrityCheck(fab{c}, req)
 }
+
+func (LawVault) RecordRecovery(c Ctx, req string) (string, error) {
+	return core.RecordRecovery(fab{c}, req)
+}
 func (LawVault) InitiateTransfer(c Ctx, req string) (string, error) {
 	return core.InitiateTransfer(fab{c}, req)
 }

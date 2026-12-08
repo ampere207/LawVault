@@ -269,6 +269,24 @@ func RecordIntegrityCheck(l Ledger, raw string) (string, error) {
 	})
 }
 
+// RecordRecovery records that a MISSING or CORRUPT stored copy was restored from a verified copy (spec §17). The
+// event carries the ciphertext SHA-256 the restored copy was read back with; the registered plaintext hash and the
+// custody state are unchanged.
+func RecordRecovery(l Ledger, raw string) (string, error) {
+	return custody(l, raw, func(_ Ledger, org string, r *CustodyRequest, e *Evidence) (CustodyEvent, error) {
+		if err := mustHold(org, e); err != nil {
+			return CustodyEvent{}, err
+		}
+		if err := need("reason", r.Reason, 1000); err != nil {
+			return CustodyEvent{}, err
+		}
+		if err := match("computedSha256", r.ComputedSha256, reSha256); err != nil {
+			return CustodyEvent{}, err
+		}
+		return CustodyEvent{Type: "RECOVERED_FROM_REPLICA", Reason: r.Reason, Result: "PASS", ComputedSha256: r.ComputedSha256}, nil
+	})
+}
+
 // SetLegalHold: a supervisor sets a hold directly; anyone else needs an approved LEGAL_HOLD_SET request.
 func SetLegalHold(l Ledger, raw string) (string, error) {
 	return custody(l, raw, func(l Ledger, org string, r *CustodyRequest, e *Evidence) (CustodyEvent, error) {

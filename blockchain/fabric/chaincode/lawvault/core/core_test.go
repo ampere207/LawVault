@@ -130,6 +130,13 @@ func TestCustodyChainPoliceToFSLToCourt(t *testing.T) {
 	do(t, CompleteExamination, l.As("FSLMSP"), CustodyRequest{IdempotencyKey: "e2", Actor: fsl, EvidenceID: evID, SummaryHash: sha, AnalysisRunIDs: []string{"run-1"}}, "")
 	do(t, RecordIntegrityCheck, l.As("FSLMSP"), CustodyRequest{IdempotencyKey: "i1", Actor: fsl, EvidenceID: evID, Result: "PASS", ComputedSha256: shaCt}, "INVALID")
 	do(t, RecordIntegrityCheck, l.As("FSLMSP"), CustodyRequest{IdempotencyKey: "i2", Actor: fsl, EvidenceID: evID, Result: "PASS", ComputedSha256: sha}, "")
+	do(t, RecordRecovery, l.As("PoliceMSP"), CustodyRequest{IdempotencyKey: "r0", Actor: police, EvidenceID: evID, Reason: "S3 copy restored", ComputedSha256: shaCt}, "NOT_HOLDER")
+	do(t, RecordRecovery, l.As("FSLMSP"), CustodyRequest{IdempotencyKey: "r1", Actor: fsl, EvidenceID: evID, ComputedSha256: shaCt}, "INVALID")
+	do(t, RecordRecovery, l.As("FSLMSP"), CustodyRequest{IdempotencyKey: "r2", Actor: fsl, EvidenceID: evID, Reason: "S3 copy restored", ComputedSha256: "nothex"}, "INVALID")
+	rec := do(t, RecordRecovery, l.As("FSLMSP"), CustodyRequest{IdempotencyKey: "r3", Actor: fsl, EvidenceID: evID, Reason: "S3 copy restored", ComputedSha256: shaCt}, "")
+	if rec.Event.Type != "RECOVERED_FROM_REPLICA" || rec.Evidence.Sha256 != sha {
+		t.Fatalf("recovery event wrong: %+v", rec.Event)
+	}
 	sub := do(t, SubmitToCourt, l.As("FSLMSP"), CustodyRequest{IdempotencyKey: "c1", Actor: fsl, EvidenceID: evID, Reason: "Charge sheet"}, "")
 	ack := do(t, AcknowledgeCourtReceipt, l.As("CourtMSP"), CustodyRequest{IdempotencyKey: "c2", Actor: court, EvidenceID: evID, TransferSeq: sub.Evidence.Pending.Seq}, "")
 	if ack.Evidence.HolderOrg != OrgCourt || ack.Evidence.Status != StSubmittedCourt {
@@ -152,7 +159,7 @@ func TestCustodyChainPoliceToFSLToCourt(t *testing.T) {
 		types = append(types, ev.Type)
 	}
 	want := "REGISTERED TRANSFER_INITIATED LEGAL_HOLD_SET TRANSFER_ACCEPTED EXAMINATION_STARTED EXAMINATION_COMPLETED " +
-		"INTEGRITY_VERIFIED SUBMITTED_TO_COURT COURT_ACKNOWLEDGED CORRECTION"
+		"INTEGRITY_VERIFIED RECOVERED_FROM_REPLICA SUBMITTED_TO_COURT COURT_ACKNOWLEDGED CORRECTION"
 	if strings.Join(types, " ") != want {
 		t.Fatalf("history\n got %s\nwant %s", strings.Join(types, " "), want)
 	}

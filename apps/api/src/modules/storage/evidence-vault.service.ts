@@ -8,6 +8,7 @@ import { encryptLvenc1, Lvenc1Error, openLvenc1 } from './lvenc1';
 import {
   BlobStore,
   KeyService,
+  ObjectMissing,
   PRIMARY_STORE,
   REPLICA_STORE,
   StoreUnavailable,
@@ -52,6 +53,7 @@ export interface StoredEvidence {
     isPrimary: boolean;
     ciphertextSha256: string;
     dekWrapped: string;
+    quarantinedAt?: Date | null;
   }>;
 }
 
@@ -64,9 +66,11 @@ async function sha256Of(source: AsyncIterable<Uint8Array>) {
 const reasonOf = (e: unknown) =>
   e instanceof Lvenc1Error
     ? `LVENC1_${e.code}`
-    : e instanceof StoreUnavailable
-      ? 'UNAVAILABLE'
-      : 'ERROR';
+    : e instanceof ObjectMissing
+      ? 'MISSING'
+      : e instanceof StoreUnavailable
+        ? 'UNAVAILABLE'
+        : 'ERROR';
 
 /**
  * Evidence at rest (spec §10): LVENC1 encryption under a per-object DEK wrapped by the case KEK, written to the
@@ -270,5 +274,6 @@ export class ReadBackFailed extends Error {
   }
 }
 
-const ordered = <T extends { isPrimary: boolean }>(xs: T[]) =>
-  [...xs].sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary));
+/** Primary first; quarantined copies (spec §17: kept, never read again) are skipped. */
+const ordered = <T extends { isPrimary: boolean; quarantinedAt?: Date | null }>(xs: T[]) =>
+  xs.filter((x) => !x.quarantinedAt).sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary));

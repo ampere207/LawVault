@@ -1,7 +1,7 @@
 import { openAsBlob } from 'node:fs';
 import { Readable } from 'node:stream';
 import type { ReadableStream as WebReadableStream } from 'node:stream/web';
-import { BlobStore, StoreUnavailable } from './ports';
+import { BlobStore, ObjectMissing, StoreUnavailable } from './ports';
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -89,6 +89,28 @@ export class IpfsClusterStore extends BlobStore {
       if (res?.ok && res.body) return Readable.fromWeb(res.body as WebReadableStream<Uint8Array>);
     }
     throw new StoreUnavailable('IPFS', 'no node returned the object');
+  }
+
+  /**
+   * Asks each Kubo node, offline (no network lookup), whether it holds the root block. One node holding it is
+   * enough; every reachable node answering "not found" means MISSING; no node answering means UNAVAILABLE.
+   */
+  async stat(cid: string): Promise<void> {
+    if (!/^[a-z2-7]{20,}$/i.test(cid)) throw new ObjectMissing('IPFS', 'bad CID');
+    let reachable = 0;
+    for (const base of this.kuboUrls) {
+      const res = await fetchWithHeaderTimeout(
+        `${base}/api/v0/block/stat?arg=${encodeURIComponent(cid)}&offline=true`,
+        { method: 'POST' },
+        5_000,
+      ).catch(() => null);
+      if (!res) continue;
+      reachable++;
+      if (res.ok) return;
+      await res.body?.cancel();
+    }
+    if (reachable === 0) throw new StoreUnavailable('IPFS', 'no node answered');
+    throw new ObjectMissing('IPFS', `not held by any of ${reachable} reachable node(s)`);
   }
 }
 

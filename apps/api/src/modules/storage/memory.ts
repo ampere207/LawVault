@@ -4,6 +4,7 @@ import {
   BlobStore,
   kekIdFor,
   KeyService,
+  ObjectMissing,
   StoreUnavailable,
   type BackendName,
   type DataKey,
@@ -74,13 +75,21 @@ export class MemoryStore extends BlobStore {
 
   get(locator: string): Promise<AsyncIterable<Uint8Array>> {
     const bytes = this.objects.get(locator);
-    if (this.down || !bytes) return Promise.reject(new StoreUnavailable(this.backend, 'missing'));
+    if (this.down) return Promise.reject(new StoreUnavailable(this.backend, 'down'));
+    if (!bytes) return Promise.reject(new ObjectMissing(this.backend));
     return Promise.resolve(
       (async function* () {
         for (let i = 0; i < bytes.length; i += 65_536) yield bytes.subarray(i, i + 65_536);
         if (bytes.length === 0) yield Buffer.alloc(0);
       })(),
     );
+  }
+
+  stat(locator: string): Promise<void> {
+    if (this.down) return Promise.reject(new StoreUnavailable(this.backend, 'down'));
+    return this.objects.has(locator)
+      ? Promise.resolve()
+      : Promise.reject(new ObjectMissing(this.backend));
   }
 
   /** Test hook: flip one byte of every stored object (or of one locator). */

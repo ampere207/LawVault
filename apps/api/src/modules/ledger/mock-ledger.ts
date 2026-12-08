@@ -294,6 +294,19 @@ export class MockLedger extends LedgerPort {
           computedSha256: String(r.computedSha256),
         });
       }
+      case 'RecordRecovery': {
+        holder();
+        if (typeof r.reason !== 'string' || !r.reason.trim() || r.reason.length > 1000)
+          throw fail('INVALID', 'reason is required');
+        if (!SHA256.test(String(r.computedSha256)))
+          throw fail('INVALID', 'computedSha256 is malformed');
+        return this.append(e, org, r, txId, {
+          type: 'RECOVERED_FROM_REPLICA',
+          reason: r.reason,
+          result: 'PASS',
+          computedSha256: String(r.computedSha256),
+        });
+      }
       default:
         throw fail('INVALID', `mock ledger does not implement ${fn}`);
     }

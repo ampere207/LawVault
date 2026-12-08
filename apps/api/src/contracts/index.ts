@@ -30,3 +30,5 @@ export { dossierRoutes } from './dossier';
 export * from './dossier';
 export { anchorRoutes } from './anchors';
 export * from './anchors';
+export { resilienceRoutes } from './resilience';
+export * from './resilience';

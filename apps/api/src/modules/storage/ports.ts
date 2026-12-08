@@ -33,6 +33,17 @@ export class StoreUnavailable extends Error {
   }
 }
 
+/**
+ * The backend answered, and the object is not there (spec §17: MISSING, distinct from an outage). A subclass of
+ * StoreUnavailable so content reads treat it as "not available", never as an integrity failure.
+ */
+export class ObjectMissing extends StoreUnavailable {
+  constructor(backend: BackendName, detail = 'object not found') {
+    super(backend, detail);
+    this.name = 'ObjectMissing';
+  }
+}
+
 export abstract class BlobStore {
   abstract readonly backend: BackendName;
   /** Prepares the backend (bucket, object lock). Safe to call repeatedly. */
@@ -41,6 +52,11 @@ export abstract class BlobStore {
   abstract put(file: string, size: number, key: string): Promise<string>;
   /** Opens a stored object for reading; throws {@link StoreUnavailable} if it cannot be reached. */
   abstract get(locator: string): Promise<AsyncIterable<Uint8Array>>;
+  /**
+   * Cheap presence probe without reading the content: resolves when the object is there, throws
+   * {@link ObjectMissing} when the backend answered without it, {@link StoreUnavailable} when it did not answer.
+   */
+  abstract stat(locator: string): Promise<void>;
 }
 
 export const PRIMARY_STORE = Symbol('PRIMARY_STORE');

@@ -2,6 +2,7 @@ import type { Role } from '@lawvault/api-client-ts';
 import { Link } from '@tanstack/react-router';
 import {
   Anchor,
+  HardDrive,
   ArrowRightLeft,
   Bell,
   BookOpenText,
@@ -32,6 +33,7 @@ interface NavItem {
     | '/legal'
     | '/devices'
     | '/anchors'
+    | '/resilience'
     | '/admin';
   label: string;
   icon: LucideIcon;
@@ -64,6 +66,12 @@ const NAV: NavItem[] = [
     label: 'Anchors',
     icon: Anchor,
     roles: ['SUPERVISOR', 'LEGAL_REVIEWER', 'SYSTEM_ADMIN'],
+  },
+  {
+    to: '/resilience',
+    label: 'Storage',
+    icon: HardDrive,
+    roles: ['SUPERVISOR', 'SYSTEM_ADMIN'],
   },
   { to: '/admin', label: 'Admin', icon: Settings2, roles: ['SYSTEM_ADMIN'] },
 ];

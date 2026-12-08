@@ -21,4 +21,5 @@ export * from './generated/graph/graph';
 export * from './generated/anomalies/anomalies';
 export * from './generated/dossier/dossier';
 export * from './generated/anchors/anchors';
+export * from './generated/resilience/resilience';
 export * from './generated/model';

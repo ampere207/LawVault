@@ -40,6 +40,7 @@ const EVENT_LABEL: Record<string, string> = {
   EXAMINATION_COMPLETED: 'Examination completed',
   INTEGRITY_VERIFIED: 'Integrity verified',
   INTEGRITY_FAILED: 'Integrity check failed',
+  RECOVERED_FROM_REPLICA: 'Stored copy restored',
   SUBMITTED_TO_COURT: 'Submitted to court',
   COURT_ACKNOWLEDGED: 'Court acknowledged',
 };

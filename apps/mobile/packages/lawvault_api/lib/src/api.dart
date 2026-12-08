@@ -25,6 +25,7 @@ import 'package:lawvault_api/src/api/graph_api.dart';
 import 'package:lawvault_api/src/api/ledger_api.dart';
 import 'package:lawvault_api/src/api/legal_api.dart';
 import 'package:lawvault_api/src/api/public_api.dart';
+import 'package:lawvault_api/src/api/resilience_api.dart';
 import 'package:lawvault_api/src/api/tasks_api.dart';
 import 'package:lawvault_api/src/api/verification_api.dart';
 
@@ -257,6 +258,12 @@ class LawvaultApi {
   /// by doing that all interceptors will not be executed
   PublicApi getPublicApi() {
     return PublicApi(dio);
+  }
+
+  /// Get ResilienceApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  ResilienceApi getResilienceApi() {
+    return ResilienceApi(dio);
   }
 
   /// Get TasksApi instance, base route and serializer can be overridden by a given but be careful,

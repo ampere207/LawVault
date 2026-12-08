@@ -139,12 +139,20 @@ import 'package:lawvault_api/src/model/public_verification_ledger.dart';
 import 'package:lawvault_api/src/model/qr_issue.dart';
 import 'package:lawvault_api/src/model/queued_ledger_op.dart';
 import 'package:lawvault_api/src/model/reason_request.dart';
+import 'package:lawvault_api/src/model/recovery.dart';
+import 'package:lawvault_api/src/model/recovery_decision.dart';
+import 'package:lawvault_api/src/model/recovery_request_body.dart';
 import 'package:lawvault_api/src/model/refresh_request.dart';
 import 'package:lawvault_api/src/model/register_device_request.dart';
 import 'package:lawvault_api/src/model/reject_transfer_request.dart';
+import 'package:lawvault_api/src/model/resilience_dashboard.dart';
+import 'package:lawvault_api/src/model/resilience_dashboard_grid_inner.dart';
+import 'package:lawvault_api/src/model/resilience_dashboard_intervals.dart';
+import 'package:lawvault_api/src/model/resilience_scan.dart';
 import 'package:lawvault_api/src/model/respond_transfer_request.dart';
 import 'package:lawvault_api/src/model/revoke_sessions_response.dart';
 import 'package:lawvault_api/src/model/save_sec63_request.dart';
+import 'package:lawvault_api/src/model/scan_request.dart';
 import 'package:lawvault_api/src/model/sec63_certificate.dart';
 import 'package:lawvault_api/src/model/sec63_certificate_context_inner.dart';
 import 'package:lawvault_api/src/model/sec63_certificate_history_inner.dart';
@@ -154,6 +162,7 @@ import 'package:lawvault_api/src/model/sec63_field_suggested.dart';
 import 'package:lawvault_api/src/model/sec63_values.dart';
 import 'package:lawvault_api/src/model/sec63_version.dart';
 import 'package:lawvault_api/src/model/storage_copy.dart';
+import 'package:lawvault_api/src/model/stored_copy.dart';
 import 'package:lawvault_api/src/model/task.dart';
 import 'package:lawvault_api/src/model/task_can.dart';
 import 'package:lawvault_api/src/model/task_list.dart';
@@ -334,6 +343,7 @@ ReturnType deserialize<ReturnType, BaseType>(
             value as Map<String, dynamic>,
           )
           as ReturnType;
+    case 'CopyState':
     case 'CorrelationItem':
       return CorrelationItem.fromJson(value as Map<String, dynamic>)
           as ReturnType;
@@ -610,6 +620,15 @@ ReturnType deserialize<ReturnType, BaseType>(
     case 'ReasonRequest':
       return ReasonRequest.fromJson(value as Map<String, dynamic>)
           as ReturnType;
+    case 'Recovery':
+      return Recovery.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'RecoveryDecision':
+      return RecoveryDecision.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'RecoveryRequestBody':
+      return RecoveryRequestBody.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'RecoveryStatus':
     case 'RefreshRequest':
       return RefreshRequest.fromJson(value as Map<String, dynamic>)
           as ReturnType;
@@ -618,6 +637,22 @@ ReturnType deserialize<ReturnType, BaseType>(
           as ReturnType;
     case 'RejectTransferRequest':
       return RejectTransferRequest.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'ResilienceDashboard':
+      return ResilienceDashboard.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'ResilienceDashboardGridInner':
+      return ResilienceDashboardGridInner.fromJson(
+            value as Map<String, dynamic>,
+          )
+          as ReturnType;
+    case 'ResilienceDashboardIntervals':
+      return ResilienceDashboardIntervals.fromJson(
+            value as Map<String, dynamic>,
+          )
+          as ReturnType;
+    case 'ResilienceScan':
+      return ResilienceScan.fromJson(value as Map<String, dynamic>)
           as ReturnType;
     case 'RespondTransferRequest':
       return RespondTransferRequest.fromJson(value as Map<String, dynamic>)
@@ -629,6 +664,8 @@ ReturnType deserialize<ReturnType, BaseType>(
     case 'SaveSec63Request':
       return SaveSec63Request.fromJson(value as Map<String, dynamic>)
           as ReturnType;
+    case 'ScanRequest':
+      return ScanRequest.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'Sec63Certificate':
       return Sec63Certificate.fromJson(value as Map<String, dynamic>)
           as ReturnType;
@@ -659,6 +696,8 @@ ReturnType deserialize<ReturnType, BaseType>(
     case 'Sensitivity':
     case 'StorageCopy':
       return StorageCopy.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'StoredCopy':
+      return StoredCopy.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'SuggestionStatus':
     case 'Task':
       return Task.fromJson(value as Map<String, dynamic>) as ReturnType;

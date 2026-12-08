@@ -229,6 +229,9 @@ const MATRIX: Record<Action, Row[]> = {
   'devices.manage': [['any', {}, ['D', 'D', 'D', 'D', 'D', 'A']]],
   'anchor.view': [['any', {}, ['D', 'D', 'D', 'A', 'A', 'A']]],
   'anchor.run': [['any', {}, ['D', 'D', 'D', 'A', 'D', 'A']]],
+  'resilience.view': [['any', {}, ['D', 'D', 'D', 'A', 'D', 'A']]],
+  'resilience.operate': [['any', {}, ['D', 'D', 'D', 'A', 'D', 'A']]],
+  'resilience.approveRecovery': [['any', {}, ['D', 'D', 'D', 'A', 'D', 'D']]],
   'audit.view': [
     ['own', { auditScope: 'own' }, ['A', 'D', 'D', 'D', 'D', 'D']],
     ['case, member', { auditScope: 'case', isCaseMember: true }, ['D', 'A', 'A', 'A', 'D', 'D']],

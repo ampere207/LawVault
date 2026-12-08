@@ -45,6 +45,9 @@ export const ACTIONS = [
   'audit.view',
   'anchor.view',
   'anchor.run',
+  'resilience.view',
+  'resilience.operate',
+  'resilience.approveRecovery',
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -114,11 +117,14 @@ function decideForRole(role: Role, action: Action, actor: Actor, c: ResourceCtx)
   // Separation of duties: the system admin never touches evidence content or case data (spec §3.2).
   if (role === 'SYSTEM_ADMIN') {
     switch (action) {
-      // Public anchors (anchor.*) hold Merkle roots and chain tx hashes only, no case data (spec §9.8).
+      // Public anchors (anchor.*) hold Merkle roots and chain tx hashes only, no case data (spec §9.8). Storage
+      // health and recovery (resilience.*) copy ciphertext only; no content or key is involved (spec §17).
       case 'users.manage':
       case 'devices.manage':
       case 'anchor.view':
       case 'anchor.run':
+      case 'resilience.view':
+      case 'resilience.operate':
         return allow();
       case 'audit.view':
         return c.auditScope === 'system'
@@ -304,6 +310,14 @@ function decideForRole(role: Role, action: Action, actor: Actor, c: ResourceCtx)
       return role === 'SUPERVISOR' || role === 'LEGAL_REVIEWER' ? allow() : null;
 
     case 'anchor.run':
+      return role === 'SUPERVISOR' ? allow() : null;
+
+    case 'resilience.view':
+    case 'resilience.operate':
+      return role === 'SUPERVISOR' ? allow() : null;
+
+    // A supervisor other than the requester (checked by the service) approves a recovery (spec §17).
+    case 'resilience.approveRecovery':
       return role === 'SUPERVISOR' ? allow() : null;
 
     case 'audit.view':

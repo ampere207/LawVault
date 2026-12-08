@@ -18,6 +18,7 @@ lib/src/api/graph_api.dart
 lib/src/api/ledger_api.dart
 lib/src/api/legal_api.dart
 lib/src/api/public_api.dart
+lib/src/api/resilience_api.dart
 lib/src/api/tasks_api.dart
 lib/src/api/verification_api.dart
 lib/src/auth/api_key_auth.dart
@@ -85,6 +86,7 @@ lib/src/model/compliance_report.dart
 lib/src/model/compliance_report_summary.dart
 lib/src/model/compliance_result.dart
 lib/src/model/compliance_result_findings_inner.dart
+lib/src/model/copy_state.dart
 lib/src/model/correlation_item.dart
 lib/src/model/correlation_list.dart
 lib/src/model/correlation_list_counts.dart
@@ -190,13 +192,22 @@ lib/src/model/public_verification_ledger.dart
 lib/src/model/qr_issue.dart
 lib/src/model/queued_ledger_op.dart
 lib/src/model/reason_request.dart
+lib/src/model/recovery.dart
+lib/src/model/recovery_decision.dart
+lib/src/model/recovery_request_body.dart
+lib/src/model/recovery_status.dart
 lib/src/model/refresh_request.dart
 lib/src/model/register_device_request.dart
 lib/src/model/reject_transfer_request.dart
+lib/src/model/resilience_dashboard.dart
+lib/src/model/resilience_dashboard_grid_inner.dart
+lib/src/model/resilience_dashboard_intervals.dart
+lib/src/model/resilience_scan.dart
 lib/src/model/respond_transfer_request.dart
 lib/src/model/revoke_sessions_response.dart
 lib/src/model/role.dart
 lib/src/model/save_sec63_request.dart
+lib/src/model/scan_request.dart
 lib/src/model/sec63_certificate.dart
 lib/src/model/sec63_certificate_context_inner.dart
 lib/src/model/sec63_certificate_history_inner.dart
@@ -209,6 +220,7 @@ lib/src/model/sec63_values.dart
 lib/src/model/sec63_version.dart
 lib/src/model/sensitivity.dart
 lib/src/model/storage_copy.dart
+lib/src/model/stored_copy.dart
 lib/src/model/suggestion_status.dart
 lib/src/model/task.dart
 lib/src/model/task_can.dart

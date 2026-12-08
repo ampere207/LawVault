@@ -33,6 +33,169 @@ paths:
         - FORBIDDEN
         - MFA_REQUIRED
         - ANCHOR_BUSY
+  /admin/resilience:
+    get:
+      operationId: resilienceDashboard
+      summary: Health of every stored copy, last scans and recovery history (spec §17).
+      tags:
+        - resilience
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResilienceDashboard"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+  /admin/resilience/recoveries:
+    post:
+      operationId: requestRecovery
+      summary: Ask to restore a MISSING or CORRUPT copy from a verified one; a different supervisor approves it.
+      tags:
+        - resilience
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecoveryRequestBody"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Recovery"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, VALIDATION_FAILED, NOT_FOUND, NOT_RECOVERABLE, NO_HEALTHY_COPY."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - VALIDATION_FAILED
+        - NOT_FOUND
+        - NOT_RECOVERABLE
+        - NO_HEALTHY_COPY
+  /admin/resilience/recoveries/{id}/approve:
+    post:
+      operationId: approveRecovery
+      summary: "Approve and run a recovery: copy the verified ciphertext, read it back, quarantine the bad copy, record it on the ledger."
+      tags:
+        - resilience
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecoveryDecision"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Recovery"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND, SELF_APPROVAL, ALREADY_DECIDED."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+        - SELF_APPROVAL
+        - ALREADY_DECIDED
+  /admin/resilience/recoveries/{id}/reject:
+    post:
+      operationId: rejectRecovery
+      summary: Reject a recovery request.
+      tags:
+        - resilience
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecoveryDecision"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Recovery"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND, ALREADY_DECIDED."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+        - ALREADY_DECIDED
+  /admin/resilience/scan:
+    post:
+      operationId: runResilienceScan
+      summary: Run an availability or integrity scan now.
+      tags:
+        - resilience
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScanRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResilienceScan"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, VALIDATION_FAILED."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - VALIDATION_FAILED
   /admin/users:
     get:
       operationId: adminListUsers
@@ -4235,6 +4398,14 @@ components:
         - remediation
         - findings
         - verifiedByCounsel
+    CopyState:
+      type: string
+      enum:
+        - HEALTHY
+        - UNAVAILABLE
+        - MISSING
+        - CORRUPT
+      description: HEALTHY present and (last integrity scan) hash-matching · UNAVAILABLE backend did not answer (outage) · MISSING backend answered without the object · CORRUPT ciphertext SHA-256 differs from the recorded one.
     CorrelationItem:
       type: object
       properties:
@@ -6734,6 +6905,115 @@ components:
           maxLength: 1000
       required:
         - reason
+    Recovery:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        evidenceId:
+          type: string
+          format: uuid
+        evidenceCode:
+          type: string
+        storageObjectId:
+          type: string
+          format: uuid
+        backend:
+          type: string
+          enum:
+            - IPFS
+            - S3
+            - LOCAL
+        condition:
+          $ref: "#/components/schemas/CopyState"
+        reason:
+          type: string
+        status:
+          $ref: "#/components/schemas/RecoveryStatus"
+        requestedBy:
+          anyOf:
+            - $ref: "#/components/schemas/PersonRef"
+            - type: "null"
+        requestedAt:
+          type: string
+          format: date-time
+        decidedBy:
+          anyOf:
+            - $ref: "#/components/schemas/PersonRef"
+            - type: "null"
+        decidedAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+        decisionNote:
+          type:
+            - string
+            - "null"
+        newStorageObjectId:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: "null"
+        recoveredSha256:
+          description: Ciphertext SHA-256 of the restored copy, read back; equals the recorded one.
+          type:
+            - string
+            - "null"
+        failureCode:
+          type:
+            - string
+            - "null"
+        executedAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+      required:
+        - id
+        - evidenceId
+        - evidenceCode
+        - storageObjectId
+        - backend
+        - condition
+        - reason
+        - status
+        - requestedBy
+        - requestedAt
+        - decidedBy
+        - decidedAt
+        - decisionNote
+        - newStorageObjectId
+        - recoveredSha256
+        - failureCode
+        - executedAt
+    RecoveryDecision:
+      type: object
+      properties:
+        note:
+          type: string
+          maxLength: 1000
+    RecoveryRequestBody:
+      type: object
+      properties:
+        storageObjectId:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          minLength: 5
+          maxLength: 1000
+      required:
+        - storageObjectId
+        - reason
+    RecoveryStatus:
+      type: string
+      enum:
+        - PENDING
+        - EXECUTED
+        - FAILED
+        - REJECTED
     RefreshRequest:
       type: object
       properties:
@@ -6785,6 +7065,121 @@ components:
           maxLength: 1000
       required:
         - reason
+    ResilienceDashboard:
+      type: object
+      properties:
+        grid:
+          type: array
+          items:
+            type: object
+            properties:
+              backend:
+                type: string
+                enum:
+                  - IPFS
+                  - S3
+                  - LOCAL
+              healthy:
+                type: integer
+              unavailable:
+                type: integer
+              missing:
+                type: integer
+              corrupt:
+                type: integer
+            required:
+              - backend
+              - healthy
+              - unavailable
+              - missing
+              - corrupt
+          description: Live copies per backend and state (quarantined copies are not counted).
+        lastAvailabilityScan:
+          anyOf:
+            - $ref: "#/components/schemas/ResilienceScan"
+            - type: "null"
+        lastIntegrityScan:
+          anyOf:
+            - $ref: "#/components/schemas/ResilienceScan"
+            - type: "null"
+        intervals:
+          type: object
+          properties:
+            availabilitySeconds:
+              type: integer
+            integritySeconds:
+              type: integer
+          required:
+            - availabilitySeconds
+            - integritySeconds
+        problems:
+          type: array
+          items:
+            $ref: "#/components/schemas/StoredCopy"
+          description: Copies not HEALTHY, oldest detection first.
+        recoveries:
+          type: array
+          items:
+            $ref: "#/components/schemas/Recovery"
+      required:
+        - grid
+        - lastAvailabilityScan
+        - lastIntegrityScan
+        - intervals
+        - problems
+        - recoveries
+    ResilienceScan:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+            - AVAILABILITY
+            - INTEGRITY
+        trigger:
+          type: string
+          enum:
+            - SCHEDULED
+            - MANUAL
+            - RECOVERY
+            - INGEST
+            - ON_ACCESS
+        startedAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+        objects:
+          type: integer
+        healthy:
+          type: integer
+        unavailable:
+          type: integer
+        missing:
+          type: integer
+        corrupt:
+          type: integer
+        changed:
+          type: integer
+        durationMs:
+          type: integer
+      required:
+        - id
+        - kind
+        - trigger
+        - startedAt
+        - finishedAt
+        - objects
+        - healthy
+        - unavailable
+        - missing
+        - corrupt
+        - changed
+        - durationMs
     RespondTransferRequest:
       type: object
       properties:
@@ -6824,6 +7219,16 @@ components:
         - fields
         - status
         - baseVersion
+    ScanRequest:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+            - AVAILABILITY
+            - INTEGRITY
+      required:
+        - kind
     Sec63Certificate:
       type: object
       properties:
@@ -7083,6 +7488,64 @@ components:
         - ciphertextSha256
         - state
         - lastVerifiedAt
+    StoredCopy:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        evidenceId:
+          type: string
+          format: uuid
+        evidenceCode:
+          type: string
+        backend:
+          type: string
+          enum:
+            - IPFS
+            - S3
+            - LOCAL
+        isPrimary:
+          type: boolean
+        state:
+          $ref: "#/components/schemas/CopyState"
+        stateSince:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+          description: When the current state was first detected.
+        lastCheckedAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+        lastVerifiedAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+          description: Last time its hash was checked and matched.
+        recoverable:
+          type: boolean
+          description: MISSING or CORRUPT, and another copy of the item is HEALTHY to recover from.
+        pendingRecoveryId:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: "null"
+      required:
+        - id
+        - evidenceId
+        - evidenceCode
+        - backend
+        - isPrimary
+        - state
+        - stateSince
+        - lastCheckedAt
+        - lastVerifiedAt
+        - recoverable
+        - pendingRecoveryId
     SuggestionStatus:
       type: string
       enum:

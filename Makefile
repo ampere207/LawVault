@@ -202,19 +202,26 @@ demo: ## Phase-1 demo end to end on the running stack (needs make up, fabric-up,
 e2e: ## Playwright journey tests (P1.4)
 	$(call todo,P1.4 Custody & timeline UI)
 
-.PHONY: sim-tamper sim-outage sim-missing sim-corrupt sim-insider
+.PHONY: sim-tamper sim-outage sim-outage-end sim-missing sim-corrupt sim-insider
 sim-tamper: ## Tamper both stored copies of one evidence item (dev): make sim-tamper EV=LV-EV-2026-000001
 	$(COMPOSE) exec -T api node dist/scripts/sim-tamper.js $(EV)
-sim-outage: ## Storage outage simulation (P3.7)
-	$(call todo,P3.7 Resilience monitor)
-sim-missing: ## Missing object simulation (P3.7)
-	$(call todo,P3.7 Resilience monitor)
-sim-corrupt: ## Corrupt replica simulation (P3.7)
-	$(call todo,P3.7 Resilience monitor)
+sim-outage: ## P3.7: stop both IPFS (Kubo) nodes; end it with make sim-outage-end
+	scripts/sim/ipfs_outage.sh stop
+sim-outage-end: ## P3.7: start the IPFS nodes again
+	scripts/sim/ipfs_outage.sh start
+sim-missing: ## P3.7: delete the S3 replica of one item: make sim-missing EV=LV-EV-2026-000001
+	scripts/sim/delete_object.sh $(EV)
+sim-corrupt: ## P3.7: flip one byte of the S3 replica of one item: make sim-corrupt EV=LV-EV-2026-000001
+	scripts/sim/corrupt_replica.sh $(EV)
 sim-insider: ## Insider-threat simulation (P4.2)
 	$(call todo,P4.2 Insider-threat alerts)
 
-EVALS := E1 E2 E3 E4 E5 E6 E7 E8 E9 E10
+EVALS := E1 E2 E3 E4 E5 E6 E7 E8 E9
+.PHONY: eval-E10
+eval-E10: ## P3.7 E10 resilience on the running stack: outage / missing / corrupt detected separately, recovered
+	pnpm --filter @lawvault/api build >/dev/null
+	node apps/api/dist/scripts/eval-e10.js
+
 .PHONY: $(addprefix eval-,$(EVALS))
 $(addprefix eval-,$(EVALS)): ## Evaluation experiments (E1 from P1.7/P2.4 … E10 in P3.7)
 	$(call todo,$@ — see spec §22 and §24)

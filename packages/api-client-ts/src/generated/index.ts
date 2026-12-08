@@ -16,5 +16,6 @@ export * from './graph/graph.ts';
 export * from './ledger/ledger.ts';
 export * from './legal/legal.ts';
 export * from './public/public.ts';
+export * from './resilience/resilience.ts';
 export * from './tasks/tasks.ts';
 export * from './verification/verification.ts';

@@ -92,6 +92,9 @@ const Env = z.object({
   ANCHOR_PRIVATE_KEY: z.string().optional(),
   /** Seconds between anchor batches; 0 = only on demand (`make anchor-now`). */
   ANCHOR_INTERVAL: z.coerce.number().int().min(0).default(3600),
+  /** Resilience monitor (spec §17), seconds; 0 = on demand only. */
+  RESILIENCE_AVAILABILITY_INTERVAL: z.coerce.number().int().min(0).default(900),
+  RESILIENCE_INTEGRITY_INTERVAL: z.coerce.number().int().min(0).default(86_400),
   /** Block confirmations before an Amoy anchor is recorded on Fabric. */
   ANCHOR_CONFIRMATIONS: z.coerce.number().int().min(1).default(5),
   /** When Amoy fails: also stamp the root with OpenTimestamps. */

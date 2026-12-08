@@ -2,6 +2,7 @@ import {
   CreateBucketCommand,
   GetObjectCommand,
   GetObjectLockConfigurationCommand,
+  HeadObjectCommand,
   HeadBucketCommand,
   PutObjectCommand,
   PutObjectLockConfigurationCommand,
@@ -10,7 +11,12 @@ import {
 import { Logger } from '@nestjs/common';
 import { createReadStream } from 'node:fs';
 import type { Readable } from 'node:stream';
-import { BlobStore, StoreUnavailable } from './ports';
+import { BlobStore, ObjectMissing, StoreUnavailable } from './ports';
+
+const notFound = (e: unknown) => {
+  const x = e as { name?: string; $metadata?: { httpStatusCode?: number } };
+  return x.name === 'NoSuchKey' || x.name === 'NotFound' || x.$metadata?.httpStatusCode === 404;
+};
 
 export interface S3StoreOptions {
   endpoint: string;
@@ -104,7 +110,17 @@ export class S3Store extends BlobStore {
       if (!r.Body) throw new Error('empty body');
       return r.Body as Readable;
     } catch (e) {
+      if (notFound(e)) throw new ObjectMissing('S3');
       throw new StoreUnavailable('S3', `get failed: ${(e as Error).name}`);
+    }
+  }
+
+  async stat(key: string): Promise<void> {
+    try {
+      await this.s3.send(new HeadObjectCommand({ Bucket: this.o.bucket, Key: key }));
+    } catch (e) {
+      if (notFound(e)) throw new ObjectMissing('S3');
+      throw new StoreUnavailable('S3', `head failed: ${(e as Error).name}`);
     }
   }
 }
