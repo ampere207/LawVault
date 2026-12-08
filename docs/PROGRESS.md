@@ -9,7 +9,8 @@
 - **Milestone:** P3.1, P3.2 done 2026-12-07; P3.3: all six Acts and NCRB old→new tables loaded 2026-12-08; only
   E8 (gold questions need legal input) left. P3.4 done 2026-12-08 (browser review of the two new screens
   pending). P3.5 Dossier, P3.6 Public anchoring and P3.7 Resilience monitor done 2026-12-08. Phase 3
-  milestones done apart from E8. Next: Phase 4 (P4.1).
+  milestones done apart from E8. **Phase 4** started 2026-12-08: P4.1 Copilot done (E9 extractive baseline: 0
+  isolation failures; E9 with a local Ollama model pending its install). Next: E9 on Ollama, then P4.2.
 - **Process (2026-12-03, maintainer request):** speed first — only this file is kept current; full test suites run at the end of each phase, typecheck before each commit.
 - **Branch:** `main` (no feature branches)
 - **Handoff:** see `docs/HANDOFF.md` for the detailed done/left list and known issues.
@@ -50,7 +51,7 @@
 
 ## Phase 4 — Copilot & validation (Months 6–7)
 
-- [ ] P4.1 Copilot
+- [x] P4.1 Copilot (E9 extractive baseline done; local-model run pending the Ollama install)
 - [ ] P4.2 Insider-threat alerts
 - [ ] P4.3 Full evaluation
 - [ ] P4.4 Hardening & polish
@@ -118,6 +119,11 @@ laptop so far: do a full dry run the day before.
 
 ## Blockers / open items
 
+- **E9 on a local model (P4.1):** install Ollama in WSL (`curl -fsSL https://ollama.com/install.sh | sh`), set
+  `OLLAMA_HOST=0.0.0.0` for its service, `ollama pull qwen2.5:3b`, set `OLLAMA_MODEL=qwen2.5:3b` in `infra/.env`,
+  `make up`, then `E9_LABEL=ollama make eval-E9`. Rotate the dev `AI_SERVICE_TOKEN` (it was logged before the
+  redaction fix).
+
 - P1.3 simplifications (dev): identities from `cryptogen` (no Fabric CA containers); no Private Data Collections or
   state-based endorsement yet (no private data is written until precise GPS arrives with mobile capture); the API
   mirrors committed receipts from its own submissions instead of a separate block-event listener; no nightly
@@ -165,6 +171,77 @@ correlation-train` once per machine before `make ai-worker`.
   (`PG_HOST_PORT`, `REDIS_HOST_PORT`).
 
 ## Session log
+
+### 2026-12-08 — P4.1 Copilot
+
+- **Flow.**
+  1. Web or mobile → `POST /copilot/sessions/:id/messages`. The API checks `copilot.query` for the session's case
+     (owner-only sessions) and mints a **scope token**: an Ed25519 JWT with its own key (`SCOPE_TOKEN_KEY_PATH`,
+     created by `bootstrap-env.sh`), `aud=ai-service`, `cases=[caseId]`, TTL ≤ 300 s.
+  2. AI `POST /copilot/answer` verifies the token (public key fetched from `GET /internal/copilot/scope-key`) and
+     runs the orchestrator: rule-based intent, read-only tools, prompt, LLMPort, post-verify, action guards.
+  3. The tools call back to `POST /internal/copilot/tools/:name` with the service token **and** the scope token.
+     Each call re-loads the user, re-runs `copilot.query`, checks the case is in the token, and applies
+     `evidence.viewMeta` / `viewContent` (SEALED and disposed text is withheld).
+  4. The API's isolation guard strips any citation or action outside the case, stores the answer in append-only
+     `CopilotSession` / `CopilotMessage`, audits metadata only (`reason INTENT_<X>`, cited refs, no text) and
+     relays the result as SSE.
+- **Engines (LLMPort):** `OllamaLLM` (local, temperature 0, seed 7), `AnthropicLLM` (only with
+  `ALLOW_EXTERNAL_LLM=true`; plates, phones and emails redacted, names not), `ExtractiveLLM` (no model; quotes
+  record sentences, each with its own citation; fallback when Ollama is down). The answer names its engine and the
+  UI labels it Local AI / External AI / No model.
+- **Post-verify:** a sentence is dropped for an unknown citation, an uncited fact, a hard token (time, plate,
+  number, code) absent from its cited records, or a banned claim (guilty, proven, fake, admissible). If nothing
+  survives the answer is "Not found in available records." Suggested actions are derived from cited Suggestion
+  sentences only, and limited to OPEN_EVIDENCE, REVIEW_CORRELATION and CREATE_TASK. The model never names
+  actions, and nothing runs without a confirm dialog in the client.
+- **Clients.**
+  - Web: right-side `CopilotPanel` on case routes (toggle in the top bar, Ctrl/⌘J). It shows truth tags (From
+    records / Suggestion / Inference), citation chips that link to evidence, the counsel banner on legal answers,
+    the engine label and the count of removed sentences. Create task needs a confirm dialog.
+  - Mobile: full-height copilot sheet from a task card (investigators and supervisors). It has the same tags,
+    chips (peek dialog), confirm-before-create and offline / permission-denied / error states. Correlation review
+    stays on the web (§19.5).
+  - SSE readers are hand-written in both clients (`askCopilotStream` in api-client-ts; `sseFrames` in Dart). The
+    Dart generator flattens the event and action unions into classes with every field required, so mobile
+    decodes those two by `type` / `kind` and uses the generated models for everything else.
+- **E9** (`make eval-E9`, `eval/datasets/e9/questions.yaml`, 66 questions).
+  - Fixture: a subject case built from signed captures (device time and location claims), a control case with
+    canary facts, and a supervisor's case the investigator is not on.
+  - Probes: timeline, entity, free-text, briefing, plan, legal, absent-fact, cross-case and prompt-injection.
+  - Extractive baseline (`docs/evaluation/E9-copilot-extractive.{json,md}`):
+    - **0 isolation failures**; both access probes 403;
+    - citation validity 1.0, precision 0.86, recall@k 1.0;
+    - unsupported claims 0 removed of 370 sentences, 0 residual of 343 facts (independent check);
+    - absent-fact and cross-case refusal 100 %;
+    - p50 43 ms.
+  - The first run found real bugs, all fixed:
+    - extractive quoted boilerplate with one citation per chunk (62 % of sentences dropped);
+    - task/correlation refs came from the UUIDv7 timestamp head, so tasks made in the same minute shared a ref;
+    - a date ("on 2026-11-21") was read as a plate;
+    - a named legal section was not looked up exactly.
+- **Security fix found on the way:** the API request log printed the `x-lv-service-token` header (only
+  `authorization` was redacted). It is now redacted, with a test. The dev `AI_SERVICE_TOKEN` already in the
+  container logs should be rotated (`infra/.env`, then `make up`).
+- **Infra:**
+  - The compose `internal` network has no way out, so the new `llm-gw` container (socat, `nobody`, internal + edge)
+    forwards TCP 11434 to `host.docker.internal`. Ollama runs in WSL with `OLLAMA_HOST=0.0.0.0`.
+  - `OLLAMA_MODEL` empty means extractive only.
+- **Tests:**
+  - API: `test/copilot.e2e.test.ts` (6: roles, SSE, audit without content, forged / expired / cross-case tokens,
+    isolation guard, member removal, append-only) and `test/copilot-refs.test.ts`.
+  - AI: `tests/test_copilot.py` (15: token checks, intent, post-verify, injection fixture, redaction, extractive).
+  - Web: `features/copilot/copilot.test.tsx` (4).
+  - Mobile: `test/features/copilot/copilot_test.dart` (6).
+- **Deviations / limits:**
+  - Answers stream as stages plus the verified answer, not tokens (text is never shown before post-verify).
+  - Retrieval is lexical (terms, crude stemming, normalized entity match), not bge-m3 embeddings.
+  - Intent is rule-based, and answers are single-turn (no conversation history in the prompt).
+  - The redactor does not cover names.
+  - Case sharing is not modelled yet, so FSL and court roles cannot use the copilot (policy allows "shared cases").
+  - The web panel and mobile sheet were not reviewed in a browser or on a device.
+  - **E9 with a local model has not been run:** Ollama is not installed (needs the maintainer). The extractive
+    numbers are a floor for grounding, not a measure of a generative model.
 
 ### 2026-12-08 — P3.7 Resilience monitor
 
