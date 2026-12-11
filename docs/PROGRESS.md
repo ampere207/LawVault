@@ -18,7 +18,7 @@ sim-insider`). P4.3: E4, E5 and E6 done 2026-12-12. Next: E7 (on-phone timing) a
 
 ## Phase 1 — Trust core (Months 1–2)
 
-- [ ] **P1.0 Foundations** — monorepo, Makefile, compose core, CI, lint/format, ADR-000/001, tokens (→ Dart/CSS/Tailwind), test vectors + `lv-crypto-ts`, web shell + Storybook, Flutter shell + `/dev/gallery`
+- [x] **P1.0 Foundations** — monorepo, Makefile, compose core, CI, lint/format, ADR-000/001, tokens (→ Dart/CSS/Tailwind), test vectors + `lv-crypto-ts`, web shell + Storybook, Flutter shell + `/dev/gallery`
 - [x] **P1.1 Identity & RBAC** — API (auth, TOTP, rotation, revocation, policy matrix, audit chain), OpenAPI + generated TS/Dart clients, web sign-in + guard + admin users, mobile sign-in + secure storage + guard
 - [x] **P1.2 Cases & evidence (web upload)** — ADR-005
 - [x] **P1.3 Fabric network & chaincode** — `make fabric-up`, `make test-cc`
@@ -125,11 +125,9 @@ laptop so far: do a full dry run the day before.
 
 ## Blockers / open items
 
-- **The dev Vault runs in `-dev` mode (in memory).** Every container or WSL restart loses all case keys, so
-  evidence stored before the restart can no longer be opened (`KEY_UNAVAILABLE`, 503; found by `make
-sim-insider` on 2026-12-12: 48 of 56 seeded items). Hashes, ledger records and stored ciphertext are intact;
-  only content reads fail. Fix needs a decision: Vault with a file backend plus an unseal step (unseal key kept
-  outside git), or accept it in dev. Until then, after a reboot run `make demo` to create fresh items that open.
+- ~~Dev Vault in `-dev` mode loses case keys on restart~~ — **fixed 2026-12-12** (file storage + unseal on
+  start, see the session log). Items encrypted before the switch stay unreadable (`KEY_UNAVAILABLE`); run
+  `make demo` for fresh items. Keep `infra/.data/vault/unseal.env`: losing it locks every case key.
 - **Ollama is not a service** (user-local install, no sudo): after a WSL restart, run
   `OLLAMA_HOST=0.0.0.0:11434 ~/.local/ollama/bin/ollama serve` again. Otherwise the copilot falls back to the
   extractive engine.
@@ -181,6 +179,23 @@ correlation-train` once per machine before `make ai-worker`.
   (`PG_HOST_PORT`, `REDIS_HOST_PORT`).
 
 ## Session log
+
+### 2026-12-12 — Persistent dev Vault (user approved)
+
+- **The change:** Vault now uses file storage on the `vaultdata` volume instead of `-dev` in-memory mode. The
+  new `infra/vault/entrypoint.sh` runs on every start:
+  - First start: it initialises Vault with one unseal key. It refuses to initialise if it can't save that key.
+    The key and the root token go to `infra/.data/vault/unseal.env`, which is git-ignored, mode 600 and owned by
+    the host user.
+  - Every start: it unseals, enables Transit and writes the least-privilege `lawvault-api` policy. It then
+    creates or renews the API's periodic token, which is the existing `VAULT_TOKEN`.
+- **`make vault-check` shows:**
+  - a data key still decrypts after a Vault restart;
+  - the API token gets 403 on reading other secrets, exporting keys, deleting keys, mounting engines and
+    creating tokens.
+- mlock is disabled because it fails under the container memory limit on WSL (dev only).
+- **Deviation from dev-mode defaults:** the API no longer holds a root token.
+- **Not done:** TLS, several key shares and auto-unseal, which a real deployment needs (`infra/vault/README.md`).
 
 ### 2026-12-12 — Field-app Hindi/Kannada strings (draft, part of P4.4 i18n)
 
