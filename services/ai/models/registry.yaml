@@ -36,12 +36,12 @@ models:
     sha256: 5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6 # GGUF weights layer
     size_bytes: 1929903008
 
-  - name: insider-iforest-1.0
+  - name: insider-iforest-1.1
     task: insider-threat screening on audit-log features (P4.2, spec §13.7); flags for supervisor review only
     framework: scikit-learn IsolationForest (n_estimators=200, max_samples=256, random_state=20261212)
-    source: trained at request time in lawvault_ai/anomaly/insider.py from synthetic generator v1 (seed 20261212,
-      4000 normal user-days) plus the history the API sends; deterministic, so there is no weight file
-    revision: generator v1
+    source: trained at request time in lawvault_ai/anomaly/insider.py from synthetic generator v2 (seed 20261212,
+      4000 normal user-days, incl. admin, night-shift and late-evening profiles) plus the history the API sends; deterministic, so there is no weight file
+    revision: generator v2 (flags need an access-related reason: views, reads, downloads, cases, cross-org, denies, sensitive)
     licence: n/a (own code; scikit-learn is BSD-3-Clause)
     path: none (no stored weights)
     sha256: none # deterministic training: same input, same scores (tests/test_insider.py)
