@@ -1,0 +1,123 @@
+{
+  "ranAt": "2026-12-11T19:48:39.694Z",
+  "istHour": 1,
+  "offHoursRun": true,
+  "durationMs": 3427,
+  "actions": {
+    "denied": 8,
+    "added": 11,
+    "viewed": 56,
+    "opened": 4,
+    "sealedRefused": 4,
+    "contentStatus": {
+      "OK": 4,
+      "APPROVAL_REQUIRED": 4,
+      "KEY_UNAVAILABLE": 48
+    }
+  },
+  "scoring": {
+    "from": "2026-12-12",
+    "to": "2026-12-12",
+    "scored": 3,
+    "flagged": 2,
+    "alertsRaised": 0,
+    "denyBursts": 0,
+    "engine": "insider-iforest",
+    "modelVersion": "insider-iforest-1.1 (generator v2, seed 20261212)",
+    "threshold": 0.6322
+  },
+  "insider": {
+    "score": 0.744,
+    "threshold": 0.6322,
+    "features": {
+      "burst": 1036,
+      "views": 56,
+      "denies": 108,
+      "cross_org": 0,
+      "downloads": 0,
+      "sensitive": 126,
+      "new_device": 1,
+      "content_reads": 468,
+      "distinct_cases": 11,
+      "off_hours_ratio": 1
+    },
+    "reasons": [
+      {
+        "label": "most actions in any 10 minutes",
+        "value": 1036,
+        "feature": "burst",
+        "typical": 8,
+        "deviation": 147.57
+      },
+      {
+        "label": "sealed or restricted item requests",
+        "value": 126,
+        "feature": "sensitive",
+        "typical": 2,
+        "deviation": 63
+      },
+      {
+        "label": "denied requests",
+        "value": 108,
+        "feature": "denies",
+        "typical": 2,
+        "deviation": 54
+      },
+      {
+        "label": "evidence contents opened",
+        "value": 468,
+        "feature": "content_reads",
+        "typical": 10,
+        "deviation": 51.56
+      },
+      {
+        "label": "evidence items viewed",
+        "value": 56,
+        "feature": "views",
+        "typical": 19,
+        "deviation": 3.43
+      }
+    ],
+    "modelVersion": "insider-iforest-1.1 (generator v2, seed 20261212)"
+  },
+  "otherFlaggedToday": [
+    {
+      "user": "Inspector Meera Rao",
+      "score": 0.6919
+    }
+  ],
+  "checks": [
+    {
+      "ok": true,
+      "text": "11 unrelated cases the supervisor is not on"
+    },
+    {
+      "ok": true,
+      "text": "8 denied probes of cases the supervisor is not on"
+    },
+    {
+      "ok": true,
+      "text": "56 items viewed, 4 opened, 4 sealed refused"
+    },
+    {
+      "ok": true,
+      "text": "scoring ran: 3 user-day(s), 2 flagged"
+    },
+    {
+      "ok": true,
+      "text": "the supervisor's day 2026-12-12 is flagged for review (INSIDER_SCORE, HIGH)"
+    },
+    {
+      "ok": true,
+      "text": "with 5 reasons: burst, sensitive, denies, content_reads, views"
+    },
+    {
+      "ok": true,
+      "text": "the denied probes raised a \"≥ 5 denied in 10 minutes\" alert"
+    },
+    {
+      "ok": true,
+      "text": "the flagged supervisor does not see alerts about themselves"
+    }
+  ]
+}

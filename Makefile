@@ -213,8 +213,9 @@ sim-missing: ## P3.7: delete the S3 replica of one item: make sim-missing EV=LV-
 	scripts/sim/delete_object.sh $(EV)
 sim-corrupt: ## P3.7: flip one byte of the S3 replica of one item: make sim-corrupt EV=LV-EV-2026-000001
 	scripts/sim/corrupt_replica.sh $(EV)
-sim-insider: ## Insider-threat simulation (P4.2)
-	$(call todo,P4.2 Insider-threat alerts)
+sim-insider: ## P4.2: a supervisor bulk-opens unrelated sealed items; checks the flag, reasons and alerts
+	pnpm --filter @lawvault/api build >/dev/null
+	node apps/api/dist/scripts/sim-insider.js; s=$$?; pnpm exec prettier --log-level warn --write 'docs/evaluation/insider-sim.*'; exit $$s
 
 EVALS := E1 E2 E3 E4 E5 E6 E7 E8
 .PHONY: eval-E9
