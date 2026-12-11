@@ -177,7 +177,19 @@ describe('resilience monitor (P3.7)', () => {
       severity: 'CRITICAL',
       evidenceId: b.evidenceId,
     });
-    expect((await call('meera.investigator', 'GET', '/alerts')).statusCode).toBe(403);
+    // Integrity FAIL also goes to the case lead (spec §11.7); storage availability alerts do not.
+    const ev = await env.db.evidence.findUniqueOrThrow({
+      where: { id: required(b.evidenceId, 'b') },
+      include: { case: { select: { leadUserId: true } } },
+    });
+    const lead = await env.db.user.findUniqueOrThrow({ where: { id: ev.case.leadUserId } });
+    expect(lead.username).toBe('meera.investigator');
+    const mine = (await call('meera.investigator', 'GET', '/alerts?status=all')).json() as {
+      items: { kind: string; evidenceId: string | null }[];
+    };
+    expect(mine.items.map((x) => [x.kind, x.evidenceId])).toEqual([
+      ['INTEGRITY_MISMATCH', b.evidenceId],
+    ]);
   });
 
   it('recovery needs a second supervisor and restores the missing copy', async () => {

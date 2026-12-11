@@ -232,8 +232,9 @@ const MATRIX: Record<Action, Row[]> = {
   'resilience.view': [['any', {}, ['D', 'D', 'D', 'A', 'D', 'A']]],
   'resilience.operate': [['any', {}, ['D', 'D', 'D', 'A', 'D', 'A']]],
   'resilience.approveRecovery': [['any', {}, ['D', 'D', 'D', 'A', 'D', 'D']]],
-  'alert.view': [['any', {}, ['D', 'D', 'D', 'A', 'D', 'A']]],
-  'alert.ack': [['any', {}, ['D', 'D', 'D', 'A', 'D', 'A']]],
+  'alert.view': [['any', {}, ['D', 'A', 'D', 'A', 'D', 'A']]],
+  'alert.ack': [['any', {}, ['D', 'A', 'D', 'A', 'D', 'A']]],
+  'alert.run': [['any', {}, ['D', 'D', 'D', 'A', 'D', 'A']]],
   'insider.run': [['any', {}, ['D', 'D', 'D', 'A', 'D', 'A']]],
   'insider.review': [
     ['another user', { subjectUserId: OTHER }, ['D', 'D', 'D', 'A', 'D', 'D']],

@@ -299,6 +299,7 @@ export class EvidenceService {
         dedupeKey: `integrity:${ev.id}:${now.getTime()}`,
         caseId: ev.caseId,
         evidenceId: ev.id,
+        notifyCaseLead: true,
         details: { trigger, failed: checks.filter((c) => c.result === 'FAIL').length },
       });
     return integrity;

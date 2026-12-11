@@ -228,6 +228,7 @@ export class ResilienceService implements OnApplicationBootstrap, OnModuleDestro
         kind: 'INTEGRITY_MISMATCH',
         message: `The ${so.backend} copy failed its hash check: escalate, do not overwrite`,
         dedupeKey: `storage:CORRUPT:${so.id}:${at}`,
+        notifyCaseLead: true,
       });
     }
   }

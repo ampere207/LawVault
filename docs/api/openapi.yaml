@@ -9,6 +9,36 @@ servers:
 security:
   - bearer: []
 paths:
+  /admin/alerts/run:
+    post:
+      operationId: runAlertRules
+      summary: "Apply the time and consistency alert rules now (also scheduled): approval pending, custody transfer not accepted, anchor failure, ledger refusals and, optionally, a ledger/Postgres reconciliation batch."
+      tags:
+        - alerts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AlertRulesRun"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertRulesRunResult"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, VALIDATION_FAILED."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - VALIDATION_FAILED
   /admin/anchors/run:
     post:
       operationId: runAnchor
@@ -363,7 +393,7 @@ paths:
   /alerts:
     get:
       operationId: listAlerts
-      summary: Alerts for the caller (supervisors and system admins), newest first. An alert about a user is never shown to that user.
+      summary: "Alerts for the caller, newest first: supervisors and system admins get their org's alerts, a case lead gets the integrity, custody and divergence alerts of their cases. An alert about a user is never shown to that user."
       tags:
         - alerts
       parameters:
@@ -3407,6 +3437,10 @@ components:
         - INTEGRITY_MISMATCH
         - OBJECT_MISSING
         - STORAGE_UNAVAILABLE
+        - APPROVAL_PENDING
+        - TRANSFER_NOT_ACCEPTED
+        - ANCHOR_FAILED
+        - LEDGER_DIVERGENCE
     AlertList:
       type: object
       properties:
@@ -3428,6 +3462,50 @@ components:
       required:
         - items
         - counts
+    AlertRulesRun:
+      type: object
+      properties:
+        reconcile:
+          default: false
+          description: Also compare one batch of registered evidence with the ledger record.
+          type: boolean
+    AlertRulesRunResult:
+      type: object
+      properties:
+        approvalsPending:
+          type: integer
+          description: New "approval pending" alerts (INFO).
+        transfersNotAccepted:
+          type: integer
+          description: New "custody transfer not accepted" alerts (WARN).
+        anchorFailures:
+          type: integer
+          description: New anchor failure alerts (WARN).
+        ledgerRefusals:
+          type: integer
+          description: New alerts for ledger submissions the chaincode refused (CRITICAL divergence).
+        reconcile:
+          anyOf:
+            - type: object
+              properties:
+                checked:
+                  type: integer
+                diverged:
+                  type: integer
+                unavailable:
+                  type: boolean
+                  description: "The ledger did not answer: an outage, not divergence; resumes next run."
+              required:
+                - checked
+                - diverged
+                - unavailable
+            - type: "null"
+      required:
+        - approvalsPending
+        - transfersNotAccepted
+        - anchorFailures
+        - ledgerRefusals
+        - reconcile
     AlertSeverity:
       type: string
       enum:

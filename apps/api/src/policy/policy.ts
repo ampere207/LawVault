@@ -50,6 +50,7 @@ export const ACTIONS = [
   'resilience.approveRecovery',
   'alert.view',
   'alert.ack',
+  'alert.run',
   'insider.run',
   'insider.review',
 ] as const;
@@ -134,6 +135,7 @@ function decideForRole(role: Role, action: Action, actor: Actor, c: ResourceCtx)
       case 'resilience.operate':
       case 'alert.view':
       case 'alert.ack':
+      case 'alert.run':
       case 'insider.run':
         return allow();
       case 'audit.view':
@@ -330,9 +332,13 @@ function decideForRole(role: Role, action: Action, actor: Actor, c: ResourceCtx)
     case 'resilience.approveRecovery':
       return role === 'SUPERVISOR' ? allow() : null;
 
-    // Alerts (spec §11.7): supervisors and system admins. The service hides an alert from the user it is about.
+    // Alerts (spec §11.7): supervisors and system admins get their org's alerts; an investigator sees only alerts
+    // addressed to them as case lead (integrity, custody, divergence). The service filters by recipient and hides
+    // an alert from the user it is about.
     case 'alert.view':
     case 'alert.ack':
+      return role === 'SUPERVISOR' || role === 'INVESTIGATOR' ? allow() : null;
+    case 'alert.run':
     case 'insider.run':
       return role === 'SUPERVISOR' ? allow() : null;
 

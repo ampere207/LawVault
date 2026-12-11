@@ -71,6 +71,11 @@ seed: ## Seed orgs + personas with TOTP (dev only; secrets printed once). make d
 down: ## Stop the core stack (volumes are kept)
 	$(COMPOSE) down
 
+.PHONY: alerts-check
+alerts-check: ## Spec §11.7: run the alert rules now, reconcile every registered item with the ledger, summarise
+	pnpm --filter @lawvault/api build >/dev/null
+	node apps/api/dist/scripts/alerts-check.js
+
 .PHONY: ollama-up
 ollama-up: ## Start the user-local Ollama in the background if installed and not running (also run by make up)
 	@bash scripts/ollama-up.sh

@@ -18,6 +18,10 @@ export const AlertKindSchema = z
     'INTEGRITY_MISMATCH',
     'OBJECT_MISSING',
     'STORAGE_UNAVAILABLE',
+    'APPROVAL_PENDING',
+    'TRANSFER_NOT_ACCEPTED',
+    'ANCHOR_FAILED',
+    'LEDGER_DIVERGENCE',
   ])
   .meta({ id: 'AlertKind' });
 
@@ -93,14 +97,48 @@ export const InsiderRunSchema = z
   })
   .meta({ id: 'InsiderRunResult' });
 
+export const AlertRulesRunBody = z
+  .object({
+    reconcile: z
+      .boolean()
+      .default(false)
+      .describe('Also compare one batch of registered evidence with the ledger record.'),
+  })
+  .meta({ id: 'AlertRulesRun' });
+
+export const AlertRulesRunSchema = z
+  .object({
+    approvalsPending: z.number().int().describe('New "approval pending" alerts (INFO).'),
+    transfersNotAccepted: z
+      .number()
+      .int()
+      .describe('New "custody transfer not accepted" alerts (WARN).'),
+    anchorFailures: z.number().int().describe('New anchor failure alerts (WARN).'),
+    ledgerRefusals: z
+      .number()
+      .int()
+      .describe('New alerts for ledger submissions the chaincode refused (CRITICAL divergence).'),
+    reconcile: z
+      .object({
+        checked: z.number().int(),
+        diverged: z.number().int(),
+        unavailable: z
+          .boolean()
+          .describe('The ledger did not answer: an outage, not divergence; resumes next run.'),
+      })
+      .nullable(),
+  })
+  .meta({ id: 'AlertRulesRunResult' });
+
 export const alertRoutes = {
   list: route({
     operationId: 'listAlerts',
     method: 'get',
     path: '/alerts',
     summary:
-      'Alerts for the caller (supervisors and system admins), newest first. An alert about a user is never ' +
-      'shown to that user.',
+      "Alerts for the caller, newest first: supervisors and system admins get their org's alerts, a case lead " +
+      'gets the integrity, custody and divergence alerts of their cases. An alert about a user is never shown ' +
+      'to that user.',
     tags: ['alerts'],
     auth: true,
     query: AlertListQuery,
@@ -130,6 +168,19 @@ export const alertRoutes = {
     body: AlertAckBody,
     response: { status: 200, schema: AlertSchema },
     errors: [...AUTHED, 'NOT_FOUND', 'CONFLICT', 'VALIDATION_FAILED'],
+  }),
+  runRules: route({
+    operationId: 'runAlertRules',
+    method: 'post',
+    path: '/admin/alerts/run',
+    summary:
+      'Apply the time and consistency alert rules now (also scheduled): approval pending, custody transfer not ' +
+      'accepted, anchor failure, ledger refusals and, optionally, a ledger/Postgres reconciliation batch.',
+    tags: ['alerts'],
+    auth: true,
+    body: AlertRulesRunBody,
+    response: { status: 200, schema: AlertRulesRunSchema },
+    errors: [...AUTHED, 'VALIDATION_FAILED'],
   }),
   runInsider: route({
     operationId: 'runInsiderScoring',

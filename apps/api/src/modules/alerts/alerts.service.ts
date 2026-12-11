@@ -12,7 +12,15 @@ import { anomalyView } from '../anomalies/anomaly-view';
 
 export type AlertSeverity = 'INFO' | 'WARN' | 'HIGH' | 'CRITICAL';
 export type AlertKind =
-  'INSIDER_SCORE' | 'DENY_BURST' | 'INTEGRITY_MISMATCH' | 'OBJECT_MISSING' | 'STORAGE_UNAVAILABLE';
+  | 'INSIDER_SCORE'
+  | 'DENY_BURST'
+  | 'INTEGRITY_MISMATCH'
+  | 'OBJECT_MISSING'
+  | 'STORAGE_UNAVAILABLE'
+  | 'APPROVAL_PENDING'
+  | 'TRANSFER_NOT_ACCEPTED'
+  | 'ANCHOR_FAILED'
+  | 'LEDGER_DIVERGENCE';
 
 export interface RaiseInput {
   severity: AlertSeverity;
@@ -26,6 +34,10 @@ export interface RaiseInput {
   anomalyId?: string | null;
   org?: OrgCode | null;
   recipientRoles?: Role[];
+  /** Named recipients in addition to the roles (any org). */
+  recipientUserIds?: string[];
+  /** Also send to the lead of the alert's case (from caseId, or from evidenceId when caseId is absent). */
+  notifyCaseLead?: boolean;
   details?: Record<string, unknown>;
 }
 
@@ -33,8 +45,9 @@ const DEFAULT_RECIPIENTS: Role[] = ['SUPERVISOR', 'SYSTEM_ADMIN'];
 
 /**
  * In-app alerts (spec §11.7). Rules elsewhere call {@link raise}; a repeated condition with the same dedupe key is
- * ignored. Recipients are supervisors and system admins of the alert's org; an alert about a user is never shown
- * to (or acknowledged by) that user. Delivery is by polling `GET /alerts` (no WebSocket yet).
+ * ignored. Recipients are the alert's roles in its org (supervisors and system admins by default) plus any named
+ * users (the case lead for integrity and custody alerts); an alert about a user is never shown to (or acknowledged
+ * by) that user. Delivery is by polling `GET /alerts` (no WebSocket yet).
  */
 @Injectable()
 export class AlertsService {
@@ -48,8 +61,27 @@ export class AlertsService {
   /** Returns the new alert id, or null when this condition was already alerted. Never throws to the caller. */
   async raise(a: RaiseInput, tx?: Prisma.TransactionClient): Promise<string | null> {
     const id = uuidv7();
+    const db = tx ?? this.db;
     try {
-      const res = await (tx ?? this.db).alert.createMany({
+      let caseId = a.caseId ?? null;
+      const users = new Set(a.recipientUserIds ?? []);
+      if (a.notifyCaseLead) {
+        if (!caseId && a.evidenceId)
+          caseId =
+            (
+              await db.evidence.findUnique({
+                where: { id: a.evidenceId },
+                select: { caseId: true },
+              })
+            )?.caseId ?? null;
+        const lead = caseId
+          ? await db.case.findUnique({ where: { id: caseId }, select: { leadUserId: true } })
+          : null;
+        if (lead) users.add(lead.leadUserId);
+      }
+      // An alert about a user never goes to that user, even when they lead the case.
+      if (a.subjectUserId) users.delete(a.subjectUserId);
+      const res = await db.alert.createMany({
         data: [
           {
             id,
@@ -57,12 +89,13 @@ export class AlertsService {
             kind: a.kind,
             message: a.message.slice(0, 500),
             dedupeKey: a.dedupeKey,
-            caseId: a.caseId ?? null,
+            caseId,
             evidenceId: a.evidenceId ?? null,
             subjectUserId: a.subjectUserId ?? null,
             anomalyId: a.anomalyId ?? null,
             org: a.org ?? null,
             recipientRoles: a.recipientRoles ?? DEFAULT_RECIPIENTS,
+            recipientUserIds: [...users],
             details: (a.details ?? {}) as Prisma.InputJsonValue,
           },
         ],
@@ -81,9 +114,16 @@ export class AlertsService {
   private visible(actor: Actor): Prisma.AlertWhereInput {
     // NOT (subjectUserId = me) alone would also drop rows whose subject is NULL (SQL three-valued logic).
     return {
-      recipientRoles: { hasSome: [...actor.roles] },
       AND: [
-        { OR: [{ org: null }, { org: actor.org }] },
+        {
+          OR: [
+            {
+              recipientRoles: { hasSome: [...actor.roles] },
+              OR: [{ org: null }, { org: actor.org }],
+            },
+            { recipientUserIds: { has: actor.userId } },
+          ],
+        },
         { OR: [{ subjectUserId: null }, { NOT: { subjectUserId: actor.userId } }] },
       ],
     };

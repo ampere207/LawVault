@@ -107,6 +107,14 @@ const Env = z.object({
   /** Alerts (spec §11.7), seconds; 0 = on demand only (`POST /admin/insider/run`, `make sim-insider`). */
   ALERT_DENY_SWEEP_INTERVAL: z.coerce.number().int().min(0).default(60),
   INSIDER_SCORE_INTERVAL: z.coerce.number().int().min(0).default(3600),
+  /** Time rules (approval pending, transfer not accepted, anchor failure, ledger refusals), seconds; 0 = on demand. */
+  ALERT_RULES_INTERVAL: z.coerce.number().int().min(0).default(300),
+  /** Ledger/Postgres reconciliation, seconds per batch; 0 = on demand (`POST /admin/alerts/run`). */
+  ALERT_RECONCILE_INTERVAL: z.coerce.number().int().min(0).default(3600),
+  ALERT_RECONCILE_BATCH: z.coerce.number().int().min(1).max(5000).default(200),
+  /** Spec §11.7 thresholds (configurable). */
+  ALERT_APPROVAL_PENDING_HOURS: z.coerce.number().min(1).default(24),
+  ALERT_TRANSFER_UNACCEPTED_HOURS: z.coerce.number().min(1).default(48),
   /** Block confirmations before an Amoy anchor is recorded on Fabric. */
   ANCHOR_CONFIRMATIONS: z.coerce.number().int().min(1).default(5),
   /** When Amoy fails: also stamp the root with OpenTimestamps. */

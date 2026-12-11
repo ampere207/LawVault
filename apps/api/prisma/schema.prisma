@@ -1155,26 +1155,29 @@ enum AlertSeverity {
 }
 
 model Alert {
-  id             String        @id @db.Uuid
-  severity       AlertSeverity
-  /// INSIDER_SCORE, DENY_BURST, INTEGRITY_MISMATCH, OBJECT_MISSING, STORAGE_UNAVAILABLE.
-  kind           String
-  caseId         String?       @db.Uuid
-  evidenceId     String?       @db.Uuid
+  id               String        @id @db.Uuid
+  severity         AlertSeverity
+  /// INSIDER_SCORE, DENY_BURST, INTEGRITY_MISMATCH, OBJECT_MISSING, STORAGE_UNAVAILABLE, APPROVAL_PENDING,
+  /// TRANSFER_NOT_ACCEPTED, ANCHOR_FAILED, LEDGER_DIVERGENCE.
+  kind             String
+  caseId           String?       @db.Uuid
+  evidenceId       String?       @db.Uuid
   /// The user whose activity raised it (insider and DENY rules). That user never sees or acknowledges it.
-  subjectUserId  String?       @db.Uuid
-  anomalyId      String?       @db.Uuid
+  subjectUserId    String?       @db.Uuid
+  anomalyId        String?       @db.Uuid
   /// Recipients: these roles, in this org (null = every org).
-  org            OrgCode?
-  recipientRoles Role[]
-  message        String
-  details        Json          @default("{}")
+  org              OrgCode?
+  recipientRoles   Role[]
+  /// Named recipients in addition to the roles, in any org (the case lead for integrity and custody alerts).
+  recipientUserIds String[]      @default([]) @db.Uuid
+  message          String
+  details          Json          @default("{}")
   /// One alert per condition occurrence; a repeat of the same key is ignored.
-  dedupeKey      String        @unique
-  ackById        String?       @db.Uuid
-  ackAt          DateTime?
-  ackNote        String?
-  createdAt      DateTime      @default(now())
+  dedupeKey        String        @unique
+  ackById          String?       @db.Uuid
+  ackAt            DateTime?
+  ackNote          String?
+  createdAt        DateTime      @default(now())
 
   @@index([createdAt])
   @@index([ackAt, createdAt])

@@ -5,6 +5,7 @@ import { alertRoutes } from '../../contracts/alerts';
 import type { Actor } from '../../policy/policy';
 import { Can, CurrentActor } from '../auth/decorators';
 import { reqMeta } from '../auth/request-meta';
+import { AlertRulesService } from './alert-rules.service';
 import { AlertsService } from './alerts.service';
 import { InsiderService } from './insider.service';
 
@@ -13,6 +14,7 @@ export class AlertsController {
   constructor(
     private readonly alerts: AlertsService,
     private readonly insider: InsiderService,
+    private readonly rules: AlertRulesService,
   ) {}
 
   @Get('alerts')
@@ -39,6 +41,14 @@ export class AlertsController {
     const { id } = parse(alertRoutes.ack.params, params);
     const { note } = parse(alertRoutes.ack.body, body ?? {});
     return this.alerts.ack(actor, id, note, reqMeta(req));
+  }
+
+  @Post('admin/alerts/run')
+  @HttpCode(200)
+  @Can('alert.run', 'Alert')
+  runRules(@Body() body: unknown, @CurrentActor() actor: Actor, @Req() req: FastifyRequest) {
+    const { reconcile } = parse(alertRoutes.runRules.body, body ?? {});
+    return this.rules.runAs(actor, reconcile, reqMeta(req));
   }
 
   @Post('admin/insider/run')

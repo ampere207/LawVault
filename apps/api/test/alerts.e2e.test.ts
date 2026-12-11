@@ -83,11 +83,15 @@ afterAll(async () => {
 describe('alerts', () => {
   let caseId = '';
 
-  it('only supervisors and system admins can list alerts or run scoring', async () => {
-    for (const u of ['meera.investigator', 'ravi.officer', 'priya.court']) {
-      expect((await call(u, 'GET', '/alerts')).statusCode).toBe(403);
+  it('only supervisors and system admins can run scoring; an investigator lists only alerts addressed to them', async () => {
+    for (const u of ['meera.investigator', 'ravi.officer', 'priya.court'])
       expect((await call(u, 'POST', '/admin/insider/run', { days: 1 })).statusCode).toBe(403);
-    }
+    for (const u of ['ravi.officer', 'priya.court'])
+      expect((await call(u, 'GET', '/alerts')).statusCode).toBe(403);
+    // Case leads receive integrity, custody and divergence alerts for their cases (spec §11.7); none exist yet.
+    const lead = await call('meera.investigator', 'GET', '/alerts?status=all');
+    expect(lead.statusCode).toBe(200);
+    expect(lead.json()).toMatchObject({ items: [], counts: { open: 0 } });
     expect((await call('kavya.supervisor', 'GET', '/alerts')).statusCode).toBe(200);
     expect((await call('suresh.admin', 'GET', '/alerts')).statusCode).toBe(200);
   });
