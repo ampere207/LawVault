@@ -35,6 +35,9 @@ lib/src/model/alert_ack.dart
 lib/src/model/alert_kind.dart
 lib/src/model/alert_list.dart
 lib/src/model/alert_list_counts.dart
+lib/src/model/alert_rules_run.dart
+lib/src/model/alert_rules_run_result.dart
+lib/src/model/alert_rules_run_result_reconcile.dart
 lib/src/model/alert_severity.dart
 lib/src/model/alert_subject.dart
 lib/src/model/analysis_job.dart

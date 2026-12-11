@@ -3,8 +3,9 @@ import 'package:lawvault_api/lawvault_api.dart';
 import 'package:lawvault_mobile/features/auth/data/auth_repository.dart';
 import 'package:lawvault_mobile/features/capture/data/capture_repository.dart';
 
-/// Alerts for supervisors on the go (spec §11.7, §19.5). Read and acknowledge only; insider-threat flags are
-/// reviewed on the web.
+/// Alerts for supervisors and case leads on the go (spec §11.7, §19.5). Read and acknowledge only; insider-threat
+/// flags are reviewed on the web. A case lead receives only the integrity, custody and divergence alerts of their
+/// cases (the API filters).
 abstract interface class AlertsRepository {
   Future<AlertList> open();
   Future<void> acknowledge(String id);
@@ -51,6 +52,10 @@ String alertKindLabel(AlertKind k) => switch (k) {
   AlertKind.INTEGRITY_MISMATCH => 'Hash mismatch',
   AlertKind.OBJECT_MISSING => 'Stored copy missing',
   AlertKind.STORAGE_UNAVAILABLE => 'Storage not answering',
+  AlertKind.APPROVAL_PENDING => 'Approval waiting',
+  AlertKind.TRANSFER_NOT_ACCEPTED => 'Transfer not accepted',
+  AlertKind.ANCHOR_FAILED => 'Public anchor failed',
+  AlertKind.LEDGER_DIVERGENCE => 'Ledger and database disagree',
 };
 
 String alertSeverityLabel(AlertSeverity s) => switch (s) {

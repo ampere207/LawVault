@@ -3,6 +3,9 @@ import 'package:lawvault_api/src/model/alert.dart';
 import 'package:lawvault_api/src/model/alert_ack.dart';
 import 'package:lawvault_api/src/model/alert_list.dart';
 import 'package:lawvault_api/src/model/alert_list_counts.dart';
+import 'package:lawvault_api/src/model/alert_rules_run.dart';
+import 'package:lawvault_api/src/model/alert_rules_run_result.dart';
+import 'package:lawvault_api/src/model/alert_rules_run_result_reconcile.dart';
 import 'package:lawvault_api/src/model/alert_subject.dart';
 import 'package:lawvault_api/src/model/analysis_job.dart';
 import 'package:lawvault_api/src/model/analysis_run.dart';
@@ -233,6 +236,17 @@ ReturnType deserialize<ReturnType, BaseType>(
       return AlertList.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'AlertListCounts':
       return AlertListCounts.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'AlertRulesRun':
+      return AlertRulesRun.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'AlertRulesRunResult':
+      return AlertRulesRunResult.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'AlertRulesRunResultReconcile':
+      return AlertRulesRunResultReconcile.fromJson(
+            value as Map<String, dynamic>,
+          )
           as ReturnType;
     case 'AlertSeverity':
     case 'AlertSubject':

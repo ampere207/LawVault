@@ -147,7 +147,11 @@ class MeScreen extends ConsumerWidget {
         ]),
         if (user != null &&
             user.roles.any(
-              (r) => r.value == 'SUPERVISOR' || r.value == 'SYSTEM_ADMIN',
+              // Case leads (investigators) receive the alerts of their cases too.
+              (r) =>
+                  r.value == 'SUPERVISOR' ||
+                  r.value == 'SYSTEM_ADMIN' ||
+                  r.value == 'INVESTIGATOR',
             ))
           section(t.meOversight, [
             ListTile(
