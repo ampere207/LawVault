@@ -48,6 +48,7 @@ tokens: ## Regenerate design tokens (CSS, Tailwind theme, Dart, fonts)
 .PHONY: up
 up: ## Start the core stack, wait until every service is healthy, apply DB migrations
 	@./scripts/bootstrap-env.sh
+	@bash scripts/ollama-up.sh
 	$(COMPOSE) up -d --build --wait --wait-timeout 300
 	@$(MAKE) --no-print-directory migrate
 	@$(COMPOSE) ps --format 'table {{.Service}}\t{{.Status}}'
@@ -69,6 +70,10 @@ seed: ## Seed orgs + personas with TOTP (dev only; secrets printed once). make d
 .PHONY: down
 down: ## Stop the core stack (volumes are kept)
 	$(COMPOSE) down
+
+.PHONY: ollama-up
+ollama-up: ## Start the user-local Ollama in the background if installed and not running (also run by make up)
+	@bash scripts/ollama-up.sh
 
 .PHONY: vault-check
 vault-check: ## Dev Vault: keys survive a restart; the API token is limited to per-case Transit

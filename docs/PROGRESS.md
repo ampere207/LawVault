@@ -128,8 +128,8 @@ laptop so far: do a full dry run the day before.
 - ~~Dev Vault in `-dev` mode loses case keys on restart~~ — **fixed 2026-12-12** (file storage + unseal on
   start, see the session log). Items encrypted before the switch stay unreadable (`KEY_UNAVAILABLE`); run
   `make demo` for fresh items. Keep `infra/.data/vault/unseal.env`: losing it locks every case key.
-- **Ollama is not a service** (user-local install, no sudo): after a WSL restart, run
-  `OLLAMA_HOST=0.0.0.0:11434 ~/.local/ollama/bin/ollama serve` again. Otherwise the copilot falls back to the
+- **Ollama is not a service** (user-local install, no sudo): `make up` (or `make ollama-up`) now starts it in the
+  background when it is not running (2026-12-12). Otherwise the copilot falls back to the
   extractive engine.
 
 - P1.3 simplifications (dev): identities from `cryptogen` (no Fabric CA containers); no Private Data Collections or
