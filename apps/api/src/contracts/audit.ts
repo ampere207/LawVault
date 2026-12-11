@@ -23,6 +23,12 @@ export const AuditEventSchema = z
   .meta({ id: 'AuditEvent' });
 
 export const AuditQuery = z.object({
+  case: z
+    .uuid()
+    .optional()
+    .describe(
+      'Only events of this case; investigators and analysts see audit for cases they are on.',
+    ),
   actor: z.uuid().optional(),
   action: z.string().max(64).optional(),
   result: z.enum(['ALLOW', 'DENY', 'ERROR']).optional(),
@@ -44,12 +50,13 @@ export const auditRoutes = {
     method: 'get',
     path: '/audit',
     summary:
-      'Audit events (system admin: all, no content; supervisor: own org; others: own actions). Cursor-paginated.',
+      'Audit events (system admin: all, no content; supervisor: own org; investigator / analyst: a case they are ' +
+      'on, via ?case=; field officer: own actions). Cursor-paginated.',
     tags: ['audit'],
     auth: true,
     query: AuditQuery,
     response: { status: 200, schema: AuditPage },
-    errors: ['UNAUTHENTICATED', 'FORBIDDEN'],
+    errors: ['UNAUTHENTICATED', 'FORBIDDEN', 'NOT_FOUND'],
   }),
   verifyChain: route({
     operationId: 'auditVerifyChain',

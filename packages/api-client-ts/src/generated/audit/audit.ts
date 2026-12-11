@@ -54,7 +54,7 @@ export const getAuditListUrl = (params?: AuditListParams) => {
 };
 
 /**
- * @summary Audit events (system admin: all, no content; supervisor: own org; others: own actions). Cursor-paginated.
+ * @summary Audit events (system admin: all, no content; supervisor: own org; investigator / analyst: a case they are on, via ?case=; field officer: own actions). Cursor-paginated.
  */
 export const auditList = async (
   params?: AuditListParams,
@@ -97,7 +97,7 @@ export const getAuditListQueryOptions = <
 export type AuditListQueryResult = NonNullable<Awaited<ReturnType<typeof auditList>>>;
 export type AuditListQueryError = Problem;
 
-/** @summary Audit events (system admin: all, no content; supervisor: own org; others: own actions). Cursor-paginated. */
+/** @summary Audit events (system admin: all, no content; supervisor: own org; investigator / analyst: a case they are on, via ?case=; field officer: own actions). Cursor-paginated. */
 export function useAuditList<TData = Awaited<ReturnType<typeof auditList>>, TError = Problem>(
   params: undefined | AuditListParams,
   options: {
@@ -114,7 +114,7 @@ export function useAuditList<TData = Awaited<ReturnType<typeof auditList>>, TErr
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Audit events (system admin: all, no content; supervisor: own org; others: own actions). Cursor-paginated. */
+/** @summary Audit events (system admin: all, no content; supervisor: own org; investigator / analyst: a case they are on, via ?case=; field officer: own actions). Cursor-paginated. */
 export function useAuditList<TData = Awaited<ReturnType<typeof auditList>>, TError = Problem>(
   params?: AuditListParams,
   options?: {
@@ -131,7 +131,7 @@ export function useAuditList<TData = Awaited<ReturnType<typeof auditList>>, TErr
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Audit events (system admin: all, no content; supervisor: own org; others: own actions). Cursor-paginated. */
+/** @summary Audit events (system admin: all, no content; supervisor: own org; investigator / analyst: a case they are on, via ?case=; field officer: own actions). Cursor-paginated. */
 export function useAuditList<TData = Awaited<ReturnType<typeof auditList>>, TError = Problem>(
   params?: AuditListParams,
   options?: {
@@ -140,7 +140,7 @@ export function useAuditList<TData = Awaited<ReturnType<typeof auditList>>, TErr
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Audit events (system admin: all, no content; supervisor: own org; others: own actions). Cursor-paginated. */
+/** @summary Audit events (system admin: all, no content; supervisor: own org; investigator / analyst: a case they are on, via ?case=; field officer: own actions). Cursor-paginated. */
 export function useAuditList<TData = Awaited<ReturnType<typeof auditList>>, TError = Problem>(
   params?: AuditListParams,
   options?: {

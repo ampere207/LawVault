@@ -691,10 +691,17 @@ paths:
   /audit:
     get:
       operationId: auditList
-      summary: "Audit events (system admin: all, no content; supervisor: own org; others: own actions). Cursor-paginated."
+      summary: "Audit events (system admin: all, no content; supervisor: own org; investigator / analyst: a case they are on, via ?case=; field officer: own actions). Cursor-paginated."
       tags:
         - audit
       parameters:
+        - name: case
+          in: query
+          required: false
+          description: Only events of this case; investigators and analysts see audit for cases they are on.
+          schema:
+            type: string
+            format: uuid
         - name: actor
           in: query
           required: false
@@ -738,7 +745,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/AuditPage"
         default:
-          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN."
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, NOT_FOUND."
           content:
             application/problem+json:
               schema:
@@ -746,6 +753,7 @@ paths:
       x-error-codes:
         - UNAUTHENTICATED
         - FORBIDDEN
+        - NOT_FOUND
   /audit/verify-chain:
     get:
       operationId: auditVerifyChain

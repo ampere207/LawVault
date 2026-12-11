@@ -8,7 +8,7 @@
 import * as zod from 'zod';
 
 /**
- * @summary Audit events (system admin: all, no content; supervisor: own org; others: own actions). Cursor-paginated.
+ * @summary Audit events (system admin: all, no content; supervisor: own org; investigator / analyst: a case they are on, via ?case=; field officer: own actions). Cursor-paginated.
  */
 export const auditListQueryActionMax = 64;
 
@@ -18,6 +18,12 @@ export const auditListQueryLimitMin = 1;
 export const auditListQueryLimitMax = 100;
 
 export const AuditListQueryParams = zod.object({
+  case: zod
+    .uuid()
+    .optional()
+    .describe(
+      'Only events of this case; investigators and analysts see audit for cases they are on.',
+    ),
   actor: zod.uuid().optional(),
   action: zod.string().max(auditListQueryActionMax).optional(),
   result: zod.enum(['ALLOW', 'DENY', 'ERROR']).optional(),

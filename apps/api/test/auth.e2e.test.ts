@@ -461,6 +461,59 @@ describe('audit log', () => {
     });
     expect(noChain.statusCode).toBe(403);
   });
+
+  it('a refused token is audited as DENY (auth.reject), at most 20 a minute per address', async () => {
+    const ip = '10.7.7.7';
+    const reject = (authorization?: string) =>
+      env.app.inject({
+        method: 'GET',
+        url: api('/cases'),
+        headers: authorization ? { authorization } : {},
+        remoteAddress: ip,
+      });
+    const forged = await reject('Bearer not-a-token');
+    expect(forged.statusCode).toBe(401);
+    const rows = await env.db.auditEvent.findMany({
+      where: { requestId: String(forged.headers['x-request-id']) },
+    });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ action: 'auth.reject', result: 'DENY', actorUserId: null });
+    expect(rows[0]?.reason).toMatch(/TOKEN_INVALID/);
+    expect(JSON.stringify({ ...rows[0], seq: String(rows[0]?.seq) })).not.toContain('not-a-token');
+    for (let i = 0; i < 30; i++) expect((await reject()).statusCode).toBe(401);
+    const n = await env.db.auditEvent.count({ where: { action: 'auth.reject', ip } });
+    expect(n).toBe(20);
+  });
+
+  it('investigators see the audit of a case they are on (?case=), and only that', async () => {
+    const inv = await signIn(env, 'meera.investigator');
+    const sup = await signIn(env, 'kavya.supervisor');
+    const mk = async (token: string, title: string) => {
+      const r = await env.app.inject({
+        method: 'POST',
+        url: api('/cases'),
+        headers: {
+          ...bearer(token),
+          'idempotency-key': `audit-case-${title.length}-${Date.now()}`,
+        },
+        payload: { title, policeStation: 'Mandi PS', offenceSections: ['BNS 303(2)'] },
+      });
+      expect(r.statusCode, r.body).toBe(201);
+      return (r.json() as { id: string }).id;
+    };
+    const own = await mk(inv.accessToken, 'Audit scope own');
+    const other = await mk(sup.accessToken, 'Audit scope other');
+    const get = (url: string) =>
+      env.app.inject({ method: 'GET', url: api(url), headers: bearer(inv.accessToken) });
+    const mine = await get(`/audit?case=${own}`);
+    expect(mine.statusCode, mine.body).toBe(200);
+    const items = (mine.json() as { items: Array<{ caseId: string | null }> }).items;
+    expect(items.length).toBeGreaterThan(0);
+    expect(items.every((e) => e.caseId === own)).toBe(true);
+    expect((await get(`/audit?case=${other}`)).statusCode).toBe(403);
+    expect((await get('/audit')).statusCode).toBe(403);
+    expect((await get('/audit?case=00000000-0000-7000-8000-000000000000')).statusCode).toBe(404);
+  });
 });
 
 describe('rate limiting', () => {

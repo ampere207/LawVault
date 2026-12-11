@@ -8,6 +8,8 @@
 import type { AuditListResult } from './auditListResult.ts';
 
 export type AuditListParams = {
+  /** Only events of this case; investigators and analysts see audit for cases they are on. */
+  case?: string;
   actor?: string;
   /** @maxLength 64 */
   action?: string;

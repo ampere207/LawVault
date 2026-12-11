@@ -8,6 +8,7 @@ import { PrismaService } from '../../infra/prisma.service';
 import { can, type Actor } from '../../policy/policy';
 import { CurrentActor } from '../auth/decorators';
 import { reqMeta } from '../auth/request-meta';
+import { caseCtx } from '../cases/case-access.service';
 import { AuditService } from './audit.service';
 
 @Controller('audit')
@@ -33,14 +34,25 @@ export class AuditController {
   @Get()
   async list(@Query() query: unknown, @CurrentActor() actor: Actor, @Req() req: FastifyRequest) {
     const q = parse(auditRoutes.list.query, query);
-    // Widest scope the actor's roles allow: system > org > own (case scope arrives with cases in P1.2).
-    const scope = (['system', 'org', 'own'] as const).find(
+    // Widest scope the actor's roles allow: system > org > case (with ?case=, members only) > own.
+    let scope: 'system' | 'org' | 'case' | 'own' | undefined = (['system', 'org'] as const).find(
       (s) => can(actor, 'audit.view', { auditScope: s }).allow,
     );
+    if (!scope && q.case) {
+      const c = await this.db.case.findUnique({ where: { id: q.case }, include: { org: true } });
+      if (!c) throw problems.notFound('Case');
+      const m = await this.db.caseMember.findFirst({
+        where: { caseId: q.case, userId: actor.userId, removedAt: null },
+      });
+      if (can(actor, 'audit.view', { ...caseCtx(actor, c, m), auditScope: 'case' }).allow)
+        scope = 'case';
+    }
+    if (!scope && can(actor, 'audit.view', { auditScope: 'own' }).allow) scope = 'own';
     if (!scope) throw await this.deny(actor, 'AUDIT_SCOPE', req);
     const where: Prisma.AuditEventWhereInput = {
       ...(scope === 'org' ? { actorOrg: actor.org } : {}),
       ...(scope === 'own' ? { actorUserId: actor.userId } : {}),
+      ...(q.case ? { caseId: q.case } : {}),
       ...(q.actor ? { actorUserId: scope === 'own' ? actor.userId : q.actor } : {}),
       ...(q.action ? { action: q.action } : {}),
       ...(q.result ? { result: q.result } : {}),

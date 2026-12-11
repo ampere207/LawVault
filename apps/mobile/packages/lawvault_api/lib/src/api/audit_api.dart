@@ -18,10 +18,11 @@ class AuditApi {
 
   const AuditApi(this._dio);
 
-  /// Audit events (system admin: all, no content; supervisor: own org; others: own actions). Cursor-paginated.
+  /// Audit events (system admin: all, no content; supervisor: own org; investigator / analyst: a case they are on, via ?case&#x3D;; field officer: own actions). Cursor-paginated.
   ///
   ///
   /// Parameters:
+  /// * [case_] - Only events of this case; investigators and analysts see audit for cases they are on.
   /// * [actor]
   /// * [action]
   /// * [result]
@@ -37,6 +38,7 @@ class AuditApi {
   /// Returns a [Future] containing a [Response] with a [AuditPage] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AuditPage>> auditList({
+    String? case_,
     String? actor,
     String? action,
     String? result,
@@ -63,6 +65,7 @@ class AuditApi {
     );
 
     final _queryParameters = <String, dynamic>{
+      if (case_ != null) r'case': case_,
       if (actor != null) r'actor': actor,
       if (action != null) r'action': action,
       if (result != null) r'result': result,
