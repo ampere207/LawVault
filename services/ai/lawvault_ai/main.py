@@ -86,6 +86,30 @@ def dossier_ca(x_lv_service_token: str | None = Header(default=None)) -> Respons
     return Response(ensure_pki().ca_cert.read_bytes(), media_type="application/x-pem-file")
 
 
+class InsiderRow(BaseModel):
+    """One user-day of audit features. ``key`` is an opaque subject reference chosen by the API."""
+
+    key: str = Field(min_length=1, max_length=100)
+    day: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    features: dict[str, float]
+
+
+class InsiderScore(BaseModel):
+    rows: list[InsiderRow] = Field(max_length=5000)
+    history: list[dict[str, float]] = Field(default_factory=list, max_length=20000)
+
+
+@app.post("/insider/score")
+def insider_score(
+    body: InsiderScore, x_lv_service_token: str | None = Header(default=None)
+) -> dict[str, Any]:
+    """Isolation Forest insider-threat scores with reasons (spec §13.7). Flags for review only. API only."""
+    _check_token(x_lv_service_token)
+    from lawvault_ai.anomaly.insider import score
+
+    return score([r.model_dump() for r in body.rows], body.history)
+
+
 class CopilotAsk(BaseModel):
     question: str = Field(min_length=2, max_length=1000)
     case_id: str = Field(alias="caseId")

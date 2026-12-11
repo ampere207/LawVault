@@ -36,6 +36,17 @@ models:
     sha256: 5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6 # GGUF weights layer
     size_bytes: 1929903008
 
+  - name: insider-iforest-1.0
+    task: insider-threat screening on audit-log features (P4.2, spec §13.7); flags for supervisor review only
+    framework: scikit-learn IsolationForest (n_estimators=200, max_samples=256, random_state=20261212)
+    source: trained at request time in lawvault_ai/anomaly/insider.py from synthetic generator v1 (seed 20261212,
+      4000 normal user-days) plus the history the API sends; deterministic, so there is no weight file
+    revision: generator v1
+    licence: n/a (own code; scikit-learn is BSD-3-Clause)
+    path: none (no stored weights)
+    sha256: none # deterministic training: same input, same scores (tests/test_insider.py)
+    threshold: 99.5th percentile of training scores (set on synthetic data, not validated in the field)
+
 # P2.3 decisions (2026-12-03):
 #   - OCR: Tesseract 5 (system package, eng+hin+kan); PaddleOCR not used.
 #   - Number plates: no dedicated plate detector pinned. Plates are read by Tesseract from YOLO vehicle crops and

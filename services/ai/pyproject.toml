@@ -14,6 +14,8 @@ dependencies = [
   "httpx>=0.29",
   "neo4j>=5.28",
   "cryptography>=51.0",  # P4.1 copilot scope-token (Ed25519 JWT) verification
+  "numpy>=2.2",  # P4.2 insider-threat scoring (Isolation Forest) runs in the ai container
+  "scikit-learn>=1.7",
 ]
 
 [dependency-groups]
