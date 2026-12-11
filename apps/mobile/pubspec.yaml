@@ -57,6 +57,13 @@ flutter:
     - family: JetBrains Mono
       fonts:
         - asset: assets/fonts/JetBrainsMono-Variable.ttf
+    # Script fallbacks for the Hindi and Kannada strings (tokens.json scriptFallback).
+    - family: Noto Sans Devanagari
+      fonts:
+        - asset: assets/fonts/NotoSansDevanagari-Variable.ttf
+    - family: Noto Sans Kannada
+      fonts:
+        - asset: assets/fonts/NotoSansKannada-Variable.ttf
 
 # SQLCipher build of SQLite for the encrypted offline queue (sqlite3 v3 build hooks, spec §12.3).
 hooks:

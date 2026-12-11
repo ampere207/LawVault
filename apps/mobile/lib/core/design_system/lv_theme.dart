@@ -76,6 +76,7 @@ ThemeData buildLvTheme(Brightness brightness) {
     scaffoldBackgroundColor: c.bgBase,
     canvasColor: c.bgBase,
     fontFamily: LvFonts.ui,
+    fontFamilyFallback: LvFonts.scriptFallback,
     textTheme: text,
     dividerColor: c.lineSubtle,
     splashFactory: InkRipple.splashFactory,

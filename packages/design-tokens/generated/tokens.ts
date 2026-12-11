@@ -107,6 +107,20 @@ export const tokens = {
       "fallback": "ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace"
     }
   },
+  "scriptFallback": [
+    {
+      "family": "Noto Sans Devanagari",
+      "file": "NotoSansDevanagari-Variable.ttf",
+      "license": "OFL-NotoSansDevanagari.txt",
+      "unicodeRange": "U+0900-097F, U+1CD0-1CFF, U+200C-200D, U+20B9, U+25CC, U+A830-A839, U+A8E0-A8FF"
+    },
+    {
+      "family": "Noto Sans Kannada",
+      "file": "NotoSansKannada-Variable.ttf",
+      "license": "OFL-NotoSansKannada.txt",
+      "unicodeRange": "U+0C80-0CFF, U+1CD0-1CFF, U+200C-200D, U+20B9, U+25CC, U+A830-A835"
+    }
+  ],
   "type": {
     "display-xl": {
       "font": "display",

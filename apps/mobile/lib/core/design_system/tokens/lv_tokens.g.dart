@@ -117,12 +117,19 @@ abstract final class LvFonts {
   static const String display = 'Fraunces';
   static const String ui = 'Inter';
   static const String mono = 'JetBrains Mono';
+
+  /// Tried after every family, so Hindi and Kannada render from bundled fonts offline.
+  static const List<String> scriptFallback = <String>[
+    'Noto Sans Devanagari',
+    'Noto Sans Kannada',
+  ];
 }
 
 /// Type scale (spec §19.2). Variable fonts need an explicit `wght` variation.
 abstract final class LvType {
   static const TextStyle displayXl = TextStyle(
     fontFamily: 'Fraunces',
+    fontFamilyFallback: LvFonts.scriptFallback,
     fontSize: 40.0,
     height: 1.2000,
     letterSpacing: -0.400,
@@ -132,6 +139,7 @@ abstract final class LvType {
 
   static const TextStyle displayL = TextStyle(
     fontFamily: 'Fraunces',
+    fontFamilyFallback: LvFonts.scriptFallback,
     fontSize: 32.0,
     height: 1.2500,
     letterSpacing: -0.320,
@@ -141,6 +149,7 @@ abstract final class LvType {
 
   static const TextStyle title = TextStyle(
     fontFamily: 'Fraunces',
+    fontFamilyFallback: LvFonts.scriptFallback,
     fontSize: 22.0,
     height: 1.2727,
     letterSpacing: 0.000,
@@ -150,6 +159,7 @@ abstract final class LvType {
 
   static const TextStyle heading = TextStyle(
     fontFamily: 'Inter',
+    fontFamilyFallback: LvFonts.scriptFallback,
     fontSize: 18.0,
     height: 1.3333,
     letterSpacing: -0.090,
@@ -160,6 +170,7 @@ abstract final class LvType {
 
   static const TextStyle body = TextStyle(
     fontFamily: 'Inter',
+    fontFamilyFallback: LvFonts.scriptFallback,
     fontSize: 15.0,
     height: 1.4667,
     letterSpacing: 0.000,
@@ -170,6 +181,7 @@ abstract final class LvType {
 
   static const TextStyle bodyS = TextStyle(
     fontFamily: 'Inter',
+    fontFamilyFallback: LvFonts.scriptFallback,
     fontSize: 13.0,
     height: 1.3846,
     letterSpacing: 0.000,
@@ -180,6 +192,7 @@ abstract final class LvType {
 
   static const TextStyle caption = TextStyle(
     fontFamily: 'Inter',
+    fontFamilyFallback: LvFonts.scriptFallback,
     fontSize: 12.0,
     height: 1.3333,
     letterSpacing: 0.120,
@@ -190,6 +203,7 @@ abstract final class LvType {
 
   static const TextStyle mono = TextStyle(
     fontFamily: 'JetBrains Mono',
+    fontFamilyFallback: LvFonts.scriptFallback,
     fontSize: 13.0,
     height: 1.3846,
     letterSpacing: 0.000,

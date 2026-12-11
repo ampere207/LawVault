@@ -18,6 +18,8 @@ export interface TypeSpec {
 export interface Tokens {
   color: Record<ThemeName, ColorGroups>;
   font: Record<'display' | 'ui' | 'mono', { family: string; file: string; fallback: string }>;
+  /** Bundled fonts for Hindi (Devanagari) and Kannada text, tried after every family (spec §19.2). */
+  scriptFallback: Array<{ family: string; file: string; license: string; unicodeRange: string }>;
   type: Record<string, TypeSpec>;
   space: Record<string, number>;
   radius: Record<string, number>;

@@ -31,8 +31,24 @@ function cssVars(): string {
 }`,
     )
     .join('\n\n');
+  // Script fonts load only when a page shows Devanagari or Kannada text (unicode-range).
+  const scriptFaces = t.scriptFallback
+    .map(
+      (f) => `@font-face {
+  font-family: '${f.family}';
+  src: url('../fonts/${f.file}') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: ${f.unicodeRange};
+}`,
+    )
+    .join('\n\n');
+  const scripts = t.scriptFallback.map((f) => `'${f.family}'`).join(', ');
   const shared = [
-    ...Object.entries(t.font).map(([k, f]) => `  --lv-font-${k}: '${f.family}', ${f.fallback};`),
+    ...Object.entries(t.font).map(
+      ([k, f]) => `  --lv-font-${k}: '${f.family}', ${scripts}, ${f.fallback};`,
+    ),
     ...Object.entries(t.type).flatMap(([k, v]) => [
       `  --lv-type-${k}-size: ${v.size / 16}rem;`,
       `  --lv-type-${k}-line: ${v.line / 16}rem;`,
@@ -46,6 +62,8 @@ function cssVars(): string {
   ].join('\n');
   return `/* ${HEADER} */
 ${fonts}
+
+${scriptFaces}
 
 :root {
 ${shared}
@@ -114,6 +132,7 @@ export const tokens = ${JSON.stringify(
     {
       color: t.color,
       font: t.font,
+      scriptFallback: t.scriptFallback,
       type: t.type,
       space: t.space,
       radius: t.radius,
@@ -154,6 +173,7 @@ function dart(): string {
           : '';
       return `  static const TextStyle ${camel(name)} = TextStyle(
     fontFamily: '${family}',
+    fontFamilyFallback: LvFonts.scriptFallback,
     fontSize: ${s.size}.0,
     height: ${(s.line / s.size).toFixed(4)},
     letterSpacing: ${(s.tracking * s.size).toFixed(3)},
@@ -203,6 +223,11 @@ abstract final class LvFonts {
 ${Object.entries(t.font)
   .map(([k, f]) => `  static const String ${k} = '${f.family}';`)
   .join('\n')}
+
+  /// Tried after every family, so Hindi and Kannada render from bundled fonts offline.
+  static const List<String> scriptFallback = <String>[
+${t.scriptFallback.map((f) => `    '${f.family}',`).join('\n')}
+  ];
 }
 
 /// Type scale (spec §19.2). Variable fonts need an explicit \`wght\` variation.
@@ -263,7 +288,11 @@ for (const f of Object.values(t.font))
   copyFileSync(join(PKG_ROOT, 'fonts', f.file), join(MOBILE_FONTS, f.file));
 for (const lic of ['OFL-Fraunces.txt', 'OFL-Inter.txt', 'OFL-JetBrainsMono.txt'])
   copyFileSync(join(PKG_ROOT, 'fonts', lic), join(MOBILE_FONTS, lic));
+for (const f of t.scriptFallback) {
+  copyFileSync(join(PKG_ROOT, 'fonts', f.file), join(MOBILE_FONTS, f.file));
+  copyFileSync(join(PKG_ROOT, 'fonts', f.license), join(MOBILE_FONTS, f.license));
+}
 
 console.log(
-  `tokens: wrote generated/{tokens.css,theme.css,tokens.ts}, lv_tokens.g.dart, ${Object.keys(t.font).length} fonts`,
+  `tokens: wrote generated/{tokens.css,theme.css,tokens.ts}, lv_tokens.g.dart, ${Object.keys(t.font).length + t.scriptFallback.length} fonts`,
 );
