@@ -70,6 +70,10 @@ seed: ## Seed orgs + personas with TOTP (dev only; secrets printed once). make d
 down: ## Stop the core stack (volumes are kept)
 	$(COMPOSE) down
 
+.PHONY: vault-check
+vault-check: ## Dev Vault: keys survive a restart; the API token is limited to per-case Transit
+	@bash scripts/vault-check.sh
+
 .PHONY: ps
 ps: ## Show core stack status
 	$(COMPOSE) ps --format 'table {{.Service}}\t{{.Status}}\t{{.Ports}}'

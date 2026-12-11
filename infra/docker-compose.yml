@@ -25,6 +25,7 @@ volumes:
   neo4jdata: {}
   apiuploads: {}
   aidossierpki: {}
+  vaultdata: {}
 
 services:
   postgres:
@@ -78,12 +79,19 @@ services:
   vault:
     profiles: [core]
     image: hashicorp/vault:2.1.2
-    command: ['server', '-dev']
-    cap_add: [IPC_LOCK]
+    # File storage + unseal on start (infra/vault/entrypoint.sh): case keys survive restarts.
+    entrypoint: ['/bin/sh', '/vault/config/entrypoint.sh']
+    user: '0:0' # writes the unseal file into the bind mount, then hands it to the host user
     environment:
-      VAULT_DEV_ROOT_TOKEN_ID: ${VAULT_TOKEN}
-      VAULT_DEV_LISTEN_ADDRESS: 0.0.0.0:8200
       VAULT_ADDR: http://127.0.0.1:8200
+      LV_API_TOKEN: ${VAULT_TOKEN}
+      LV_HOST_UID: ${LV_HOST_UID:-1000}
+    volumes:
+      - vaultdata:/vault/file
+      - ./vault/lawvault.hcl:/vault/config/lawvault.hcl:ro
+      - ./vault/lawvault-api.hcl:/vault/config/lawvault-api.hcl:ro
+      - ./vault/entrypoint.sh:/vault/config/entrypoint.sh:ro
+      - ./.data/vault:/vault/secrets
     ports: ['127.0.0.1:8200:8200']
     networks: [internal, edge]
     mem_limit: 256m
