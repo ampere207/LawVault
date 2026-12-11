@@ -8,6 +8,37 @@
 import * as zod from 'zod';
 
 /**
+ * @summary Apply the time and consistency alert rules now (also scheduled): approval pending, custody transfer not accepted, anchor failure, ledger refusals and, optionally, a ledger/Postgres reconciliation batch.
+ */
+export const runAlertRulesBodyReconcileDefault = false;
+
+export const RunAlertRulesBody = zod.object({
+  reconcile: zod
+    .boolean()
+    .default(runAlertRulesBodyReconcileDefault)
+    .describe('Also compare one batch of registered evidence with the ledger record.'),
+});
+
+export const RunAlertRulesResponse = zod.object({
+  approvalsPending: zod.int().describe('New "approval pending" alerts (INFO).'),
+  transfersNotAccepted: zod.int().describe('New "custody transfer not accepted" alerts (WARN).'),
+  anchorFailures: zod.int().describe('New anchor failure alerts (WARN).'),
+  ledgerRefusals: zod
+    .int()
+    .describe('New alerts for ledger submissions the chaincode refused (CRITICAL divergence).'),
+  reconcile: zod.union([
+    zod.object({
+      checked: zod.int(),
+      diverged: zod.int(),
+      unavailable: zod
+        .boolean()
+        .describe('The ledger did not answer: an outage, not divergence; resumes next run.'),
+    }),
+    zod.null(),
+  ]),
+});
+
+/**
  * @summary Score recent user-days from the audit log with the insider-threat model and apply the alert rules now (also runs on a schedule). Flags are for supervisor review only.
  */
 export const runInsiderScoringBodyDaysDefault = 1;
@@ -36,7 +67,7 @@ export const RunInsiderScoringResponse = zod.object({
 });
 
 /**
- * @summary Alerts for the caller (supervisors and system admins), newest first. An alert about a user is never shown to that user.
+ * @summary Alerts for the caller, newest first: supervisors and system admins get their org's alerts, a case lead gets the integrity, custody and divergence alerts of their cases. An alert about a user is never shown to that user.
  */
 export const listAlertsQueryLimitDefault = 50;
 export const listAlertsQueryLimitMin = 1;
@@ -65,6 +96,10 @@ export const ListAlertsResponse = zod.object({
         'INTEGRITY_MISMATCH',
         'OBJECT_MISSING',
         'STORAGE_UNAVAILABLE',
+        'APPROVAL_PENDING',
+        'TRANSFER_NOT_ACCEPTED',
+        'ANCHOR_FAILED',
+        'LEDGER_DIVERGENCE',
       ]),
       message: zod.string().describe('Plain, content-free wording: ids, codes and counts only.'),
       caseId: zod.union([zod.uuid(), zod.null()]),
@@ -150,6 +185,10 @@ export const GetAlertResponse = zod.object({
     'INTEGRITY_MISMATCH',
     'OBJECT_MISSING',
     'STORAGE_UNAVAILABLE',
+    'APPROVAL_PENDING',
+    'TRANSFER_NOT_ACCEPTED',
+    'ANCHOR_FAILED',
+    'LEDGER_DIVERGENCE',
   ]),
   message: zod.string().describe('Plain, content-free wording: ids, codes and counts only.'),
   caseId: zod.union([zod.uuid(), zod.null()]),
@@ -236,6 +275,10 @@ export const AckAlertResponse = zod.object({
     'INTEGRITY_MISMATCH',
     'OBJECT_MISSING',
     'STORAGE_UNAVAILABLE',
+    'APPROVAL_PENDING',
+    'TRANSFER_NOT_ACCEPTED',
+    'ANCHOR_FAILED',
+    'LEDGER_DIVERGENCE',
   ]),
   message: zod.string().describe('Plain, content-free wording: ids, codes and counts only.'),
   caseId: zod.union([zod.uuid(), zod.null()]),

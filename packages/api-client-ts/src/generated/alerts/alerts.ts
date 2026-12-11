@@ -25,6 +25,8 @@ import type {
   Alert,
   AlertAck,
   AlertList,
+  AlertRulesRun,
+  AlertRulesRunResult,
   InsiderRun,
   InsiderRunResult,
   ListAlertsParams,
@@ -85,6 +87,85 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+export const getRunAlertRulesUrl = () => {
+  return `/admin/alerts/run`;
+};
+
+/**
+ * @summary Apply the time and consistency alert rules now (also scheduled): approval pending, custody transfer not accepted, anchor failure, ledger refusals and, optionally, a ledger/Postgres reconciliation batch.
+ */
+export const runAlertRules = async (
+  alertRulesRun: AlertRulesRun,
+  options?: Parameters<typeof lvFetch>[1],
+): Promise<AlertRulesRunResult> => {
+  return lvFetch<AlertRulesRunResult>(getRunAlertRulesUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(alertRulesRun),
+  });
+};
+
+export const getRunAlertRulesMutationKey = () => ['runAlertRules'] as const;
+
+export const getRunAlertRulesMutationOptions = <TError = Problem, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof runAlertRules>>,
+    TError,
+    RunAlertRulesMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof lvFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof runAlertRules>>,
+  TError,
+  RunAlertRulesMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRunAlertRulesMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof runAlertRules>>,
+    RunAlertRulesMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return runAlertRules(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RunAlertRulesMutationResult = NonNullable<Awaited<ReturnType<typeof runAlertRules>>>;
+export type RunAlertRulesMutationBody = AlertRulesRun;
+export type RunAlertRulesMutationError = Problem;
+export type RunAlertRulesMutationVariables = { data: AlertRulesRun };
+
+/** @summary Apply the time and consistency alert rules now (also scheduled): approval pending, custody transfer not accepted, anchor failure, ledger refusals and, optionally, a ledger/Postgres reconciliation batch. */
+export const useRunAlertRules = <TError = Problem, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof runAlertRules>>,
+      TError,
+      RunAlertRulesMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof runAlertRules>>,
+  TError,
+  RunAlertRulesMutationVariables,
+  TContext
+> => {
+  return useMutation(getRunAlertRulesMutationOptions(options), queryClient);
+};
 export const getRunInsiderScoringUrl = () => {
   return `/admin/insider/run`;
 };
@@ -184,7 +265,7 @@ export const getListAlertsUrl = (params?: ListAlertsParams) => {
 };
 
 /**
- * @summary Alerts for the caller (supervisors and system admins), newest first. An alert about a user is never shown to that user.
+ * @summary Alerts for the caller, newest first: supervisors and system admins get their org's alerts, a case lead gets the integrity, custody and divergence alerts of their cases. An alert about a user is never shown to that user.
  */
 export const listAlerts = async (
   params?: ListAlertsParams,
@@ -227,7 +308,7 @@ export const getListAlertsQueryOptions = <
 export type ListAlertsQueryResult = NonNullable<Awaited<ReturnType<typeof listAlerts>>>;
 export type ListAlertsQueryError = Problem;
 
-/** @summary Alerts for the caller (supervisors and system admins), newest first. An alert about a user is never shown to that user. */
+/** @summary Alerts for the caller, newest first: supervisors and system admins get their org's alerts, a case lead gets the integrity, custody and divergence alerts of their cases. An alert about a user is never shown to that user. */
 export function useListAlerts<TData = Awaited<ReturnType<typeof listAlerts>>, TError = Problem>(
   params: undefined | ListAlertsParams,
   options: {
@@ -244,7 +325,7 @@ export function useListAlerts<TData = Awaited<ReturnType<typeof listAlerts>>, TE
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Alerts for the caller (supervisors and system admins), newest first. An alert about a user is never shown to that user. */
+/** @summary Alerts for the caller, newest first: supervisors and system admins get their org's alerts, a case lead gets the integrity, custody and divergence alerts of their cases. An alert about a user is never shown to that user. */
 export function useListAlerts<TData = Awaited<ReturnType<typeof listAlerts>>, TError = Problem>(
   params?: ListAlertsParams,
   options?: {
@@ -261,7 +342,7 @@ export function useListAlerts<TData = Awaited<ReturnType<typeof listAlerts>>, TE
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Alerts for the caller (supervisors and system admins), newest first. An alert about a user is never shown to that user. */
+/** @summary Alerts for the caller, newest first: supervisors and system admins get their org's alerts, a case lead gets the integrity, custody and divergence alerts of their cases. An alert about a user is never shown to that user. */
 export function useListAlerts<TData = Awaited<ReturnType<typeof listAlerts>>, TError = Problem>(
   params?: ListAlertsParams,
   options?: {
@@ -270,7 +351,7 @@ export function useListAlerts<TData = Awaited<ReturnType<typeof listAlerts>>, TE
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Alerts for the caller (supervisors and system admins), newest first. An alert about a user is never shown to that user. */
+/** @summary Alerts for the caller, newest first: supervisors and system admins get their org's alerts, a case lead gets the integrity, custody and divergence alerts of their cases. An alert about a user is never shown to that user. */
 export function useListAlerts<TData = Awaited<ReturnType<typeof listAlerts>>, TError = Problem>(
   params?: ListAlertsParams,
   options?: {
