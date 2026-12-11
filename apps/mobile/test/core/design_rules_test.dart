@@ -23,10 +23,13 @@ void main() {
   });
 
   test('scope note is present on the About screen (spec §1.3)', () {
+    // The text lives in the ARB files (English is the reference); the About section renders it.
     final me = File(
       'lib/features/me/presentation/me_screen.dart',
     ).readAsStringSync();
-    expect(me, contains('cannot by'));
-    expect(me, contains('guarantee legal admissibility'));
+    expect(me, contains('t.meScopeNote'));
+    final en = File('lib/l10n/app_en.arb').readAsStringSync();
+    expect(en, contains('cannot by itself prove'));
+    expect(en, contains('guarantee legal admissibility'));
   });
 }

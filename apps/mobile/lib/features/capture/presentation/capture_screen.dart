@@ -6,6 +6,7 @@ import 'package:lawvault_mobile/app/router.dart';
 import 'package:lawvault_mobile/core/design_system/components/empty_state.dart';
 import 'package:lawvault_mobile/core/design_system/lv_theme.dart';
 import 'package:lawvault_mobile/core/design_system/tokens/lv_tokens.g.dart';
+import 'package:lawvault_mobile/core/l10n.dart';
 import 'package:lawvault_mobile/core/widgets/screen_header.dart';
 import 'package:lawvault_mobile/features/capture/data/capture_repository.dart';
 import 'package:lawvault_mobile/features/queue/application/queue_providers.dart';
@@ -65,20 +66,15 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
           );
       _title.clear();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Sealed into the encrypted queue on this phone. It uploads when a network is available.',
-          ),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.l10n.captureSealed)));
       context.go(Routes.queue);
     } on PlatformException catch (e) {
       setState(
         () => _cameraError = e.code.contains('access_denied')
-            ? 'Camera access is off for LawVault. Allow it in your phone’s '
-                  'settings, then try again.'
-            : 'The camera could not be opened (${e.code}).',
+            ? context.l10n.captureCameraDenied
+            : context.l10n.captureCameraError(e.code),
       );
     } finally {
       if (mounted) {
@@ -96,13 +92,15 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
     final denied = f.code == 'FORBIDDEN' || f.code == 'HTTP_403';
     return EmptyState(
       icon: denied ? LucideIcons.lock : LucideIcons.triangleAlert,
-      title: denied ? 'No permission to capture' : 'Cases could not be loaded',
+      title: denied
+          ? context.l10n.captureNoPermissionTitle
+          : context.l10n.captureLoadFailedTitle,
       body: f.message,
       action: denied
           ? null
           : OutlinedButton(
               onPressed: () => ref.invalidate(captureCasesProvider),
-              child: const Text('Retry'),
+              child: Text(context.l10n.retry),
             ),
     );
   }
@@ -110,15 +108,18 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
   @override
   Widget build(BuildContext context) {
     final lv = context.lv;
+    final t = context.l10n;
     final cases = ref.watch(captureCasesProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const ScreenHeader(eyebrow: 'Secure capture', title: 'Capture'),
+        ScreenHeader(eyebrow: t.captureEyebrow, title: t.captureTitle),
         Expanded(
           child: cases.when(
-            loading: () => const Center(
-              child: CircularProgressIndicator(semanticsLabel: 'Loading cases'),
+            loading: () => Center(
+              child: CircularProgressIndicator(
+                semanticsLabel: t.captureLoadingCases,
+              ),
             ),
             error: (e, _) => _failed(e),
             data: (result) {
@@ -126,15 +127,13 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
               if (list.isEmpty) {
                 return EmptyState(
                   icon: LucideIcons.folderOpen,
-                  title: 'No open cases',
+                  title: t.captureNoCasesTitle,
                   body: result.offline
-                      ? 'You’re offline and no cases are saved on this phone yet. Connect once to load your '
-                            'open cases; after that you can capture offline.'
-                      : 'You can capture evidence once you are a member of an '
-                            'open case. Ask your investigator to add you.',
+                      ? t.captureNoCasesOffline
+                      : t.captureNoCasesOnline,
                   action: OutlinedButton(
                     onPressed: () => ref.invalidate(captureCasesProvider),
-                    child: const Text('Refresh'),
+                    child: Text(t.refresh),
                   ),
                 );
               }
@@ -156,7 +155,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
                         ),
                         Expanded(
                           child: Text(
-                            'Offline: cases saved on this phone. Captures wait in the queue.',
+                            t.captureOfflineBanner,
                             style: LvType.bodyS.copyWith(
                               color: lv.textSecondary,
                             ),
@@ -169,7 +168,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
                   DropdownButtonFormField<String>(
                     initialValue: selected,
                     isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'Case'),
+                    decoration: InputDecoration(labelText: t.captureCaseLabel),
                     items: [
                       for (final c in list)
                         DropdownMenuItem(
@@ -186,9 +185,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
                   TextField(
                     controller: _title,
                     maxLength: 200,
-                    decoration: const InputDecoration(
-                      labelText: 'Title (optional)',
-                    ),
+                    decoration: InputDecoration(labelText: t.captureTitleLabel),
                   ),
                   const SizedBox(height: LvSpace.s4),
                   Row(
@@ -200,7 +197,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
                               ? () => _capture(list, video: false)
                               : null,
                           icon: const Icon(LucideIcons.camera),
-                          label: const Text('Photo'),
+                          label: Text(t.capturePhoto),
                         ),
                       ),
                       Expanded(
@@ -209,7 +206,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
                               ? () => _capture(list, video: true)
                               : null,
                           icon: const Icon(LucideIcons.video),
-                          label: const Text('Video'),
+                          label: Text(t.captureVideo),
                         ),
                       ),
                     ],
@@ -218,7 +215,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
                     const SizedBox(height: LvSpace.s3),
                     LinearProgressIndicator(
                       value: _sealing,
-                      semanticsLabel: 'Sealing on this phone',
+                      semanticsLabel: t.captureSealing,
                     ),
                   ],
                   if (_cameraError != null) ...[
@@ -239,11 +236,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
                       Icon(LucideIcons.fingerprint, color: lv.brandBrass),
                       Expanded(
                         child: Text(
-                          'The SHA-256 fingerprint is taken and the file is '
-                          'encrypted on this phone at capture. When the phone '
-                          'is enrolled, the record is signed with its hardware '
-                          'key. The server checks both and registers the item '
-                          'on the ledger when it syncs.',
+                          t.captureExplainer,
                           style: LvType.bodyS.copyWith(color: lv.textSecondary),
                         ),
                       ),

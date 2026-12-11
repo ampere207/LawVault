@@ -80,7 +80,7 @@ void main() {
     await _boot(t, Flavor.dev);
     await t.tap(find.byKey(const ValueKey('nav-me')));
     await t.pump(const Duration(milliseconds: 300));
-    await t.ensureVisible(find.text('Design system gallery'));
+    await t.scrollUntilVisible(find.text('Design system gallery'), 200);
     await t.pump();
     await t.tap(find.text('Design system gallery'));
     for (var i = 0; i < 10; i++) {
@@ -95,6 +95,10 @@ void main() {
     await _boot(t, Flavor.prod);
     await t.tap(find.byKey(const ValueKey('nav-me')));
     await t.pump(const Duration(milliseconds: 300));
+    await t.scrollUntilVisible(
+      find.textContaining('guarantee legal admissibility'),
+      200,
+    );
     expect(find.text('Design system gallery'), findsNothing);
     expect(
       find.textContaining('guarantee legal admissibility'),
@@ -111,6 +115,28 @@ void main() {
     await t.pump(const Duration(milliseconds: 300));
     expect(find.text('Paper Record (light)'), findsOneWidget);
   });
+
+  testWidgets(
+    'English by default; Kannada (draft) chosen on Me relabels the app',
+    (t) async {
+      await _boot(t, Flavor.dev);
+      expect(find.text('Queue'), findsOneWidget);
+      await t.tap(find.byKey(const ValueKey('nav-me')));
+      await t.pump(const Duration(milliseconds: 300));
+      await t.ensureVisible(find.byKey(const ValueKey('lang-kn')));
+      await t.pump();
+      await t.tap(find.byKey(const ValueKey('lang-kn')));
+      await t.pump(const Duration(milliseconds: 300));
+      expect(find.text('ಸರದಿ'), findsOneWidget); // Queue tab
+      expect(find.text('ಭಾಷೆ'), findsOneWidget); // Language section
+      expect(find.bySemanticsLabel('ಸಾಕ್ಷ್ಯ ದಾಖಲಿಸಿ'), findsOneWidget);
+      await t.ensureVisible(find.byKey(const ValueKey('lang-en')));
+      await t.pump();
+      await t.tap(find.byKey(const ValueKey('lang-en')));
+      await t.pump(const Duration(milliseconds: 300));
+      expect(find.text('Queue'), findsOneWidget);
+    },
+  );
 
   testWidgets('without a session the splash opens sign-in', (t) async {
     await _boot(t, Flavor.dev, signedIn: false);

@@ -6,6 +6,7 @@ import 'package:lawvault_mobile/app/router.dart';
 import 'package:lawvault_mobile/core/design_system/components/brand_mark.dart';
 import 'package:lawvault_mobile/core/design_system/lv_theme.dart';
 import 'package:lawvault_mobile/core/design_system/tokens/lv_tokens.g.dart';
+import 'package:lawvault_mobile/core/l10n.dart';
 import 'package:lawvault_mobile/features/auth/application/auth_controller.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -117,7 +118,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                             ),
                           ),
                           Text(
-                            'Evidence, sealed at the source.',
+                            context.l10n.appTagline,
                             style: LvType.body.copyWith(
                               color: lv.textSecondary,
                             ),

@@ -6,6 +6,7 @@ import 'package:lawvault_api/lawvault_api.dart';
 import 'package:lawvault_mobile/core/design_system/components/brand_mark.dart';
 import 'package:lawvault_mobile/core/design_system/lv_theme.dart';
 import 'package:lawvault_mobile/core/design_system/tokens/lv_tokens.g.dart';
+import 'package:lawvault_mobile/core/l10n.dart';
 import 'package:lawvault_mobile/features/auth/application/auth_controller.dart';
 import 'package:lawvault_mobile/features/auth/data/auth_repository.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -117,6 +118,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   @override
   Widget build(BuildContext context) {
     final lv = context.lv;
+    final t = context.l10n;
     return Scaffold(
       backgroundColor: lv.bgBase,
       body: SafeArea(
@@ -140,26 +142,26 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       children: [
                         Text(
                           _step == _Step.enroll
-                              ? 'Set up two-step verification'
-                              : 'Sign in',
+                              ? t.signInEnrollTitle
+                              : t.signInTitle,
                           style: LvType.displayL.copyWith(
                             color: lv.textPrimary,
                           ),
                         ),
-                        Text(switch (_step) {
-                          _Step.credentials =>
-                            'Use your department account and authenticator app.',
-                          _Step.verify =>
-                            'Enter the 6-digit code from your authenticator app.',
-                          _Step.enroll =>
-                            'Add this key to your authenticator app, then enter the 6-digit code it shows.',
-                        }, style: LvType.body.copyWith(color: lv.textSecondary)),
+                        Text(
+                          switch (_step) {
+                            _Step.credentials => t.signInCredentialsHint,
+                            _Step.verify => t.signInVerifyHint,
+                            _Step.enroll => t.signInEnrollHint,
+                          },
+                          style: LvType.body.copyWith(color: lv.textSecondary),
+                        ),
                       ],
                     ),
                     if (_error != null) _ErrorBanner(message: _error!),
                     ...switch (_step) {
-                      _Step.credentials => _credentialFields(lv),
-                      _ => _codeFields(lv),
+                      _Step.credentials => _credentialFields(t),
+                      _ => _codeFields(lv, t),
                     },
                   ],
                 ),
@@ -171,7 +173,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     );
   }
 
-  List<Widget> _credentialFields(LvColors lv) => [
+  List<Widget> _credentialFields(AppLocalizations t) => [
     TextField(
       key: const ValueKey('username'),
       controller: _username,
@@ -180,9 +182,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       textInputAction: TextInputAction.next,
       autofillHints: const [AutofillHints.username],
       decoration: InputDecoration(
-        labelText: 'Username',
+        labelText: t.signInUsername,
         errorText: _showFieldErrors && _username.text.trim().length < 3
-            ? 'Enter your username'
+            ? t.signInUsernameMissing
             : null,
       ),
     ),
@@ -194,19 +196,19 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       autofillHints: const [AutofillHints.password],
       onSubmitted: (_) => _submitCredentials(),
       decoration: InputDecoration(
-        labelText: 'Password',
+        labelText: t.signInPassword,
         errorText: _showFieldErrors && _password.text.isEmpty
-            ? 'Enter your password'
+            ? t.signInPasswordMissing
             : null,
       ),
     ),
     FilledButton(
       onPressed: _busy ? null : _submitCredentials,
-      child: Text(_busy ? 'Checking…' : 'Continue'),
+      child: Text(_busy ? t.signInChecking : t.signInContinue),
     ),
   ];
 
-  List<Widget> _codeFields(LvColors lv) => [
+  List<Widget> _codeFields(LvColors lv, AppLocalizations t) => [
     if (_enrollment case final e?) _EnrollKey(enrollment: e),
     TextField(
       key: const ValueKey('otp'),
@@ -227,12 +229,12 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       ),
       onSubmitted: (_) => _submitCode(),
       decoration: InputDecoration(
-        labelText: 'Authenticator code',
+        labelText: t.signInCode,
         prefixIcon: Icon(LucideIcons.keyRound, color: lv.textSecondary),
         errorText:
             _showFieldErrors &&
                 _code.text.replaceAll(RegExp(r'\D'), '').length != 6
-            ? 'Enter the 6-digit code'
+            ? t.signInCodeMissing
             : null,
       ),
     ),
@@ -240,15 +242,15 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       onPressed: _busy ? null : _submitCode,
       child: Text(
         _busy
-            ? 'Verifying…'
+            ? t.signInVerifying
             : _step == _Step.enroll
-            ? 'Finish setup'
-            : 'Sign in',
+            ? t.signInFinishSetup
+            : t.signInTitle,
       ),
     ),
     TextButton(
       onPressed: _busy ? null : _restart,
-      child: const Text('Use a different account'),
+      child: Text(t.signInOtherAccount),
     ),
   ];
 }
@@ -322,13 +324,13 @@ class _EnrollKey extends StatelessWidget {
               onPressed: () async {
                 await Clipboard.setData(ClipboardData(text: enrollment.secret));
                 if (context.mounted) {
-                  ScaffoldMessenger.of(
-                    context,
-                  ).showSnackBar(const SnackBar(content: Text('Key copied')));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(context.l10n.signInKeyCopied)),
+                  );
                 }
               },
               icon: const Icon(LucideIcons.copy, size: 18),
-              label: const Text('Copy key'),
+              label: Text(context.l10n.signInCopyKey),
             ),
           ),
         ],

@@ -4,20 +4,21 @@ import 'package:lawvault_mobile/core/design_system/components/hash_glyph.dart';
 import 'package:lawvault_mobile/core/design_system/format.dart';
 import 'package:lawvault_mobile/core/design_system/lv_theme.dart';
 import 'package:lawvault_mobile/core/design_system/tokens/lv_tokens.g.dart';
+import 'package:lawvault_mobile/core/l10n.dart';
 import 'package:lawvault_mobile/core/widgets/screen_header.dart';
 import 'package:lawvault_mobile/features/queue/application/queue_providers.dart';
 import 'package:lawvault_mobile/features/queue/data/queue_db.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-const Map<QueueState, String> _stateLabel = {
-  QueueState.queued: 'Sealed on this phone · waiting for a network',
-  QueueState.uploading: 'Uploading',
-  QueueState.sealing: 'Server checking, encrypting and storing',
-  QueueState.registering: 'Registering on the ledger',
-  QueueState.registered: 'Registered on the ledger',
-  QueueState.retrying: 'Will retry automatically',
-  QueueState.failed: 'Not registered · needs your attention',
+String _stateLabel(AppLocalizations t, QueueState s) => switch (s) {
+  QueueState.queued => t.queueStateQueued,
+  QueueState.uploading => t.queueStateUploading,
+  QueueState.sealing => t.queueStateSealing,
+  QueueState.registering => t.queueStateRegistering,
+  QueueState.registered => t.queueStateRegistered,
+  QueueState.retrying => t.queueStateRetrying,
+  QueueState.failed => t.queueStateFailed,
 };
 
 /// Sync queue (spec §12.3, §19.6): every capture with its state, kept across app restarts. Items leave the
@@ -28,6 +29,7 @@ class QueueScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final lv = context.lv;
+    final t = context.l10n;
     final items = ref.watch(queueItemsProvider);
     final sync = ref.watch(syncControllerProvider);
     final pending =
@@ -35,7 +37,7 @@ class QueueScreen extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const ScreenHeader(eyebrow: 'Sync', title: 'Queue'),
+        ScreenHeader(eyebrow: t.queueEyebrow, title: t.queueTitle),
         Padding(
           padding: const EdgeInsets.fromLTRB(
             LvSpace.s6,
@@ -56,10 +58,15 @@ class QueueScreen extends ConsumerWidget {
                   liveRegion: true,
                   child: Text(
                     [
-                      if (!sync.online) 'Offline',
-                      if (sync.syncing) 'Syncing…' else '$pending waiting',
+                      if (!sync.online) t.queueOffline,
+                      if (sync.syncing)
+                        t.queueSyncing
+                      else
+                        t.queueWaiting(pending),
                       if (sync.lastSync != null)
-                        'last sync ${formatInstant(sync.lastSync!, compact: true)}',
+                        t.queueLastSync(
+                          formatInstant(sync.lastSync!, compact: true),
+                        ),
                     ].join(' · '),
                     style: LvType.bodyS.copyWith(color: lv.textSecondary),
                   ),
@@ -71,32 +78,26 @@ class QueueScreen extends ConsumerWidget {
                     ? null
                     : () => ref.read(syncControllerProvider.notifier).syncNow(),
                 icon: const Icon(LucideIcons.refreshCw, size: 16),
-                label: const Text('Sync now'),
+                label: Text(t.queueSyncNow),
               ),
             ],
           ),
         ),
         Expanded(
           child: items.when(
-            loading: () => const Center(
-              child: CircularProgressIndicator(
-                semanticsLabel: 'Opening the queue',
-              ),
+            loading: () => Center(
+              child: CircularProgressIndicator(semanticsLabel: t.queueOpening),
             ),
-            error: (_, _) => const EmptyState(
+            error: (_, _) => EmptyState(
               icon: LucideIcons.lock,
-              title: 'Queue could not be opened',
-              body:
-                  'The encrypted queue on this phone could not be unlocked. Restart the app; if this persists, '
-                  'tell your administrator before reinstalling (captures not yet registered are stored in it).',
+              title: t.queueLockedTitle,
+              body: t.queueLockedBody,
             ),
             data: (list) => list.isEmpty
-                ? const EmptyState(
+                ? EmptyState(
                     icon: LucideIcons.inbox,
-                    title: 'Nothing waiting',
-                    body:
-                        'Captures appear here, encrypted on this phone, until the server confirms they are '
-                        'registered. They are kept if the app closes or the phone restarts.',
+                    title: t.queueEmptyTitle,
+                    body: t.queueEmptyBody,
                   )
                 : ListView.separated(
                     padding: const EdgeInsets.fromLTRB(
@@ -124,6 +125,7 @@ class _ItemCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final lv = context.lv;
+    final t = context.l10n;
     final color = switch (item.state) {
       QueueState.registered => lv.stateVerified,
       QueueState.failed => lv.stateMismatch,
@@ -151,17 +153,14 @@ class _ItemCard extends ConsumerWidget {
             [
               item.caseCode,
               ?item.evidenceCode,
-              if (item.signatureB64 != null)
-                'signed on this phone'
-              else
-                'unsigned',
+              if (item.signatureB64 != null) t.queueSigned else t.queueUnsigned,
             ].join(' · '),
             style: LvType.caption.copyWith(color: lv.textSecondary),
           ),
           Semantics(
             liveRegion: true,
             child: Text(
-              _stateLabel[item.state]!,
+              _stateLabel(t, item.state),
               style: LvType.bodyS.copyWith(
                 color: color,
                 fontWeight: FontWeight.w600,
@@ -171,7 +170,7 @@ class _ItemCard extends ConsumerWidget {
           if (item.state == QueueState.uploading)
             LinearProgressIndicator(
               value: fraction,
-              semanticsLabel: 'Upload progress',
+              semanticsLabel: t.queueUploadProgress,
             ),
           HashGlyph(sha256: item.sha256, size: HashGlyphSize.sm),
           if (item.lastError != null && item.state != QueueState.registered)
@@ -187,7 +186,7 @@ class _ItemCard extends ConsumerWidget {
                 onPressed: () => ref
                     .read(syncControllerProvider.notifier)
                     .retry(item.captureId),
-                child: const Text('Retry now'),
+                child: Text(t.queueRetryNow),
               ),
             ),
         ],

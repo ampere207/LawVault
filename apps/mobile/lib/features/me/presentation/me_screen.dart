@@ -1,22 +1,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lawvault_mobile/app/app_locale.dart';
 import 'package:lawvault_mobile/app/config.dart';
 import 'package:lawvault_mobile/app/router.dart';
 import 'package:lawvault_mobile/app/theme_mode.dart';
 import 'package:lawvault_mobile/core/design_system/components/brand_mark.dart';
 import 'package:lawvault_mobile/core/design_system/lv_theme.dart';
 import 'package:lawvault_mobile/core/design_system/tokens/lv_tokens.g.dart';
+import 'package:lawvault_mobile/core/l10n.dart';
 import 'package:lawvault_mobile/core/widgets/screen_header.dart';
 import 'package:lawvault_mobile/features/auth/application/auth_controller.dart';
 import 'package:lawvault_mobile/features/me/presentation/device_tile.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
-
-/// Scope note — must appear on the About screen (spec §1.3).
-const scopeNote =
-    'LawVault is an investigation-support system. It can preserve records and surface leads, but it cannot by '
-    'itself prove that evidence was truthful at collection or guarantee legal admissibility. AI outputs are leads '
-    'for human review. Legal references are review aids, not legal advice.';
 
 const _orgLabel = {'POLICE': 'Police', 'FSL': 'FSL', 'COURT': 'Court'};
 const _roleLabel = {
@@ -34,7 +30,9 @@ class MeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final lv = context.lv;
+    final t = context.l10n;
     final mode = ref.watch(appThemeModeProvider);
+    final locale = ref.watch(appLocaleProvider);
     final config = ref.watch(appConfigProvider);
     final user = ref.watch(authControllerProvider).user;
 
@@ -68,11 +66,11 @@ class MeScreen extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.only(bottom: LvSpace.s8),
       children: [
-        const ScreenHeader(eyebrow: 'Account', title: 'Me'),
-        section('Profile', [
+        ScreenHeader(eyebrow: t.meEyebrow, title: t.meTitle),
+        section(t.meProfile, [
           ListTile(
             leading: Icon(LucideIcons.userRound, color: lv.textSecondary),
-            title: Text(user?.name ?? 'Signed out'),
+            title: Text(user?.name ?? t.meSignedOut),
             subtitle: user == null
                 ? null
                 : Text(
@@ -85,9 +83,9 @@ class MeScreen extends ConsumerWidget {
           ListTile(
             key: const ValueKey('sign-out'),
             leading: Icon(LucideIcons.logOut, color: lv.textSecondary),
-            title: const Text('Sign out'),
+            title: Text(t.meSignOut),
             subtitle: Text(
-              'Ends this session. Captures still waiting to upload stay on this phone.',
+              t.meSignOutHint,
               style: LvType.bodyS.copyWith(color: lv.textSecondary),
             ),
             onTap: () async {
@@ -96,54 +94,80 @@ class MeScreen extends ConsumerWidget {
                   .signOut();
               if (!confirmed && context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                      'Signed out on this phone. The server could not be reached, so the session ends when it expires.',
-                    ),
-                  ),
+                  SnackBar(content: Text(context.l10n.meSignedOutOffline)),
                 );
               }
             },
           ),
         ]),
-        section('This phone', const [DeviceTile()]),
-        section('Appearance', [
+        section(t.meThisPhone, const [DeviceTile()]),
+        section(t.meAppearance, [
           SwitchListTile(
             secondary: Icon(LucideIcons.moon, color: lv.textSecondary),
-            title: const Text('Dark theme'),
+            title: Text(t.meDarkTheme),
             subtitle: Text(
-              mode == ThemeMode.dark
-                  ? 'Midnight Ledger'
-                  : 'Paper Record (light)',
+              mode == ThemeMode.dark ? t.meThemeDark : t.meThemeLight,
               style: LvType.bodyS.copyWith(color: lv.textSecondary),
             ),
             value: mode == ThemeMode.dark,
             onChanged: (_) => ref.read(appThemeModeProvider.notifier).toggle(),
           ),
         ]),
+        section(t.meLanguage, [
+          for (final l in appLanguages)
+            ListTile(
+              key: ValueKey('lang-${l.locale.languageCode}'),
+              leading: Icon(LucideIcons.languages, color: lv.textSecondary),
+              title: Text(l.name),
+              subtitle: l.draft
+                  ? Text(
+                      t.meLanguageDraft,
+                      style: LvType.bodyS.copyWith(color: lv.textSecondary),
+                    )
+                  : null,
+              selected: locale == l.locale,
+              trailing: locale == l.locale
+                  ? Icon(LucideIcons.check, color: lv.brandBrass)
+                  : null,
+              onTap: () =>
+                  ref.read(appLocaleProvider.notifier).locale = l.locale,
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              LvSpace.s4,
+              0,
+              LvSpace.s4,
+              LvSpace.s4,
+            ),
+            child: Text(
+              t.meLanguageDraftNote,
+              style: LvType.caption.copyWith(color: lv.textSecondary),
+            ),
+          ),
+        ]),
         if (user != null &&
             user.roles.any(
               (r) => r.value == 'SUPERVISOR' || r.value == 'SYSTEM_ADMIN',
             ))
-          section('Oversight', [
+          section(t.meOversight, [
             ListTile(
               key: const ValueKey('alerts'),
               leading: Icon(LucideIcons.bell, color: lv.brandBrass),
-              title: const Text('Alerts'),
+              title: Text(t.meAlerts),
               subtitle: Text(
-                'Integrity, storage and access alerts',
+                t.meAlertsHint,
                 style: LvType.bodyS.copyWith(color: lv.textSecondary),
               ),
               trailing: Icon(LucideIcons.chevronRight, color: lv.textSecondary),
               onTap: () => context.push(Routes.alerts),
             ),
           ]),
-        section('Reference', [
+        section(t.meReference, [
           ListTile(
             leading: Icon(LucideIcons.scale, color: lv.brandBrass),
-            title: const Text('Legal quick reference'),
+            title: Text(t.meLegal),
             subtitle: Text(
-              'Search BNS, BNSS and BSA sections',
+              t.meLegalHint,
               style: LvType.bodyS.copyWith(color: lv.textSecondary),
             ),
             trailing: Icon(LucideIcons.chevronRight, color: lv.textSecondary),
@@ -151,19 +175,19 @@ class MeScreen extends ConsumerWidget {
           ),
         ]),
         if (config.devRoutes)
-          section('Developer', [
+          section(t.meDeveloper, [
             ListTile(
               leading: Icon(LucideIcons.layers, color: lv.brandBrass),
-              title: const Text('Design system gallery'),
+              title: Text(t.meGallery),
               subtitle: Text(
-                'Signature components, both themes',
+                t.meGalleryHint,
                 style: LvType.bodyS.copyWith(color: lv.textSecondary),
               ),
               trailing: Icon(LucideIcons.chevronRight, color: lv.textSecondary),
               onTap: () => context.push(Routes.gallery),
             ),
           ]),
-        section('About', [
+        section(t.meAbout, [
           Padding(
             padding: const EdgeInsets.all(LvSpace.s4),
             child: Column(
@@ -171,12 +195,13 @@ class MeScreen extends ConsumerWidget {
               spacing: LvSpace.s3,
               children: [
                 const BrandMark(),
+                // Scope note — must appear on the About screen (spec §1.3).
                 Text(
-                  scopeNote,
+                  t.meScopeNote,
                   style: LvType.bodyS.copyWith(color: lv.textSecondary),
                 ),
                 Text(
-                  'Version 0.1.0 · ${config.flavor.name} build',
+                  t.meVersion('0.1.0', config.flavor.name),
                   style: LvType.caption.copyWith(
                     fontFamily: LvFonts.mono,
                     color: lv.textSecondary,

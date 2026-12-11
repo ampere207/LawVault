@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lawvault_mobile/core/design_system/lv_theme.dart';
 import 'package:lawvault_mobile/core/design_system/tokens/lv_tokens.g.dart';
+import 'package:lawvault_mobile/core/l10n.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -21,6 +22,7 @@ class HomeShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final lv = context.lv;
+    final t = context.l10n;
     return Scaffold(
       body: SafeArea(bottom: false, child: shell),
       bottomNavigationBar: DecoratedBox(
@@ -35,14 +37,16 @@ class HomeShell extends StatelessWidget {
             child: Row(
               children: [
                 _NavItem(
+                  id: 'tasks',
                   icon: LucideIcons.listTodo,
-                  label: 'Tasks',
+                  label: t.navTasks,
                   selected: shell.currentIndex == 0,
                   onTap: () => _go(0),
                 ),
                 _NavItem(
+                  id: 'map',
                   icon: LucideIcons.map,
-                  label: 'Map',
+                  label: t.navMap,
                   selected: shell.currentIndex == 1,
                   onTap: () => _go(1),
                 ),
@@ -55,14 +59,16 @@ class HomeShell extends StatelessWidget {
                   ),
                 ),
                 _NavItem(
+                  id: 'queue',
                   icon: LucideIcons.inbox,
-                  label: 'Queue',
+                  label: t.navQueue,
                   selected: shell.currentIndex == 3,
                   onTap: () => _go(3),
                 ),
                 _NavItem(
+                  id: 'me',
                   icon: LucideIcons.circleUser,
-                  label: 'Me',
+                  label: t.navMe,
                   selected: shell.currentIndex == 4,
                   onTap: () => _go(4),
                 ),
@@ -77,12 +83,15 @@ class HomeShell extends StatelessWidget {
 
 class _NavItem extends StatelessWidget {
   const _NavItem({
+    required this.id,
     required this.icon,
     required this.label,
     required this.selected,
     required this.onTap,
   });
 
+  /// Stable key suffix (labels are translated).
+  final String id;
   final IconData icon;
   final String label;
   final bool selected;
@@ -92,7 +101,7 @@ class _NavItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final lv = context.lv;
     return Expanded(
-      key: ValueKey('nav-${label.toLowerCase()}'),
+      key: ValueKey('nav-$id'),
       child: Semantics(
         button: true,
         selected: selected,
@@ -152,7 +161,7 @@ class _CaptureButton extends StatelessWidget {
       key: const ValueKey('nav-capture'),
       button: true,
       selected: selected,
-      label: 'Capture evidence',
+      label: context.l10n.navCapture,
       excludeSemantics: true,
       child: GestureDetector(
         onTap: () {
