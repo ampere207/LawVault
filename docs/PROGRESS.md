@@ -5,12 +5,13 @@
 
 ## Current position
 
-- **Phase:** 3 — Legal & workspace (started 2026-12-07, maintainer decision; Phase 2 review scope unchanged)
+- **Phase:** 4 — Copilot & validation (started 2026-12-08)
 - **Milestone:** P3.1, P3.2 done 2026-12-07; P3.3: all six Acts and NCRB old→new tables loaded 2026-12-08; only
   E8 (gold questions need legal input) left. P3.4 done 2026-12-08 (browser review of the two new screens
   pending). P3.5 Dossier, P3.6 Public anchoring and P3.7 Resilience monitor done 2026-12-08. Phase 3
   milestones done apart from E8. **Phase 4** started 2026-12-08: P4.1 Copilot done (E9: 0 isolation failures with
-  both the extractive engine and local qwen2.5:3b). Next: P4.2.
+  both the extractive engine and local qwen2.5:3b). P4.2 Insider-threat alerts done 2026-12-12 (`make
+sim-insider`). Next: P4.3 evaluations (E5, E6, E4).
 - **Process (2026-12-03, maintainer request):** speed first — only this file is kept current; full test suites run at the end of each phase, typecheck before each commit.
 - **Branch:** `main` (no feature branches)
 - **Handoff:** see `docs/HANDOFF.md` for the detailed done/left list and known issues.
@@ -52,7 +53,8 @@
 ## Phase 4 — Copilot & validation (Months 6–7)
 
 - [x] P4.1 Copilot
-- [ ] P4.2 Insider-threat alerts
+- [x] **P4.2 Insider-threat alerts** — `make sim-insider`, `test/alerts.e2e.test.ts`,
+      `src/modules/alerts/insider-features.test.ts`, AI `tests/test_insider.py`, `docs/evaluation/insider-sim.md`
 - [ ] P4.3 Full evaluation
 - [ ] P4.4 Hardening & polish
 - [ ] P4.5 Report & paper support
@@ -115,12 +117,18 @@ laptop so far: do a full dry run the day before.
 - 2026-12-02 — Dev split: everything in WSL arm64 except Android build/run and goldens (Windows Flutter). ADR-002.
 - 2026-12-03 — Node 24 LTS, TypeScript 6.0, ESLint 9 (plugin peer ranges). ADR-002.
 - 2026-12-03 — Postgres image = pgvector + PostGIS (postgis/postgis is amd64-only); MinIO via `cgr.dev/chainguard/minio`. ADR-003.
+- 2026-12-12 — P4.2: the insider threshold (99.5th percentile of training scores) is set on synthetic normal
+  user-days, not field data (maintainer-approved default). Alerts reach clients by polling (~30 s), no WebSocket or
+  push. OBJECT_MISSING alerts are HIGH (STORAGE_UNAVAILABLE WARN, INTEGRITY_MISMATCH CRITICAL).
 - 2026-12-03 — Single ADR-001 (`001-react-web-flutter-mobile.md`); the alternate name `001-flutter-for-web.md` is not used.
 
 ## Blockers / open items
 
-- **Rotate the dev `AI_SERVICE_TOKEN`** (it was logged before the P4.1 redaction fix): set a new value in
-  `infra/.env`, then `make up`.
+- **The dev Vault runs in `-dev` mode (in memory).** Every container or WSL restart loses all case keys, so
+  evidence stored before the restart can no longer be opened (`KEY_UNAVAILABLE`, 503; found by `make
+sim-insider` on 2026-12-12: 48 of 56 seeded items). Hashes, ledger records and stored ciphertext are intact;
+  only content reads fail. Fix needs a decision: Vault with a file backend plus an unseal step (unseal key kept
+  outside git), or accept it in dev. Until then, after a reboot run `make demo` to create fresh items that open.
 - **Ollama is not a service** (user-local install, no sudo): after a WSL restart, run
   `OLLAMA_HOST=0.0.0.0:11434 ~/.local/ollama/bin/ollama serve` again. Otherwise the copilot falls back to the
   extractive engine.
@@ -172,6 +180,60 @@ correlation-train` once per machine before `make ai-worker`.
   (`PG_HOST_PORT`, `REDIS_HOST_PORT`).
 
 ## Session log
+
+### 2026-12-12 — P4.2 Insider-threat alerts
+
+- **Features.** The API turns the audit log into one row per user per IST day (`insider-features.ts`): items
+  viewed, contents opened (key releases), downloads, distinct cases, cross-org attempts, denies, off-hours share
+  (22:00–06:00 IST), sealed/restricted requests, most actions in 10 minutes, new device/IP. Rows go to the AI
+  service under opaque keys (`r0`, `r1`, …), with no names or IDs.
+- **Model.** `POST /insider/score` (service token): IsolationForest (200 trees, 256 samples, seed 20261212) on
+  log1p counts, trained on 4 000 synthetic normal user-days (generator v2) plus up to 30 days of real history.
+  User-days a supervisor confirmed or escalated are left out of training. Threshold: 99.5th percentile of
+  training scores. A day is flagged only if it scores above the threshold **and** at least one evidence-access
+  feature is above its normal range. Reasons: up to 5 features above the training p99, each with its value and
+  the typical (p95) value. `models/registry.yaml` has the entry (deterministic, no weight file).
+- **Tuning after the first live run.** v1.0 flagged an admin's 4-action night session from a new IP. v1.1 adds an
+  admin profile and realistic night shifts to the generator (v2), and adds the access gate. A regression test
+  covers this.
+- **Alerts.** New `Alert` table, append-only apart from a one-time acknowledgement (DB trigger). It holds:
+  - insider flags: `Anomaly INSIDER_ACCESS` plus a HIGH alert;
+  - ≥ 5 denies in 10 minutes: HIGH `DENY_BURST` (sweep every 60 s);
+  - storage: `STORAGE_UNAVAILABLE` WARN, `OBJECT_MISSING` HIGH, `INTEGRITY_MISMATCH` CRITICAL, from the resilience
+    monitor and from content reads.
+
+  Recipients are supervisors and admins of the same org. **The subject never sees alerts about themselves.** An
+  insider flag is reviewed only by a supervisor who is not the subject (`SELF_REVIEW_FORBIDDEN`), with a required
+  note. Scoring runs hourly (`INSIDER_SCORE_INTERVAL`) or on demand (`POST /admin/insider/run`).
+
+- **Clients.**
+  - Web: `/alerts` page with Open/Acknowledged/All tabs, a bell count in the top bar, and a Home panel. The insider
+    flag shows a "suggested" tag, a reasons table and the review actions.
+  - Mobile: an Alerts list in Me → Oversight (supervisors and admins). It can acknowledge, but review is web-only.
+  - No optimistic updates; polling every 30 s.
+- **Sim (`make sim-insider`, live).** The seeded supervisor:
+  1. probes 8 cases they are not on (all denied);
+  2. adds themselves to 11 unrelated cases;
+  3. opens all 56 items, sealed ones included.
+
+  Result: flagged (score 0.75 vs threshold 0.63) with reasons burst, sensitive, denies, content reads and views,
+  plus a deny-burst alert. The subject's own alert list does not show it. The other user-day flagged in that run
+  was the investigator who had just uploaded the 12 sealed fixture items at 01:00 IST; that is reported, not
+  hidden.
+
+- **Limits.**
+  - The audit log cannot be backdated, so the "02:00" part of the scenario only applies when the sim runs at night.
+    The fixed-time case is covered by unit tests.
+  - Six seeded users make a thin real history.
+  - The threshold is not validated on field data.
+- **Found on the way.**
+  - The dev Vault loses keys on restart; see Blockers.
+  - Unexpected errors were returned as 500 without any log line. The error filter now logs the class and a short
+    message.
+  - A key-release failure is now `KEY_UNAVAILABLE` 503, kept separate from integrity, with an e2e test.
+- Dev `AI_SERVICE_TOKEN` rotated (blocker closed).
+- **Tests.** API 685 + new; web 71; mobile 61; AI 79 (7 insider). The AI service now depends on numpy and
+  scikit-learn.
 
 ### 2026-12-08 — P4.1 Copilot
 
