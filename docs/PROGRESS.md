@@ -182,6 +182,29 @@ correlation-train` once per machine before `make ai-worker`.
 
 ## Session log
 
+### 2026-12-12 — Field-app Hindi/Kannada strings (draft, part of P4.4 i18n)
+
+- **What exists now:**
+  - `gen-l10n` is set up (`apps/mobile/l10n.yaml`, `lib/l10n/app_{en,hi,kn}.arb`, `context.l10n`).
+  - Translated screens: sign-in, bottom navigation, splash tagline, Capture, Queue and Me, including the
+    scope note.
+  - Me has a Language section: English, हिन्दी, ಕನ್ನಡ.
+- **The hi/kn text is a machine-assisted draft.** It is marked `@@x-status` in each ARB and labelled "Draft ·
+  awaiting native-speaker review" in the app. **English stays the default.** Hindi or Kannada is used only when
+  picked on Me, never from the phone's language, until a native speaker (ideally a police user) has reviewed
+  it.
+- **Tests:**
+  - every ARB has the English keys and placeholders, and carries the draft marker;
+  - choosing Kannada on Me relabels the app, and English restores it;
+  - the scope-note rule now checks the ARB.
+- **Not done:**
+  - Tasks, Map, Copilot, Alerts, Legal and custody screens are still English.
+  - Error messages built in the data layer (`AuthFailure`, `CaptureFailure`, sync errors) are still English.
+  - The language choice is not persisted across restarts; neither is the theme.
+  - The **Noto Sans Devanagari/Kannada fallback fonts (spec §19.3) are not bundled.** Android draws these
+    scripts with system fonts. Bundling them needs a font download, so it needs the user's OK.
+  - Not yet checked on a phone screen.
+
 ### 2026-12-12 — P4.3 evaluations E4, E5, E6
 
 - **E4 ledger performance (`make eval-E4`, `docs/evaluation/E4-ledger.md`).** Setup:
