@@ -3,6 +3,8 @@ import { Bell, FolderKanban, Stamp } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { EmptyState } from '@/components/ds/EmptyState';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { HomeAlerts } from '@/features/alerts/AlertsPanel';
+import { hasRole, useSession } from '@/features/auth/session';
 
 export const Route = createFileRoute('/_app/')({ component: Home });
 
@@ -19,6 +21,7 @@ function Panel({ title, icon, children }: { title: string; icon: ReactNode; chil
 }
 
 function Home() {
+  const user = useSession((s) => s.user);
   return (
     <>
       <PageHeader eyebrow="Investigator workspace" title="Good day.">
@@ -41,9 +44,7 @@ function Home() {
             </p>
           </Panel>
           <Panel title="Alerts" icon={<Bell />}>
-            <p className="px-5 py-6 text-body-s text-text-secondary">
-              No integrity or access alerts.
-            </p>
+            <HomeAlerts enabled={hasRole(user, 'SUPERVISOR', 'SYSTEM_ADMIN')} />
           </Panel>
         </div>
       </div>

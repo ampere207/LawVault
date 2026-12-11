@@ -13,7 +13,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useUi } from '@/app/ui-store';
 import { OrgChip } from '@/components/ds/OrgChip';
-import { signOut, useSession } from '@/features/auth/session';
+import { Link } from '@tanstack/react-router';
+import { AlertsBellCount } from '@/features/alerts/AlertsPanel';
+import { hasRole, signOut, useSession } from '@/features/auth/session';
 import { CopilotToggle } from '@/features/copilot/CopilotDock';
 import { Button } from '@/components/ui/button';
 import { Kbd } from '@/components/ui/kbd';
@@ -123,6 +125,22 @@ function AccountMenu() {
   );
 }
 
+/** Bell with the open-alert count (supervisors and admins; polled every 30 s). Opens the Alerts inbox. */
+function AlertsBell() {
+  const user = useSession((s) => s.user);
+  const recipient = hasRole(user, 'SUPERVISOR', 'SYSTEM_ADMIN');
+  return (
+    <Tooltip content="Alerts">
+      <Button variant="ghost" size="icon" asChild>
+        <Link to="/alerts" aria-label="Alerts" className="relative">
+          <Bell aria-hidden />
+          <AlertsBellCount enabled={recipient} />
+        </Link>
+      </Button>
+    </Tooltip>
+  );
+}
+
 export function TopBar() {
   const theme = useUi((s) => s.theme);
   const toggleTheme = useUi((s) => s.toggleTheme);
@@ -175,11 +193,7 @@ export function TopBar() {
             {theme === 'dark' ? <Sun aria-hidden /> : <Moon aria-hidden />}
           </Button>
         </Tooltip>
-        <Tooltip content="Alerts">
-          <Button variant="ghost" size="icon" aria-label="Alerts">
-            <Bell aria-hidden />
-          </Button>
-        </Tooltip>
+        <AlertsBell />
         <AccountMenu />
       </div>
     </header>
