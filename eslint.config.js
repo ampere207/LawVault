@@ -37,6 +37,12 @@ export default tseslint.config(
     },
   },
   {
+    // Caliper loads workload modules with require(), so they stay CommonJS.
+    files: ['eval/harness/caliper/workload/**/*.js'],
+    languageOptions: { sourceType: 'commonjs' },
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
+  {
     files: ['apps/api/**/*.ts'],
     languageOptions: {
       parserOptions: { emitDecoratorMetadata: true, experimentalDecorators: true },

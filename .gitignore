@@ -25,6 +25,9 @@ services/ai/models/weights/
 services/ai/models/correlation/
 eval/datasets/**/raw/
 eval/datasets/synth/out/
+eval/harness/caliper/out/
+eval/harness/caliper/report.html
+eval/harness/caliper/caliper.log
 /evidence/
 # --- node / web ---
 node_modules/

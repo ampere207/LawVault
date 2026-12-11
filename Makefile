@@ -217,15 +217,22 @@ sim-insider: ## P4.2: a supervisor bulk-opens unrelated sealed items; checks the
 	pnpm --filter @lawvault/api build >/dev/null
 	node apps/api/dist/scripts/sim-insider.js; s=$$?; pnpm exec prettier --log-level warn --write 'docs/evaluation/insider-sim.*'; exit $$s
 
-EVALS := E1 E2 E3 E4 E6 E7 E8
+EVALS := E1 E2 E3 E7 E8
 .PHONY: eval-E9
 eval-E9: ## P4.1 E9 copilot grounding on the running stack (synthetic fixture; E9_LABEL=x names the output)
 	pnpm --filter @lawvault/api build >/dev/null
 	node apps/api/dist/scripts/eval-e9.js; s=$$?; pnpm exec prettier --log-level warn --write 'docs/evaluation/E9-copilot*'; exit $$s
-.PHONY: eval-E5 eval-E10
+.PHONY: eval-E4 eval-E5 eval-E6 eval-E10
+eval-E4: ## P4.3 E4 ledger performance with Hyperledger Caliper on the dev Fabric network (adds synthetic items; no reset)
+	cd eval/harness/caliper && test -d node_modules/@hyperledger/fabric-gateway || (npm ci --no-audit --no-fund && npx caliper bind --caliper-bind-sut fabric:2.5)
+	cd eval/harness/caliper && rm -rf out && npm run --silent e4 && node summarize.mjs
+	pnpm exec prettier --log-level warn --write 'docs/evaluation/E4-*'
 eval-E5: ## P4.3 E5 integrity & custody on the running stack (modified / missing / corrupt / DB edit / history edits / gaps)
 	pnpm --filter @lawvault/api build >/dev/null
 	node apps/api/dist/scripts/eval-e5.js; s=$$?; pnpm exec prettier --log-level warn --write 'docs/evaluation/E5-*'; exit $$s
+eval-E6: ## P4.3 E6 authorization & audit on the running stack (role matrix, revocation, forged tokens, approval bypass)
+	pnpm --filter @lawvault/api build >/dev/null
+	node apps/api/dist/scripts/eval-e6.js; s=$$?; pnpm exec prettier --log-level warn --write 'docs/evaluation/E6-*'; exit $$s
 eval-E10: ## P3.7 E10 resilience on the running stack: outage / missing / corrupt detected separately, recovered
 	pnpm --filter @lawvault/api build >/dev/null
 	node apps/api/dist/scripts/eval-e10.js

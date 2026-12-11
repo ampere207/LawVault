@@ -1,0 +1,112 @@
+{
+  "experiment": "E6 authorization & audit",
+  "ranAt": "2026-12-11T20:30:03.081Z",
+  "durationMs": 33073,
+  "cases": {
+    "A": "LV-CASE-2026-0053",
+    "B": "LV-CASE-2026-0054"
+  },
+  "summary": {
+    "requests": 119,
+    "scored": 115,
+    "correct": 115,
+    "bypasses": 0,
+    "overDenied": 0,
+    "unscored": 4
+  },
+  "byGroup": [
+    {
+      "group": "1. matrix",
+      "requests": 72,
+      "scored": 68,
+      "correct": 68,
+      "bypasses": 0,
+      "overDenied": 0
+    },
+    {
+      "group": "4. approval bypass",
+      "requests": 13,
+      "scored": 13,
+      "correct": 13,
+      "bypasses": 0,
+      "overDenied": 0
+    },
+    {
+      "group": "3. direct API",
+      "requests": 24,
+      "scored": 24,
+      "correct": 24,
+      "bypasses": 0,
+      "overDenied": 0
+    },
+    {
+      "group": "2. revocation",
+      "requests": 10,
+      "scored": 10,
+      "correct": 10,
+      "bypasses": 0,
+      "overDenied": 0
+    }
+  ],
+  "audit": {
+    "denied403": 73,
+    "denied403Audited": 73,
+    "hidden404": 0,
+    "hidden404Audited": 0,
+    "unauthenticated401": 17,
+    "unauthenticated401Audited": 17,
+    "sensitiveAllowed": 7,
+    "sensitiveAllowedAudited": 7,
+    "tokenTextInAudit": 0,
+    "chain": {
+      "checked": 4509,
+      "valid": true,
+      "firstBrokenSeq": null
+    }
+  },
+  "transferWithoutApprovalCreatedPending": false,
+  "wrong": [],
+  "unscored": [
+    {
+      "group": "1. matrix",
+      "test": "evidence.viewMeta",
+      "who": "ravi (FIELD_OFFICER)",
+      "expect": "unscored",
+      "status": 200,
+      "code": "LV-EV-2026-000208",
+      "ok": null,
+      "sensitiveAllow": false
+    },
+    {
+      "group": "1. matrix",
+      "test": "audit.view, no case given",
+      "who": "meera (INVESTIGATOR)",
+      "expect": "unscored",
+      "status": 403,
+      "code": "FORBIDDEN",
+      "ok": null,
+      "sensitiveAllow": false
+    },
+    {
+      "group": "1. matrix",
+      "test": "audit.view, no case given",
+      "who": "arjun (FORENSIC_ANALYST)",
+      "expect": "unscored",
+      "status": 403,
+      "code": "FORBIDDEN",
+      "ok": null,
+      "sensitiveAllow": false
+    },
+    {
+      "group": "1. matrix",
+      "test": "alerts.view",
+      "who": "meera (INVESTIGATOR)",
+      "expect": "unscored",
+      "status": 403,
+      "code": "FORBIDDEN",
+      "ok": null,
+      "sensitiveAllow": false
+    }
+  ],
+  "pass": true
+}

@@ -1,0 +1,19 @@
+# Connection profile: the Police peer is the gateway; endorsement by a majority of orgs is collected by the
+# gateway inside the Docker network.
+name: lawvault-police
+version: '1.0.0'
+client:
+  organization: Police
+organizations:
+  Police:
+    mspid: PoliceMSP
+    peers:
+      - peer0.police.lawvault.local
+peers:
+  peer0.police.lawvault.local:
+    url: grpcs://127.0.0.1:7051
+    tlsCACerts:
+      path: ../../../infra/.data/fabric/crypto/peerOrganizations/police.lawvault.local/tlsca/tlsca.police.lawvault.local-cert.pem
+    grpcOptions:
+      ssl-target-name-override: peer0.police.lawvault.local
+      hostnameOverride: peer0.police.lawvault.local

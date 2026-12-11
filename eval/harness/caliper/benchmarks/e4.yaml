@@ -1,0 +1,32 @@
+# E4 ledger performance (spec §22.1): register, transfer, query on the 3-org dev network. Fixed-rate rounds at
+# increasing send rates; ~1 200 writes and ~2 000 reads in total (approved for the dev network, no reset).
+test:
+  name: lawvault-e4
+  description: RegisterEvidence / InitiateTransfer / GetEvidence on the dev Fabric network (one laptop)
+  workers:
+    number: 2
+  rounds:
+    - label: register-10tps
+      txNumber: 300
+      rateControl: { type: fixed-rate, opts: { tps: 10 } }
+      workload: { module: workload/register.js, arguments: { label: register-10tps } }
+    - label: register-25tps
+      txNumber: 300
+      rateControl: { type: fixed-rate, opts: { tps: 25 } }
+      workload: { module: workload/register.js, arguments: { label: register-25tps } }
+    - label: register-50tps
+      txNumber: 300
+      rateControl: { type: fixed-rate, opts: { tps: 50 } }
+      workload: { module: workload/register.js, arguments: { label: register-50tps } }
+    - label: transfer-25tps
+      txNumber: 300
+      rateControl: { type: fixed-rate, opts: { tps: 25 } }
+      workload: { module: workload/transfer.js, arguments: { label: transfer-25tps } }
+    - label: query-50tps
+      txNumber: 1000
+      rateControl: { type: fixed-rate, opts: { tps: 50 } }
+      workload: { module: workload/query.js, arguments: { label: query-50tps } }
+    - label: query-150tps
+      txNumber: 1000
+      rateControl: { type: fixed-rate, opts: { tps: 150 } }
+      workload: { module: workload/query.js, arguments: { label: query-150tps } }

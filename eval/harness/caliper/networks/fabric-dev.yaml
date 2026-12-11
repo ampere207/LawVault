@@ -1,0 +1,22 @@
+# Caliper network configuration for the dev Fabric network (`make fabric-up`). Identities and TLS roots are the
+# cryptogen output in infra/.data/fabric (git-ignored); paths are relative to this workspace.
+name: lawvault-dev
+version: '2.0.0'
+caliper:
+  blockchain: fabric
+channels:
+  - channelName: evidence-channel
+    contracts:
+      - id: lawvault
+organizations:
+  - mspid: PoliceMSP
+    identities:
+      certificates:
+        - name: police-user1
+          clientPrivateKey:
+            path: ../../../infra/.data/fabric/crypto/peerOrganizations/police.lawvault.local/users/User1@police.lawvault.local/msp/keystore/priv_sk
+          clientSignedCert:
+            path: ../../../infra/.data/fabric/crypto/peerOrganizations/police.lawvault.local/users/User1@police.lawvault.local/msp/signcerts/User1@police.lawvault.local-cert.pem
+    connectionProfile:
+      path: networks/police-ccp.yaml
+      discover: true

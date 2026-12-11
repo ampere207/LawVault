@@ -1,0 +1,101 @@
+{
+  "experiment": "E4",
+  "ranAt": "2026-12-11T20:38:49.445Z",
+  "env": {
+    "host": "AMD Ryzen 5 5600H with Radeon Graphics · 12 logical CPUs visible to WSL · 7 GiB RAM visible to WSL",
+    "network": "Fabric 2.5.16 dev network in Docker on one laptop: 3 peers (Police, FSL, Court) with CouchDB, 1 Raft orderer, chaincode as a service; endorsement MAJORITY (2 of 3 orgs) collected by the Police peer gateway",
+    "client": "Hyperledger Caliper 0.7.1, fabric:2.5 binding (fabric-gateway 1.7), 2 local workers, fixed-rate rounds"
+  },
+  "rounds": [
+    {
+      "label": "register-10tps",
+      "kind": "register",
+      "targetTps": 10,
+      "sent": 300,
+      "succeeded": 300,
+      "failed": 0,
+      "throughputTps": 9.9,
+      "latencyMs": {
+        "p50": 504,
+        "p95": 730,
+        "p99": 761,
+        "max": 957
+      }
+    },
+    {
+      "label": "register-25tps",
+      "kind": "register",
+      "targetTps": 25,
+      "sent": 300,
+      "succeeded": 300,
+      "failed": 0,
+      "throughputTps": 24.8,
+      "latencyMs": {
+        "p50": 367,
+        "p95": 543,
+        "p99": 567,
+        "max": 570
+      }
+    },
+    {
+      "label": "register-50tps",
+      "kind": "register",
+      "targetTps": 50,
+      "sent": 300,
+      "succeeded": 300,
+      "failed": 0,
+      "throughputTps": 44.2,
+      "latencyMs": {
+        "p50": 831,
+        "p95": 1132,
+        "p99": 1181,
+        "max": 1211
+      }
+    },
+    {
+      "label": "transfer-25tps",
+      "kind": "transfer",
+      "targetTps": 25,
+      "sent": 300,
+      "succeeded": 300,
+      "failed": 0,
+      "throughputTps": 25,
+      "latencyMs": {
+        "p50": 270,
+        "p95": 434,
+        "p99": 446,
+        "max": 458
+      }
+    },
+    {
+      "label": "query-50tps",
+      "kind": "query",
+      "targetTps": 50,
+      "sent": 1000,
+      "succeeded": 1000,
+      "failed": 0,
+      "throughputTps": 50.1,
+      "latencyMs": {
+        "p50": 7,
+        "p95": 9,
+        "p99": 9,
+        "max": 12
+      }
+    },
+    {
+      "label": "query-150tps",
+      "kind": "query",
+      "targetTps": 150,
+      "sent": 1000,
+      "succeeded": 1000,
+      "failed": 0,
+      "throughputTps": 150.3,
+      "latencyMs": {
+        "p50": 4,
+        "p95": 4,
+        "p99": 5,
+        "max": 8
+      }
+    }
+  ]
+}
