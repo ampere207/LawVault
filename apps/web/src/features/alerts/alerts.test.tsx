@@ -156,11 +156,76 @@ describe('AlertsPanel', () => {
     const user = await wrap(<AlertsPanel canRun={false} canReview={false} />);
     const card = await screen.findByRole('article', { name: 'Critical: Hash mismatch' });
     expect(screen.queryByRole('button', { name: /Run access scoring/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Run checks now/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Confirm concern' })).toBeNull();
     expect(screen.getByText(/A supervisor other than the person flagged/)).toBeTruthy();
     await user.click(within(card).getByRole('button', { name: 'Acknowledge' }));
     expect(calls.some((c) => c.path.endsWith('/ack'))).toBe(true);
     expect(await screen.findByText('No open alerts')).toBeTruthy();
+  });
+
+  it('shows the §11.7 rule kinds and runs the checks, reporting a ledger outage as an outage', async () => {
+    const rules: AlertList = {
+      items: [
+        alert({
+          id: '0193a1b2-0000-7000-8000-0000000000d1',
+          severity: 'CRITICAL',
+          kind: 'LEDGER_DIVERGENCE',
+          message: 'LV-EV-2026-000002: the SHA-256 in Postgres differs from the ledger record',
+          subject: null,
+          anomaly: null,
+        }),
+        alert({
+          id: '0193a1b2-0000-7000-8000-0000000000d2',
+          severity: 'WARN',
+          kind: 'TRANSFER_NOT_ACCEPTED',
+          message: 'LV-EV-2026-000003: transfer #2 to FSL not accepted after 49 h',
+          subject: null,
+          anomaly: null,
+        }),
+        alert({
+          id: '0193a1b2-0000-7000-8000-0000000000d3',
+          severity: 'INFO',
+          kind: 'APPROVAL_PENDING',
+          message: 'LV-EV-2026-000004: TRANSFER approval waiting 25 h for a decision',
+          subject: null,
+          anomaly: null,
+        }),
+        alert({
+          id: '0193a1b2-0000-7000-8000-0000000000d4',
+          severity: 'WARN',
+          kind: 'ANCHOR_FAILED',
+          message: 'Anchor batch 12 (POLYGON_AMOY) failed',
+          subject: null,
+          anomaly: null,
+        }),
+      ],
+      counts: { open: 4, openHigh: 1 },
+    };
+    const { calls } = mockApi({
+      'GET /alerts?status=open&limit=100': { status: 200, body: rules },
+      'POST /admin/alerts/run': {
+        status: 200,
+        body: {
+          approvalsPending: 1,
+          transfersNotAccepted: 0,
+          anchorFailures: 0,
+          ledgerRefusals: 0,
+          reconcile: { checked: 3, diverged: 0, unavailable: true },
+        },
+      },
+    });
+    const user = await wrap(<AlertsPanel canRun canReview />);
+    expect(
+      await screen.findByRole('article', { name: 'Critical: Ledger and database disagree' }),
+    ).toBeTruthy();
+    expect(screen.getByRole('article', { name: 'Warning: Transfer not accepted' })).toBeTruthy();
+    expect(screen.getByRole('article', { name: 'Info: Approval waiting' })).toBeTruthy();
+    expect(screen.getByRole('article', { name: 'Warning: Public anchor failed' })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Run checks now' }));
+    expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ reconcile: true });
+    const status = await screen.findByText(/Checks done: 1 new alert/);
+    expect(status.textContent).toMatch(/an outage, not a mismatch/);
   });
 
   it('shows the access-denied state', async () => {

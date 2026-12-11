@@ -3,6 +3,7 @@ import {
   useAckAlert,
   useListAlerts,
   useReviewAnomaly,
+  useRunAlertRules,
   useRunInsiderScoring,
   type Alert,
   type AlertKind,
@@ -27,6 +28,10 @@ export const ALERT_KIND_LABEL: Record<AlertKind, string> = {
   INTEGRITY_MISMATCH: 'Hash mismatch',
   OBJECT_MISSING: 'Stored copy missing',
   STORAGE_UNAVAILABLE: 'Storage not answering',
+  APPROVAL_PENDING: 'Approval waiting',
+  TRANSFER_NOT_ACCEPTED: 'Transfer not accepted',
+  ANCHOR_FAILED: 'Public anchor failed',
+  LEDGER_DIVERGENCE: 'Ledger and database disagree',
 };
 
 const SEVERITY: Record<AlertSeverity, { label: string; className: string }> = {
@@ -60,8 +65,8 @@ export function SeverityChip({ severity }: { severity: AlertSeverity }) {
 }
 
 /**
- * Alerts inbox (spec §11.7) for supervisors and system admins. Storage outage, missing copy and hash mismatch are
- * separate kinds; insider-threat alerts carry the model's reasons and are reviewed by a supervisor other than the
+ * Alerts inbox (spec §11.7) for supervisors and system admins, and for case leads (only the integrity, custody and
+ * divergence alerts of their cases). Storage outage, missing copy and hash mismatch are separate kinds; insider-threat alerts carry the model's reasons and are reviewed by a supervisor other than the
  * person flagged. Nothing here says anyone did anything wrong. Polls every 30 s (no WebSocket yet).
  */
 export function AlertsPanel({ canRun, canReview }: { canRun: boolean; canReview: boolean }) {
@@ -73,7 +78,26 @@ export function AlertsPanel({ canRun, canReview }: { canRun: boolean; canReview:
   const queryClient = useQueryClient();
   const refresh = () => void queryClient.invalidateQueries({ queryKey: getListAlertsQueryKey() });
   const run = useRunInsiderScoring();
+  const rules = useRunAlertRules();
   const [runMsg, setRunMsg] = useState<string | null>(null);
+
+  async function checkNow() {
+    setRunMsg(null);
+    try {
+      const r = await rules.mutateAsync({ data: { reconcile: true } });
+      const raised =
+        r.approvalsPending + r.transfersNotAccepted + r.anchorFailures + r.ledgerRefusals;
+      const rec = r.reconcile
+        ? r.reconcile.unavailable
+          ? ' The ledger did not answer, so the comparison paused (an outage, not a mismatch).'
+          : ` Compared ${r.reconcile.checked} item(s) with the ledger: ${r.reconcile.diverged} differ.`
+        : '';
+      setRunMsg(`Checks done: ${raised} new alert(s).${rec}`);
+      refresh();
+    } catch (e) {
+      setRunMsg(errorMessage(e));
+    }
+  }
 
   async function runNow() {
     setRunMsg(null);
@@ -108,14 +132,24 @@ export function AlertsPanel({ canRun, canReview }: { canRun: boolean; canReview:
           ))}
         </div>
         {canRun && (
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={run.isPending}
-            onClick={() => void runNow()}
-          >
-            {run.isPending ? 'Scoring…' : 'Run access scoring now'}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={rules.isPending}
+              onClick={() => void checkNow()}
+            >
+              {rules.isPending ? 'Checking…' : 'Run checks now'}
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={run.isPending}
+              onClick={() => void runNow()}
+            >
+              {run.isPending ? 'Scoring…' : 'Run access scoring now'}
+            </Button>
+          </div>
         )}
       </div>
       {runMsg && (
@@ -133,7 +167,7 @@ export function AlertsPanel({ canRun, canReview }: { canRun: boolean; canReview:
           body={
             status === 'acked'
               ? 'Acknowledged alerts stay here with who acknowledged them and when.'
-              : 'Integrity failures, storage problems, repeated denied requests and unusual access patterns appear here.'
+              : 'Integrity failures, storage problems, stalled approvals and transfers, ledger mismatches and unusual access patterns appear here.'
           }
         />
       ) : (
@@ -394,7 +428,7 @@ export function HomeAlerts({ enabled }: { enabled: boolean }) {
     { query: { enabled, refetchInterval: 30_000, retry: false } },
   );
   const msg = (text: string) => <p className="px-5 py-6 text-body-s text-text-secondary">{text}</p>;
-  if (!enabled) return msg('Alerts go to supervisors and system administrators.');
+  if (!enabled) return msg('Alerts go to supervisors, system administrators and case leads.');
   if (q.isPending) return <Loading label="Loading alerts" rows={2} />;
   if (q.isError) return msg('Alerts could not be loaded.');
   if (q.data.items.length === 0) return msg('No open alerts.');
@@ -418,7 +452,7 @@ export function HomeAlerts({ enabled }: { enabled: boolean }) {
   );
 }
 
-/** Top-bar bell: open alert count for supervisors and admins, polled every 30 s. */
+/** Top-bar bell: open alert count for supervisors, admins and case leads, polled every 30 s. */
 export function AlertsBellCount({ enabled }: { enabled: boolean }) {
   const q = useListAlerts(
     { status: 'open', limit: 1 },

@@ -128,7 +128,8 @@ function AccountMenu() {
 /** Bell with the open-alert count (supervisors and admins; polled every 30 s). Opens the Alerts inbox. */
 function AlertsBell() {
   const user = useSession((s) => s.user);
-  const recipient = hasRole(user, 'SUPERVISOR', 'SYSTEM_ADMIN');
+  // Case leads (investigators) receive the alerts of their cases too.
+  const recipient = hasRole(user, 'SUPERVISOR', 'SYSTEM_ADMIN', 'INVESTIGATOR');
   return (
     <Tooltip content="Alerts">
       <Button variant="ghost" size="icon" asChild>

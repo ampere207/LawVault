@@ -44,7 +44,7 @@ function Home() {
             </p>
           </Panel>
           <Panel title="Alerts" icon={<Bell />}>
-            <HomeAlerts enabled={hasRole(user, 'SUPERVISOR', 'SYSTEM_ADMIN')} />
+            <HomeAlerts enabled={hasRole(user, 'SUPERVISOR', 'SYSTEM_ADMIN', 'INVESTIGATOR')} />
           </Panel>
         </div>
       </div>
