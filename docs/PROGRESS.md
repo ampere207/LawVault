@@ -11,7 +11,7 @@
   pending). P3.5 Dossier, P3.6 Public anchoring and P3.7 Resilience monitor done 2026-12-08. Phase 3
   milestones done apart from E8. **Phase 4** started 2026-12-08: P4.1 Copilot done (E9: 0 isolation failures with
   both the extractive engine and local qwen2.5:3b). P4.2 Insider-threat alerts done 2026-12-12 (`make
-sim-insider`). Next: P4.3 evaluations (E5, E6, E4).
+sim-insider`). P4.3: E4, E5 and E6 done 2026-12-12. Next: E7 (on-phone timing) and E8 (gold questions), which need the user.
 - **Process (2026-12-03, maintainer request):** speed first — only this file is kept current; full test suites run at the end of each phase, typecheck before each commit.
 - **Branch:** `main` (no feature branches)
 - **Handoff:** see `docs/HANDOFF.md` for the detailed done/left list and known issues.
@@ -55,7 +55,8 @@ sim-insider`). Next: P4.3 evaluations (E5, E6, E4).
 - [x] P4.1 Copilot
 - [x] **P4.2 Insider-threat alerts** — `make sim-insider`, `test/alerts.e2e.test.ts`,
       `src/modules/alerts/insider-features.test.ts`, AI `tests/test_insider.py`, `docs/evaluation/insider-sim.md`
-- [ ] P4.3 Full evaluation
+- [~] **P4.3 Full evaluation** — E4 `make eval-E4` (Caliper, 0 % failures), E5 `make eval-E5` (46/46), E6
+  `make eval-E6` (115/115, 0 bypasses), E9, E10 done; E7 (on-phone) and E8 (gold questions) left
 - [ ] P4.4 Hardening & polish
 - [ ] P4.5 Report & paper support
 
@@ -180,6 +181,70 @@ correlation-train` once per machine before `make ai-worker`.
   (`PG_HOST_PORT`, `REDIS_HOST_PORT`).
 
 ## Session log
+
+### 2026-12-12 — P4.3 evaluations E4, E5, E6
+
+- **E4 ledger performance (`make eval-E4`, `docs/evaluation/E4-ledger.md`).** Setup:
+  - Hyperledger Caliper 0.7.1 with the fabric:2.5 gateway binding, kept in its own npm workspace at
+    `eval/harness/caliper`, outside pnpm;
+  - run against the dev 3-org network (MAJORITY endorsement), with 2 workers and fixed-rate rounds.
+
+  Results: 3 200/3 200 transactions succeeded (0 % failures).
+
+  | Round                 | Throughput (TPS)  | p50 / p95 latency |
+  | --------------------- | ----------------- | ----------------- |
+  | RegisterEvidence @ 10 | 9.9               | 504 / 730 ms      |
+  | RegisterEvidence @ 25 | 24.8              | 367 / 543 ms      |
+  | RegisterEvidence @ 50 | 44.2 (saturating) | 831 / 1 132 ms    |
+  | InitiateTransfer @ 25 | 25.0              | 270 / 434 ms      |
+  | GetEvidence @ 150     | 150               | 4 / 4 ms          |
+
+  One laptop runs everything, so these are a floor for this configuration. The run added 900 synthetic items
+  under case code LV-CASE-9999-0004 to the dev ledger, as approved; there was no reset. Percentiles come from
+  per-transaction client timings, because Caliper itself reports only min/avg/max.
+
+- **E5 integrity & custody (`make eval-E5`, `docs/evaluation/E5-integrity.md`): 46/46 faults detected, 0 false
+  alarms on 20 clean items.** Faults were injected one at a time into a fresh synthetic case:
+  - a modified copy presented for verification;
+  - both stored copies substituted;
+  - missing and corrupt replicas;
+  - the registered hash edited in Postgres (caught three ways: printed QR rejected, ledger DIFFERS, re-hash
+    MISMATCH);
+  - UPDATE/DELETE/TRUNCATE on custody, audit and integrity-check rows (refused by triggers; run in rolled-back
+    transactions);
+  - custody gaps through the real compliance rules on generated histories.
+
+  On-demand detection delay: ≤ 0.2 s for verify and ledger checks, 2–6 s for a full integrity scan of the dev
+  store.
+
+- **E6 authorization & audit (`make eval-E6`, `docs/evaluation/E6-authorization.md`): 115/115 decisions as the
+  spec expects, 0 bypasses, 0 wrongly refused.** Expected decisions are written from §3.2/§11.3, not read from
+  the policy code. The run covers:
+  - a 12-action × 6-role matrix;
+  - revocation (sessions, suspension, membership) taking effect on the next request;
+  - forged or altered tokens (alg none, re-signed claims);
+  - cross-case ids;
+  - approval bypass (self-approval, sealed without approval, reusing one item's approval, cross-org transfer
+    without approval).
+
+  Audit results: every 403 has a DENY event (73/73), every 401 has an `auth.reject` event (17/17), sensitive
+  allowed actions have an ALLOW event (7/7), and no token text appears in the audit log.
+
+- **Gaps E6 found and fixed:**
+  - **Case-scoped audit (§11.3) was never built.** Investigators and analysts got 403 on `/audit`. Fix:
+    `GET /audit?case=` for case members; e2e test added.
+  - **Requests refused for a missing or bad token were not audited (§11.6).** Fix: they are now audited as
+    `auth.reject` (with the user id when a genuine token's session was revoked). The cap is 20 per client
+    address per minute, because each audit write is serialised and there is no global rate limit. e2e test
+    added.
+- Not scored, because the spec is ambiguous for this fixture:
+  - a field officer viewing another officer's item on an assigned case;
+  - investigators/analysts calling `/audit` without a case;
+  - alerts for the case lead. §11.7 routes integrity alerts to supervisors **and the case lead**; P4.2 sends
+    them to supervisors and admins only.
+- **§11.7 alert rules not built yet** (P4.4 candidates): approval pending > 24 h (INFO), custody transfer not
+  accepted > 48 h (WARN), anchor failure (WARN), ledger/Postgres divergence (CRITICAL), and integrity alerts to
+  the case lead. Delivery is by polling, not WS, as decided for P4.2.
 
 ### 2026-12-12 — P4.2 Insider-threat alerts
 
