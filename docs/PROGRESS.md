@@ -180,6 +180,43 @@ correlation-train` once per machine before `make ai-worker`.
 
 ## Session log
 
+### 2026-12-12 — Remaining §11.7 alert rules
+
+- **New rules** in `AlertRulesService`, scheduled every 300 s, plus `POST /admin/alerts/run` for supervisors and
+  admins:
+
+  | Rule                                                        | Severity | Recipients                            |
+  | ----------------------------------------------------------- | -------- | ------------------------------------- |
+  | Approval pending > 24 h                                     | INFO     | requesting org's supervisors          |
+  | Custody transfer not accepted, rejected or cancelled > 48 h | WARN     | sending org's supervisors + case lead |
+  | Anchor batch FAILED, or still retrying after 10 attempts    | WARN     | supervisors + admins                  |
+  | Ledger/Postgres divergence                                  | CRITICAL | supervisors + admins + case lead      |
+  - Ledger/Postgres divergence covers two cases:
+    - a ledger submission the chaincode refused: the Postgres change has no ledger record; only the error
+      _code_ is kept;
+    - a registered item whose ledger SHA-256 differs from Postgres or is missing (`reconcile-ledger`, one
+      batch of 200 an hour, walking all registered items).
+  - A ledger that doesn't answer pauses reconciliation and is never reported as divergence.
+  - Thresholds and intervals are configurable (`ALERT_*` in config).
+
+- **Integrity FAIL now also goes to the case lead:** both the re-hash MISMATCH and the resilience CORRUPT copy.
+  This uses a new `Alert.recipientUserIds` column. The migration also adds recipients and org to the
+  append-only trigger.
+- **Policy:** `alert.view` and `alert.ack` now include INVESTIGATOR. The service shows an investigator only
+  the alerts addressed to them. New action `alert.run` (supervisor or admin).
+- **Clients:**
+  - Web: new kind labels, a "Run checks now" button that reports an outage as an outage, and case leads get
+    the bell, home card and inbox.
+  - Mobile: labels, and the Alerts entry for investigators.
+- **Tests:**
+  - `test/alert-rules.e2e.test.ts` (6): thresholds, de-duplication, recipients, outage vs divergence, no
+    payload text in alerts.
+  - Updated: the alerts and resilience e2e tests, the policy matrix and a web test.
+  - Full API suite 700/700.
+- **Live (`make alerts-check`, real Fabric):** 225 registered items reconciled, 0 differ; no new rule alerts.
+  The open alerts are the earlier tamper and missing-copy simulations.
+- **Not done:** WebSocket delivery and FCM push. Polling is still used, as before.
+
 ### 2026-12-12 — Persistent dev Vault (user approved)
 
 - **The change:** Vault now uses file storage on the `vaultdata` volume instead of `-dev` in-memory mode. The

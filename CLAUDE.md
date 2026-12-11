@@ -69,7 +69,7 @@ Don't mark work complete with failing or skipped tests. Don't weaken a test to m
 make bootstrap | make up | make down | make fabric-up | make fabric-down | make fabric-reset
 make seed | make demo | make test | make e2e | make test-cc | make test-mobile | make test-web | make api-client
 make web-dev | make storybook | make mobile-run | make mobile-sync | make mobile-apk | make mobile-goldens | make test-mobile-goldens
-make lint | make format | make tokens | make ps
+make lint | make format | make tokens | make ps | make ollama-up | make vault-check | make alerts-check
 make sim-tamper | make sim-outage | make sim-missing | make sim-corrupt | make sim-insider
 make anchor-now | make eval-E1 … make eval-E10
 Web: cd apps/web && pnpm dev   |   Mobile: Android build/run/goldens go through Windows Flutter (ADR-002) — use the make targets above
