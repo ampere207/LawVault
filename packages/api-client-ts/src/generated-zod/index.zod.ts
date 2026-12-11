@@ -1,4 +1,5 @@
 export * from './admin/admin.zod.ts';
+export * from './alerts/alerts.zod.ts';
 export * from './analysis/analysis.zod.ts';
 export * from './anchors/anchors.zod.ts';
 export * from './anomalies/anomalies.zod.ts';

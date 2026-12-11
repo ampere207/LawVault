@@ -1,0 +1,26 @@
+//
+// AUTO-GENERATED FILE, DO NOT MODIFY!
+//
+
+// ignore_for_file: unused_element
+import 'package:json_annotation/json_annotation.dart';
+
+enum AlertKind {
+  @JsonValue(r'INSIDER_SCORE')
+  INSIDER_SCORE(r'INSIDER_SCORE'),
+  @JsonValue(r'DENY_BURST')
+  DENY_BURST(r'DENY_BURST'),
+  @JsonValue(r'INTEGRITY_MISMATCH')
+  INTEGRITY_MISMATCH(r'INTEGRITY_MISMATCH'),
+  @JsonValue(r'OBJECT_MISSING')
+  OBJECT_MISSING(r'OBJECT_MISSING'),
+  @JsonValue(r'STORAGE_UNAVAILABLE')
+  STORAGE_UNAVAILABLE(r'STORAGE_UNAVAILABLE');
+
+  const AlertKind(this.value);
+
+  final String value;
+
+  @override
+  String toString() => value;
+}

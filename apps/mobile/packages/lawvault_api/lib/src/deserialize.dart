@@ -1,4 +1,9 @@
 import 'package:lawvault_api/src/model/add_case_member_request.dart';
+import 'package:lawvault_api/src/model/alert.dart';
+import 'package:lawvault_api/src/model/alert_ack.dart';
+import 'package:lawvault_api/src/model/alert_list.dart';
+import 'package:lawvault_api/src/model/alert_list_counts.dart';
+import 'package:lawvault_api/src/model/alert_subject.dart';
 import 'package:lawvault_api/src/model/analysis_job.dart';
 import 'package:lawvault_api/src/model/analysis_run.dart';
 import 'package:lawvault_api/src/model/anchor.dart';
@@ -116,6 +121,8 @@ import 'package:lawvault_api/src/model/extracted_content.dart';
 import 'package:lawvault_api/src/model/graph_edge.dart';
 import 'package:lawvault_api/src/model/graph_node.dart';
 import 'package:lawvault_api/src/model/initiate_transfer_request.dart';
+import 'package:lawvault_api/src/model/insider_run.dart';
+import 'package:lawvault_api/src/model/insider_run_result.dart';
 import 'package:lawvault_api/src/model/integrity_check.dart';
 import 'package:lawvault_api/src/model/ledger_status.dart';
 import 'package:lawvault_api/src/model/legal_hit.dart';
@@ -217,6 +224,19 @@ ReturnType deserialize<ReturnType, BaseType>(
     case 'AddCaseMemberRequest':
       return AddCaseMemberRequest.fromJson(value as Map<String, dynamic>)
           as ReturnType;
+    case 'Alert':
+      return Alert.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'AlertAck':
+      return AlertAck.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'AlertKind':
+    case 'AlertList':
+      return AlertList.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'AlertListCounts':
+      return AlertListCounts.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'AlertSeverity':
+    case 'AlertSubject':
+      return AlertSubject.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'AnalysisJob':
       return AnalysisJob.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'AnalysisRun':
@@ -571,6 +591,11 @@ ReturnType deserialize<ReturnType, BaseType>(
     case 'GraphProvenance':
     case 'InitiateTransferRequest':
       return InitiateTransferRequest.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'InsiderRun':
+      return InsiderRun.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'InsiderRunResult':
+      return InsiderRunResult.fromJson(value as Map<String, dynamic>)
           as ReturnType;
     case 'IntegrityCheck':
       return IntegrityCheck.fromJson(value as Map<String, dynamic>)

@@ -4,6 +4,7 @@ import {
   type ExceptionFilter,
   HttpException,
   HttpStatus,
+  Logger,
 } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { Problem } from './problem';
@@ -31,6 +32,8 @@ const CODE_BY_STATUS: Record<number, string> = {
 
 @Catch()
 export class ProblemFilter implements ExceptionFilter {
+  private readonly log = new Logger('ProblemFilter');
+
   catch(exception: unknown, host: ArgumentsHost): void {
     const ctx = host.switchToHttp();
     const req = ctx.getRequest<FastifyRequest>();
@@ -58,7 +61,15 @@ export class ProblemFilter implements ExceptionFilter {
     } else if (status === 429) {
       body.code = 'RATE_LIMITED';
     }
-    // Never echo internal error details to clients.
+    // Unexpected failures are logged by class and a short message only (no bodies, keys or content), so a 500
+    // can be diagnosed; they are never echoed to clients.
+    if (status >= 500 && !(exception instanceof Problem)) {
+      const e = exception instanceof Error ? exception : new Error(String(exception));
+      this.log.error(
+        `unhandled error ${e.constructor.name} on ${req.method} ${req.routeOptions?.url ?? '?'} ` +
+          `(request ${String(req.id)}): ${e.message.slice(0, 200)}`,
+      );
+    }
     void reply.status(status).header('content-type', 'application/problem+json').send(body);
   }
 }

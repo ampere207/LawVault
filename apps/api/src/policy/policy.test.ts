@@ -232,6 +232,14 @@ const MATRIX: Record<Action, Row[]> = {
   'resilience.view': [['any', {}, ['D', 'D', 'D', 'A', 'D', 'A']]],
   'resilience.operate': [['any', {}, ['D', 'D', 'D', 'A', 'D', 'A']]],
   'resilience.approveRecovery': [['any', {}, ['D', 'D', 'D', 'A', 'D', 'D']]],
+  'alert.view': [['any', {}, ['D', 'D', 'D', 'A', 'D', 'A']]],
+  'alert.ack': [['any', {}, ['D', 'D', 'D', 'A', 'D', 'A']]],
+  'insider.run': [['any', {}, ['D', 'D', 'D', 'A', 'D', 'A']]],
+  'insider.review': [
+    ['another user', { subjectUserId: OTHER }, ['D', 'D', 'D', 'A', 'D', 'D']],
+    ['self', { subjectUserId: ME }, ['D', 'D', 'D', 'D', 'D', 'D']],
+    ['unknown subject', {}, ['D', 'D', 'D', 'D', 'D', 'D']],
+  ],
   'audit.view': [
     ['own', { auditScope: 'own' }, ['A', 'D', 'D', 'D', 'D', 'D']],
     ['case, member', { auditScope: 'case', isCaseMember: true }, ['D', 'A', 'A', 'A', 'D', 'D']],

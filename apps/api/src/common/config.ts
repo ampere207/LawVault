@@ -104,6 +104,9 @@ const Env = z.object({
   /** Resilience monitor (spec §17), seconds; 0 = on demand only. */
   RESILIENCE_AVAILABILITY_INTERVAL: z.coerce.number().int().min(0).default(900),
   RESILIENCE_INTEGRITY_INTERVAL: z.coerce.number().int().min(0).default(86_400),
+  /** Alerts (spec §11.7), seconds; 0 = on demand only (`POST /admin/insider/run`, `make sim-insider`). */
+  ALERT_DENY_SWEEP_INTERVAL: z.coerce.number().int().min(0).default(60),
+  INSIDER_SCORE_INTERVAL: z.coerce.number().int().min(0).default(3600),
   /** Block confirmations before an Amoy anchor is recorded on Fabric. */
   ANCHOR_CONFIRMATIONS: z.coerce.number().int().min(1).default(5),
   /** When Amoy fails: also stamp the root with OpenTimestamps. */

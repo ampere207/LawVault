@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import type { z } from 'zod';
 import { Problem, problems } from '../../common/problem';
 import type { EvidenceListQuery } from '../../contracts';
@@ -12,6 +12,7 @@ import type {
 import { PrismaService } from '../../infra/prisma.service';
 import { uuidv7 } from '../../infra/ids';
 import type { Action, Actor, ResourceCtx } from '../../policy/policy';
+import { AlertsService } from '../alerts/alerts.service';
 import { AuditService } from '../audit/audit.service';
 import { actorFields, CaseAccess, evidenceShared, type Meta } from '../cases/case-access.service';
 import { LedgerService, SHREDDED } from '../ledger/ledger.service';
@@ -37,6 +38,8 @@ const storageStateFor = (r: CheckRecord['result']) =>
 
 @Injectable()
 export class EvidenceService {
+  private readonly log = new Logger(EvidenceService.name);
+
   constructor(
     private readonly db: PrismaService,
     private readonly access: CaseAccess,
@@ -44,6 +47,7 @@ export class EvidenceService {
     private readonly vault: EvidenceVault,
     private readonly keys: KeyService,
     private readonly ledger: LedgerService,
+    private readonly alerts: AlertsService,
   ) {}
 
   private async uploaders(ids: string[]) {
@@ -286,6 +290,17 @@ export class EvidenceService {
         data: { integrity, ...(integrity === 'VERIFIED' ? { lastVerifiedAt: now } : {}) },
       });
     });
+    // Integrity FAIL → CRITICAL alert (spec §11.7), once per transition into MISMATCH.
+    if (integrity === 'MISMATCH' && ev.integrity !== 'MISMATCH')
+      await this.alerts.raise({
+        severity: 'CRITICAL',
+        kind: 'INTEGRITY_MISMATCH',
+        message: `${ev.code}: no stored copy matches the registered SHA-256; content blocked, escalate`,
+        dedupeKey: `integrity:${ev.id}:${now.getTime()}`,
+        caseId: ev.caseId,
+        evidenceId: ev.id,
+        details: { trigger, failed: checks.filter((c) => c.result === 'FAIL').length },
+      });
     return integrity;
   }
 
@@ -315,7 +330,20 @@ export class EvidenceService {
       reason,
       ...meta,
     });
-    return this.keys.unwrap(ev.caseId, so.dekWrapped);
+    try {
+      return await this.keys.unwrap(ev.caseId, so.dekWrapped);
+    } catch (e) {
+      // The key service refused or is down. This is about availability, not integrity: the stored bytes are
+      // untouched and nothing is overwritten. The error carries the status code only, never key material.
+      this.log.error(`key release for ${ev.code} failed: ${(e as Error).message}`);
+      throw new Problem(
+        503,
+        'KEY_UNAVAILABLE',
+        'Content key unavailable',
+        'The key service could not release this item’s content key. The stored copy is unaffected; ' +
+          'ask an administrator to check the key service.',
+      );
+    }
   }
 
   /**

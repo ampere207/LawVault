@@ -3,11 +3,11 @@
 // overwriting it, and is recorded on the ledger and in the audit log. In-memory stores stand in for IPFS and S3
 // (`make eval-E10` runs the same conditions against the live stack).
 import { createHash, randomBytes } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { IngestService } from '../src/modules/evidence/ingest.service';
 import { LedgerService } from '../src/modules/ledger/ledger.service';
 import type { MemoryStore } from '../src/modules/storage/memory';
-import { PRIMARY_STORE, REPLICA_STORE } from '../src/modules/storage/ports';
+import { KeyService, PRIMARY_STORE, REPLICA_STORE } from '../src/modules/storage/ports';
 import { required, signIn, startEnv, type TestEnv } from './support/env';
 
 let env: TestEnv;
@@ -163,6 +163,21 @@ describe('resilience monitor (P3.7)', () => {
       where: { storageObjectId: b.s3.id, trigger: 'MANUAL', result: 'FAIL' },
     });
     expect(checks[0]?.detail).toBe('CORRUPT');
+    // P4.2: each condition is its own in-app alert (spec §11.7), content-free, for supervisors and admins.
+    const alerts = (await call('kavya.supervisor', 'GET', '/alerts?status=all')).json() as {
+      items: { kind: string; severity: string; evidenceId: string | null; message: string }[];
+    };
+    const byKind = (k: string) => alerts.items.filter((x) => x.kind === k);
+    expect(byKind('STORAGE_UNAVAILABLE')[0]?.severity).toBe('WARN');
+    expect(byKind('OBJECT_MISSING')[0]).toMatchObject({
+      severity: 'HIGH',
+      evidenceId: a.evidenceId,
+    });
+    expect(byKind('INTEGRITY_MISMATCH')[0]).toMatchObject({
+      severity: 'CRITICAL',
+      evidenceId: b.evidenceId,
+    });
+    expect((await call('meera.investigator', 'GET', '/alerts')).statusCode).toBe(403);
   });
 
   it('recovery needs a second supervisor and restores the missing copy', async () => {
@@ -257,6 +272,24 @@ describe('resilience monitor (P3.7)', () => {
     });
     expect(r.statusCode).toBe(409);
     expect(r.json().code).toBe('NO_HEALTHY_COPY');
+  });
+
+  it('a key service that cannot release the key is KEY_UNAVAILABLE, not an integrity failure', async () => {
+    const c = await upload(caseId);
+    const keys = env.app.get(KeyService);
+    const spy = vi
+      .spyOn(keys, 'unwrap')
+      .mockRejectedValueOnce(new Error('Vault POST transit/decrypt/case-x failed: 400'));
+    const r = await call('meera.investigator', 'GET', `/evidence/${c.evidenceId}/content`);
+    spy.mockRestore();
+    expect(r.statusCode, r.body).toBe(503);
+    expect(r.json()).toMatchObject({ code: 'KEY_UNAVAILABLE' });
+    const ev = await env.db.evidence.findUniqueOrThrow({ where: { id: c.evidenceId } });
+    expect(ev.integrity).not.toBe('MISMATCH');
+    expect(await stateOf(c.ipfs.id)).toBe('HEALTHY');
+    expect(
+      (await call('meera.investigator', 'GET', `/evidence/${c.evidenceId}/content`)).statusCode,
+    ).toBe(200);
   });
 
   it('a decided recovery request cannot be edited or deleted', async () => {

@@ -33,6 +33,37 @@ paths:
         - FORBIDDEN
         - MFA_REQUIRED
         - ANCHOR_BUSY
+  /admin/insider/run:
+    post:
+      operationId: runInsiderScoring
+      summary: Score recent user-days from the audit log with the insider-threat model and apply the alert rules now (also runs on a schedule). Flags are for supervisor review only.
+      tags:
+        - alerts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InsiderRun"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InsiderRunResult"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, VALIDATION_FAILED, AI_UNAVAILABLE."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - VALIDATION_FAILED
+        - AI_UNAVAILABLE
   /admin/resilience:
     get:
       operationId: resilienceDashboard
@@ -329,6 +360,118 @@ paths:
         - FORBIDDEN
         - MFA_REQUIRED
         - NOT_FOUND
+  /alerts:
+    get:
+      operationId: listAlerts
+      summary: Alerts for the caller (supervisors and system admins), newest first. An alert about a user is never shown to that user.
+      tags:
+        - alerts
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: "open (default): not yet acknowledged."
+          schema:
+            type: string
+            enum:
+              - open
+              - acked
+              - all
+        - name: limit
+          in: query
+          required: false
+          schema:
+            default: 50
+            type: integer
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertList"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+  /alerts/{id}:
+    get:
+      operationId: getAlert
+      summary: One alert, with its insider-threat flag (features and reasons) when it has one.
+      tags:
+        - alerts
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Alert"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+  /alerts/{id}/ack:
+    post:
+      operationId: ackAlert
+      summary: Acknowledge an alert (once). Acknowledging does not review the insider flag behind it.
+      tags:
+        - alerts
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AlertAck"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Alert"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND, CONFLICT, VALIDATION_FAILED."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+        - CONFLICT
+        - VALIDATION_FAILED
   /anchors:
     get:
       operationId: listAnchors
@@ -2193,7 +2336,7 @@ paths:
                 type: string
                 format: binary
         default:
-          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, APPROVAL_REQUIRED, NOT_FOUND, INTEGRITY_MISMATCH, STORAGE_UNAVAILABLE."
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, APPROVAL_REQUIRED, NOT_FOUND, INTEGRITY_MISMATCH, STORAGE_UNAVAILABLE, KEY_UNAVAILABLE."
           content:
             application/problem+json:
               schema:
@@ -2206,6 +2349,7 @@ paths:
         - NOT_FOUND
         - INTEGRITY_MISMATCH
         - STORAGE_UNAVAILABLE
+        - KEY_UNAVAILABLE
   /evidence/{id}/custody:
     get:
       operationId: getCustody
@@ -3153,6 +3297,136 @@ components:
       required:
         - userId
         - caseRole
+    Alert:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        severity:
+          $ref: "#/components/schemas/AlertSeverity"
+        kind:
+          $ref: "#/components/schemas/AlertKind"
+        message:
+          type: string
+          description: "Plain, content-free wording: ids, codes and counts only."
+        caseId:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: "null"
+        evidenceId:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: "null"
+        evidenceCode:
+          type:
+            - string
+            - "null"
+        subject:
+          anyOf:
+            - type: object
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                name:
+                  type: string
+                roles:
+                  type: array
+                  items:
+                    type: string
+              required:
+                - id
+                - name
+                - roles
+            - type: "null"
+          description: The user whose activity raised the alert (insider and denied-request rules).
+        anomaly:
+          anyOf:
+            - $ref: "#/components/schemas/Anomaly"
+            - type: "null"
+          description: "INSIDER_SCORE: the flag with its features and reasons, for supervisor review."
+        details:
+          type: object
+          propertyNames:
+            type: string
+          additionalProperties: {}
+        createdAt:
+          type: string
+          format: date-time
+        ackAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+        ackBy:
+          type:
+            - string
+            - "null"
+        ackNote:
+          type:
+            - string
+            - "null"
+      required:
+        - id
+        - severity
+        - kind
+        - message
+        - caseId
+        - evidenceId
+        - evidenceCode
+        - subject
+        - anomaly
+        - details
+        - createdAt
+        - ackAt
+        - ackBy
+        - ackNote
+    AlertAck:
+      type: object
+      properties:
+        note:
+          type: string
+          minLength: 3
+          maxLength: 1000
+    AlertKind:
+      type: string
+      enum:
+        - INSIDER_SCORE
+        - DENY_BURST
+        - INTEGRITY_MISMATCH
+        - OBJECT_MISSING
+        - STORAGE_UNAVAILABLE
+    AlertList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Alert"
+        counts:
+          type: object
+          properties:
+            open:
+              type: integer
+            openHigh:
+              type: integer
+              description: Open alerts of severity HIGH or CRITICAL.
+          required:
+            - open
+            - openHigh
+      required:
+        - items
+        - counts
+    AlertSeverity:
+      type: string
+      enum:
+        - INFO
+        - WARN
+        - HIGH
+        - CRITICAL
     AnalysisJob:
       type: object
       properties:
@@ -6347,6 +6621,51 @@ components:
       required:
         - toOrg
         - reason
+    InsiderRun:
+      type: object
+      properties:
+        days:
+          default: 1
+          description: Score this many IST days, ending today.
+          type: integer
+          minimum: 1
+          maximum: 30
+    InsiderRunResult:
+      type: object
+      properties:
+        from:
+          type: string
+          description: First IST day scored (YYYY-MM-DD).
+        to:
+          type: string
+          description: Last IST day scored.
+        scored:
+          type: integer
+          description: User-days scored.
+        flagged:
+          type: integer
+          description: User-days above the threshold (flagged for review).
+        alertsRaised:
+          type: integer
+        denyBursts:
+          type: integer
+          description: New "≥ 5 denied requests in 10 minutes" alerts.
+        engine:
+          type: string
+        modelVersion:
+          type: string
+        threshold:
+          type: number
+      required:
+        - from
+        - to
+        - scored
+        - flagged
+        - alertsRaised
+        - denyBursts
+        - engine
+        - modelVersion
+        - threshold
     IntegrityCheck:
       type: object
       properties:

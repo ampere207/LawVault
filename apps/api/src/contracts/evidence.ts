@@ -207,6 +207,7 @@ export const evidenceRoutes = {
       'NOT_FOUND',
       'INTEGRITY_MISMATCH',
       'STORAGE_UNAVAILABLE',
+      'KEY_UNAVAILABLE',
     ],
   }),
   verify: route({

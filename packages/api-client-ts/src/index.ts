@@ -24,4 +24,5 @@ export * from './generated/dossier/dossier';
 export * from './generated/anchors/anchors';
 export * from './generated/resilience/resilience';
 export * from './generated/copilot/copilot';
+export * from './generated/alerts/alerts';
 export * from './generated/model';

@@ -1,4 +1,5 @@
 export * from './admin/admin.ts';
+export * from './alerts/alerts.ts';
 export * from './analysis/analysis.ts';
 export * from './anchors/anchors.ts';
 export * from './anomalies/anomalies.ts';

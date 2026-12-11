@@ -1141,3 +1141,41 @@ model CopilotMessage {
 
   @@index([sessionId, createdAt])
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Alerts (P4.2, spec §11.7): in-app notices for supervisors. Content-free; an alert can be acknowledged once,
+// never edited or deleted. Insider-threat flags are Anomaly rows (kind INSIDER_ACCESS) linked from their alert.
+// ---------------------------------------------------------------------------------------------------------------
+
+enum AlertSeverity {
+  INFO
+  WARN
+  HIGH
+  CRITICAL
+}
+
+model Alert {
+  id             String        @id @db.Uuid
+  severity       AlertSeverity
+  /// INSIDER_SCORE, DENY_BURST, INTEGRITY_MISMATCH, OBJECT_MISSING, STORAGE_UNAVAILABLE.
+  kind           String
+  caseId         String?       @db.Uuid
+  evidenceId     String?       @db.Uuid
+  /// The user whose activity raised it (insider and DENY rules). That user never sees or acknowledges it.
+  subjectUserId  String?       @db.Uuid
+  anomalyId      String?       @db.Uuid
+  /// Recipients: these roles, in this org (null = every org).
+  org            OrgCode?
+  recipientRoles Role[]
+  message        String
+  details        Json          @default("{}")
+  /// One alert per condition occurrence; a repeat of the same key is ignored.
+  dedupeKey      String        @unique
+  ackById        String?       @db.Uuid
+  ackAt          DateTime?
+  ackNote        String?
+  createdAt      DateTime      @default(now())
+
+  @@index([createdAt])
+  @@index([ackAt, createdAt])
+}

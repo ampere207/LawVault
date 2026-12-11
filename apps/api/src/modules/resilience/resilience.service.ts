@@ -24,6 +24,7 @@ import type {
 import { uuidv7 } from '../../infra/ids';
 import { PrismaService } from '../../infra/prisma.service';
 import type { Actor } from '../../policy/policy';
+import { AlertsService } from '../alerts/alerts.service';
 import { AuditService } from '../audit/audit.service';
 import { actorFields, type Meta } from '../cases/case-access.service';
 import { personRef } from '../cases/cases.service';
@@ -68,6 +69,7 @@ export class ResilienceService implements OnApplicationBootstrap, OnModuleDestro
     private readonly db: PrismaService,
     private readonly ledger: LedgerService,
     private readonly audit: AuditService,
+    private readonly alerts: AlertsService,
     @Inject(PRIMARY_STORE) private readonly primary: BlobStore,
     @Inject(REPLICA_STORE) private readonly replica: BlobStore,
   ) {}
@@ -167,7 +169,7 @@ export class ResilienceService implements OnApplicationBootstrap, OnModuleDestro
             actorUserId: actorUserId ?? null,
           },
         });
-      if (moved) this.alert(so, r.state);
+      if (moved) await this.alert(so, r.state);
     }
     const finishedAt = new Date();
     return this.db.resilienceScan.create({
@@ -188,16 +190,46 @@ export class ResilienceService implements OnApplicationBootstrap, OnModuleDestro
     });
   }
 
-  /** Distinct, content-free alerts per condition (spec §17); in-app notifications are not built yet. */
-  private alert(so: StorageObject, state: CopyState) {
+  /** Distinct, content-free alerts per condition (spec §11.7, §17): logged and raised in-app on each change. */
+  private async alert(so: StorageObject, state: CopyState) {
     const what = `${so.backend} copy ${so.id} of evidence ${so.evidenceId}`;
-    if (state === 'HEALTHY') this.log.log(`STORAGE_RECOVERED ${what} is healthy again`);
-    else if (state === 'UNAVAILABLE')
+    if (state === 'HEALTHY') {
+      this.log.log(`STORAGE_RECOVERED ${what} is healthy again`);
+      return;
+    }
+    const at = Date.now();
+    const common = {
+      evidenceId: so.evidenceId,
+      details: { storageObjectId: so.id, backend: so.backend, state },
+    };
+    if (state === 'UNAVAILABLE') {
       this.log.warn(`STORAGE_UNAVAILABLE ${what}: backend did not answer (outage, not data loss)`);
-    else if (state === 'MISSING')
+      await this.alerts.raise({
+        ...common,
+        severity: 'WARN',
+        kind: 'STORAGE_UNAVAILABLE',
+        message: `The ${so.backend} copy did not answer (outage, not data loss)`,
+        dedupeKey: `storage:UNAVAILABLE:${so.id}:${at}`,
+      });
+    } else if (state === 'MISSING') {
       this.log.warn(`OBJECT_MISSING ${what}: backend answered, object absent`);
-    else
+      await this.alerts.raise({
+        ...common,
+        severity: 'HIGH',
+        kind: 'OBJECT_MISSING',
+        message: `The ${so.backend} copy is missing: the backend answered but the object is absent`,
+        dedupeKey: `storage:MISSING:${so.id}:${at}`,
+      });
+    } else {
       this.log.error(`INTEGRITY_MISMATCH ${what}: ciphertext hash differs from the recorded one`);
+      await this.alerts.raise({
+        ...common,
+        severity: 'CRITICAL',
+        kind: 'INTEGRITY_MISMATCH',
+        message: `The ${so.backend} copy failed its hash check: escalate, do not overwrite`,
+        dedupeKey: `storage:CORRUPT:${so.id}:${at}`,
+      });
+    }
   }
 
   // ------------------------------------------------------------------------------------------------- dashboard

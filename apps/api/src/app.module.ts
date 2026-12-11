@@ -22,12 +22,14 @@ import { ResilienceModule } from './modules/resilience/resilience.module';
 import { AnchorModule } from './modules/anchoring/anchor.module';
 import { DossierModule } from './modules/dossier/dossier.module';
 import { CopilotModule } from './modules/copilot/copilot.module';
+import { AlertsModule } from './modules/alerts/alerts.module';
 
 @Module({
   imports: [
     LoggerModule.forRoot(loggerParams),
     InfraModule,
     AuthModule,
+    AlertsModule,
     StorageModule,
     LedgerModule,
     EvidenceModule,

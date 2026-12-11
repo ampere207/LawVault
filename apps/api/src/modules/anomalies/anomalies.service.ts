@@ -9,9 +9,10 @@ import type {
 import type { Anomaly, Prisma } from '../../generated/prisma/client';
 import { uuidv7 } from '../../infra/ids';
 import { PrismaService } from '../../infra/prisma.service';
-import type { Actor } from '../../policy/policy';
+import { can, type Actor } from '../../policy/policy';
 import { AuditService } from '../audit/audit.service';
 import { actorFields, CaseAccess, type Meta } from '../cases/case-access.service';
+import { anomalyView } from './anomaly-view';
 
 const OPEN: Array<'OPEN' | 'ESCALATED'> = ['OPEN', 'ESCALATED'];
 const REVIEWED: Array<'DISMISSED' | 'CONFIRMED'> = ['DISMISSED', 'CONFIRMED'];
@@ -60,8 +61,10 @@ export class AnomaliesService {
 
   async review(actor: Actor, id: string, b: z.infer<typeof AnomalyReviewBody>, meta: Meta) {
     const a = await this.db.anomaly.findUnique({ where: { id } });
-    if (!a?.caseId) throw problems.notFound('Anomaly');
-    await this.authorize(actor, a.caseId, meta);
+    if (!a) throw problems.notFound('Anomaly');
+    if (a.kind === 'INSIDER_ACCESS') await this.authorizeInsider(actor, a, meta);
+    else if (a.caseId) await this.authorize(actor, a.caseId, meta);
+    else throw problems.notFound('Anomaly');
     if (a.status === 'DISMISSED' || a.status === 'CONFIRMED')
       throw problems.conflict(
         'ALREADY_REVIEWED',
@@ -151,6 +154,22 @@ export class AnomaliesService {
     return { open };
   }
 
+  /** Insider flags: a supervisor other than the flagged user reviews them (spec §13.7). */
+  private async authorizeInsider(actor: Actor, a: Anomaly, meta: Meta) {
+    const d = can(actor, 'insider.review', { subjectUserId: a.userId ?? undefined });
+    if (d.allow) return;
+    await this.audit.record({
+      ...actorFields(actor),
+      action: 'insider.review',
+      resourceType: 'Anomaly',
+      resourceId: a.id,
+      result: 'DENY',
+      reason: d.reason,
+      ...meta,
+    });
+    throw problems.forbidden(d.reason, d.requires);
+  }
+
   private async authorize(actor: Actor, caseId: string, meta: Meta) {
     const { ctx } = await this.access.load(actor, caseId);
     await this.access.enforce(
@@ -173,25 +192,11 @@ export class AnomaliesService {
     const names = new Map(users.map((u) => [u.id, u.name]));
     return rows.map((r) => {
       const e = r.evidenceId ? evById.get(r.evidenceId) : undefined;
-      return {
-        id: r.id,
-        caseId: r.caseId,
-        evidence: e ? { id: e.id, code: e.code, title: e.title, mediaType: e.mediaType } : null,
-        kind: r.kind,
-        rule: r.rule,
-        score: r.score,
-        summary: r.summary,
-        details: r.details as Record<string, unknown>,
-        limitations: r.limitations,
-        engine: r.engine,
-        modelVersion: r.modelVersion,
-        jobId: r.jobId,
-        status: r.status,
-        reviewNote: r.reviewNote,
-        reviewedBy: r.reviewedById ? (names.get(r.reviewedById) ?? null) : null,
-        reviewedAt: r.reviewedAt?.toISOString() ?? null,
-        createdAt: r.createdAt.toISOString(),
-      };
+      return anomalyView(
+        r,
+        e ? { id: e.id, code: e.code, title: e.title, mediaType: e.mediaType } : null,
+        r.reviewedById ? (names.get(r.reviewedById) ?? null) : null,
+      );
     });
   }
 }

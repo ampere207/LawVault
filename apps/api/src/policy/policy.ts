@@ -48,6 +48,10 @@ export const ACTIONS = [
   'resilience.view',
   'resilience.operate',
   'resilience.approveRecovery',
+  'alert.view',
+  'alert.ack',
+  'insider.run',
+  'insider.review',
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -91,6 +95,8 @@ export interface ResourceCtx {
   reason?: string;
   /** For audit queries. */
   auditScope?: 'own' | 'case' | 'org' | 'system';
+  /** For insider-threat flags: the user whose activity was flagged. */
+  subjectUserId?: string;
 }
 
 export type Requirement = 'APPROVAL' | 'MFA_STEP_UP';
@@ -119,12 +125,16 @@ function decideForRole(role: Role, action: Action, actor: Actor, c: ResourceCtx)
     switch (action) {
       // Public anchors (anchor.*) hold Merkle roots and chain tx hashes only, no case data (spec §9.8). Storage
       // health and recovery (resilience.*) copy ciphertext only; no content or key is involved (spec §17).
+      // Alerts carry ids, codes and counts, never content (spec §11.7); scoring reads audit metadata only.
       case 'users.manage':
       case 'devices.manage':
       case 'anchor.view':
       case 'anchor.run':
       case 'resilience.view':
       case 'resilience.operate':
+      case 'alert.view':
+      case 'alert.ack':
+      case 'insider.run':
         return allow();
       case 'audit.view':
         return c.auditScope === 'system'
@@ -319,6 +329,18 @@ function decideForRole(role: Role, action: Action, actor: Actor, c: ResourceCtx)
     // A supervisor other than the requester (checked by the service) approves a recovery (spec §17).
     case 'resilience.approveRecovery':
       return role === 'SUPERVISOR' ? allow() : null;
+
+    // Alerts (spec §11.7): supervisors and system admins. The service hides an alert from the user it is about.
+    case 'alert.view':
+    case 'alert.ack':
+    case 'insider.run':
+      return role === 'SUPERVISOR' ? allow() : null;
+
+    // Insider-threat flags are reviewed by a supervisor, never by the person flagged (spec §13.7: human review).
+    case 'insider.review':
+      if (role !== 'SUPERVISOR') return null;
+      if (!c.subjectUserId) return deny('UNKNOWN_SUBJECT');
+      return c.subjectUserId === actor.userId ? deny('SELF_REVIEW_FORBIDDEN') : allow();
 
     case 'audit.view':
       if (role === 'FIELD_OFFICER') return c.auditScope === 'own' ? allow() : deny('AUDIT_SCOPE');
