@@ -201,9 +201,17 @@ correlation-train` once per machine before `make ai-worker`.
   - Tasks, Map, Copilot, Alerts, Legal and custody screens are still English.
   - Error messages built in the data layer (`AuthFailure`, `CaptureFailure`, sync errors) are still English.
   - The language choice is not persisted across restarts; neither is the theme.
-  - The **Noto Sans Devanagari/Kannada fallback fonts (spec §19.3) are not bundled.** Android draws these
-    scripts with system fonts. Bundling them needs a font download, so it needs the user's OK.
   - Not yet checked on a phone screen.
+- **Script fonts bundled (user approved the download, 2026-12-12).**
+  - Fonts: Noto Sans Devanagari and Noto Sans Kannada, the variable versions from google/fonts (OFL 1.1, licences
+    alongside). SHA-256: `14ec4af4…853e` (Devanagari) and `cca4f3b3…7ec9` (Kannada).
+  - Source of truth: `tokens.json` `scriptFallback`, applied by `make tokens`.
+    - Mobile: each `LvType` style and the Material theme fall back to them.
+    - Web: they are added to every font stack via `@font-face` rules with `unicode-range`, so a browser downloads
+      a font only when a page shows that script.
+  - Tests: the pubspec declares each font with its licence; every type style falls back to them; both fonts load.
+- **A web accessibility check (axe) found that the shared `Loading` placeholder had `aria-label` without a role.**
+  It now has `role="status"`. All 94 Playwright tests pass.
 
 ### 2026-12-12 — P4.3 evaluations E4, E5, E6
 
