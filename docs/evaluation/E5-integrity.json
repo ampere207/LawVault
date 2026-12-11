@@ -1,0 +1,123 @@
+{
+  "experiment": "E5 integrity & custody correctness",
+  "ranAt": "2026-12-11T20:05:40.029Z",
+  "perCondition": 4,
+  "case": "LV-CASE-2026-0044",
+  "durationMs": 82245,
+  "intervals": {
+    "availabilitySeconds": 900,
+    "integritySeconds": 86400
+  },
+  "results": [
+    {
+      "condition": "A. clean control",
+      "how": "POST /evidence/:id/verify + public verify (ledger)",
+      "trials": 20,
+      "detected": 0,
+      "falseAlarms": 0,
+      "delaysMs": [
+        73, 72, 72, 68, 66, 66, 63, 69, 99, 87, 77, 64, 69, 79, 76, 71, 141, 76, 71, 1077
+      ],
+      "p50Ms": 72,
+      "p95Ms": 141
+    },
+    {
+      "condition": "B. modified file presented",
+      "how": "bit flip, 1 byte appended, 1 byte cut; SHA-256 vs ledger",
+      "trials": 12,
+      "detected": 12,
+      "falseAlarms": 0,
+      "delaysMs": [11, 11, 11, 10, 10, 10, 10, 10, 10, 8, 8, 8],
+      "p50Ms": 10,
+      "p95Ms": 11
+    },
+    {
+      "condition": "C. modified stored copy",
+      "how": "sim-tamper (IPFS + S3) → POST /evidence/:id/verify",
+      "trials": 4,
+      "detected": 4,
+      "falseAlarms": 0,
+      "delaysMs": [62, 46, 48, 44],
+      "p50Ms": 46,
+      "p95Ms": 62
+    },
+    {
+      "condition": "D. missing replica",
+      "how": "sim-storage missing → integrity scan reports MISSING (and nothing else)",
+      "trials": 4,
+      "detected": 4,
+      "falseAlarms": 0,
+      "delaysMs": [5179, 5102, 4960, 4795],
+      "p50Ms": 4960,
+      "p95Ms": 5179
+    },
+    {
+      "condition": "E. corrupt replica",
+      "how": "sim-storage corrupt → integrity scan reports CORRUPT (and nothing else)",
+      "trials": 4,
+      "detected": 4,
+      "falseAlarms": 0,
+      "delaysMs": [5369, 5276, 5375, 5651],
+      "p50Ms": 5369,
+      "p95Ms": 5651
+    },
+    {
+      "condition": "F. DB record edited",
+      "how": "UPDATE \"Evidence\".sha256 → printed QR rejected + new QR shows ledger DIFFERS + re-hash MISMATCH",
+      "trials": 4,
+      "detected": 4,
+      "falseAlarms": 0,
+      "delaysMs": [170, 108, 76, 101],
+      "p50Ms": 101,
+      "p95Ms": 170
+    },
+    {
+      "condition": "G. history edits",
+      "how": "UPDATE / DELETE / TRUNCATE as the app DB user, inside a rolled-back transaction",
+      "trials": 8,
+      "detected": 8,
+      "falseAlarms": 0,
+      "delaysMs": [292, 289, 320, 320, 350, 293, 300, 287],
+      "p50Ms": 293,
+      "p95Ms": 350
+    },
+    {
+      "condition": "H. custody gaps",
+      "how": "R-CUST-GAP over 30 histories (ages 1, 12, 24, 47, 47.9, 48.1, 49, 72, 120, 288 h vs the 48 h limit); R-CUST-ACK over 4",
+      "trials": 10,
+      "detected": 10,
+      "falseAlarms": 0,
+      "delaysMs": [],
+      "p50Ms": null,
+      "p95Ms": null
+    }
+  ],
+  "custodyGap": {
+    "cases": 30,
+    "tp": 10,
+    "fn": 0,
+    "fp": 0,
+    "tn": 20,
+    "ackTp": 1,
+    "ackTn": 3,
+    "ages": [1, 12, 24, 47, 47.9, 48.1, 49, 72, 120, 288],
+    "limitHours": 48,
+    "rule": "R-CUST-GAP"
+  },
+  "historyEdits": [
+    "custody UPDATE: refused",
+    "custody DELETE: refused",
+    "custody TRUNCATE: refused",
+    "audit UPDATE: refused",
+    "audit DELETE: refused",
+    "audit TRUNCATE: refused",
+    "integrity-check UPDATE: refused",
+    "integrity-check DELETE: refused"
+  ],
+  "auditChain": {
+    "checked": 4126,
+    "valid": true,
+    "firstBrokenSeq": null
+  },
+  "failures": 0
+}
