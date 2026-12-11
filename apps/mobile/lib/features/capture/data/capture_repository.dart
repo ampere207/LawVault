@@ -55,6 +55,8 @@ class CaptureFailure implements Exception {
         'The file arrived with a different size. Nothing was stored. Retry.',
     'STORAGE_UNAVAILABLE':
         'Secure storage is unavailable right now. Nothing was stored. Retry shortly.',
+    'KEY_UNAVAILABLE':
+        'The content key could not be released. The stored copy is unaffected. Tell your administrator.',
     'READBACK_FAILED':
         'Stored copies could not be verified after writing, so nothing was recorded. Tell your administrator.',
     'FORBIDDEN': 'You don’t have permission to add evidence to this case.',

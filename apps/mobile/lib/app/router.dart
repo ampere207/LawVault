@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lawvault_mobile/app/config.dart';
+import 'package:lawvault_mobile/features/alerts/presentation/alerts_screen.dart';
 import 'package:lawvault_mobile/features/auth/application/auth_controller.dart';
 import 'package:lawvault_mobile/features/auth/presentation/sign_in_screen.dart';
 import 'package:lawvault_mobile/features/capture/presentation/capture_screen.dart';
@@ -23,6 +24,7 @@ abstract final class Routes {
   static const queue = '/queue';
   static const me = '/me';
   static const legal = '/legal';
+  static const alerts = '/alerts';
   static const gallery = '/dev/gallery';
 }
 
@@ -101,6 +103,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
       GoRoute(path: Routes.legal, builder: (_, _) => const LegalScreen()),
+      GoRoute(path: Routes.alerts, builder: (_, _) => const AlertsScreen()),
       if (config.devRoutes)
         GoRoute(path: Routes.gallery, builder: (_, _) => const GalleryScreen()),
     ],

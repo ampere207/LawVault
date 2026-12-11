@@ -121,6 +121,23 @@ class MeScreen extends ConsumerWidget {
             onChanged: (_) => ref.read(appThemeModeProvider.notifier).toggle(),
           ),
         ]),
+        if (user != null &&
+            user.roles.any(
+              (r) => r.value == 'SUPERVISOR' || r.value == 'SYSTEM_ADMIN',
+            ))
+          section('Oversight', [
+            ListTile(
+              key: const ValueKey('alerts'),
+              leading: Icon(LucideIcons.bell, color: lv.brandBrass),
+              title: const Text('Alerts'),
+              subtitle: Text(
+                'Integrity, storage and access alerts',
+                style: LvType.bodyS.copyWith(color: lv.textSecondary),
+              ),
+              trailing: Icon(LucideIcons.chevronRight, color: lv.textSecondary),
+              onTap: () => context.push(Routes.alerts),
+            ),
+          ]),
         section('Reference', [
           ListTile(
             leading: Icon(LucideIcons.scale, color: lv.brandBrass),
