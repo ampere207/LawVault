@@ -5,6 +5,7 @@
 // ignore_for_file: unused_element
 import 'package:lawvault_api/src/model/anchor_network.dart';
 import 'package:lawvault_api/src/model/anchor_status.dart';
+import 'package:lawvault_api/src/model/anchor_leaf_kinds.dart';
 import 'package:lawvault_api/src/model/anchor_ots.dart';
 import 'package:copy_with_extension/copy_with_extension.dart';
 import 'package:json_annotation/json_annotation.dart';
@@ -48,6 +49,8 @@ class Anchor {
     required this.explorerUrl,
 
     required this.ots,
+
+    required this.leafKinds,
 
     required this.attempts,
 
@@ -106,6 +109,9 @@ class Anchor {
   @JsonKey(name: r'ots', required: true, includeIfNull: true)
   final AnchorOts? ots;
 
+  @JsonKey(name: r'leafKinds', required: true, includeIfNull: true)
+  final AnchorLeafKinds? leafKinds;
+
   @JsonKey(name: r'attempts', required: true, includeIfNull: false)
   final int attempts;
 
@@ -145,6 +151,7 @@ class Anchor {
           other.chainBlockNumber == chainBlockNumber &&
           other.explorerUrl == explorerUrl &&
           other.ots == ots &&
+          other.leafKinds == leafKinds &&
           other.attempts == attempts &&
           other.lastError == lastError &&
           other.ledgerTxId == ledgerTxId &&
@@ -169,6 +176,7 @@ class Anchor {
       (chainBlockNumber == null ? 0 : chainBlockNumber.hashCode) +
       (explorerUrl == null ? 0 : explorerUrl.hashCode) +
       (ots == null ? 0 : ots.hashCode) +
+      (leafKinds == null ? 0 : leafKinds.hashCode) +
       attempts.hashCode +
       (lastError == null ? 0 : lastError.hashCode) +
       (ledgerTxId == null ? 0 : ledgerTxId.hashCode) +

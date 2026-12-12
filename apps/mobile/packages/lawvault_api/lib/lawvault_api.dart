@@ -48,6 +48,7 @@ export 'package:lawvault_api/src/model/analysis_run.dart';
 export 'package:lawvault_api/src/model/analysis_status.dart';
 export 'package:lawvault_api/src/model/anchor.dart';
 export 'package:lawvault_api/src/model/anchor_leaf_fields.dart';
+export 'package:lawvault_api/src/model/anchor_leaf_kinds.dart';
 export 'package:lawvault_api/src/model/anchor_list.dart';
 export 'package:lawvault_api/src/model/anchor_network.dart';
 export 'package:lawvault_api/src/model/anchor_ots.dart';

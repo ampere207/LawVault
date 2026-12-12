@@ -5,6 +5,7 @@
  * Generated from apps/api/src/contracts by `make api-client`. Do not edit by hand. Errors are RFC 9457 problem details with a stable `code`. Web clients send `X-CSRF-Token` on refresh; mobile clients send `X-Client: mobile` to receive the refresh token in the body.
  * OpenAPI spec version: 0.1.0
  */
+import type { AnchorLeafKinds } from './anchorLeafKinds.ts';
 import type { AnchorNetwork } from './anchorNetwork.ts';
 import type { AnchorOts } from './anchorOts.ts';
 import type { AnchorStatus } from './anchorStatus.ts';
@@ -29,6 +30,8 @@ export interface Anchor {
   explorerUrl: string | null;
   /** OpenTimestamps batches only. */
   ots: AnchorOts;
+  /** What the leaves are: custody events, dossier hashes, audit-batch roots. In lists only. */
+  leafKinds: AnchorLeafKinds;
   attempts: number;
   /** @nullable */
   lastError: string | null;

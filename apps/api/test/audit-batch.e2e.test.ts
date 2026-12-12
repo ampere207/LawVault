@@ -175,6 +175,12 @@ describe('audit batches (spec §11.6)', () => {
     });
     expect(p.statusCode, p.body).toBe(200);
     expect(rootFromProof(leaf.leaf, p.json().proof as MerkleStep[])).toBe(anchor.merkleRoot);
+    // The anchor list says what the leaves are, so the Anchors page can label audit-batch roots.
+    const list = (await call('suresh.admin', 'GET', '/anchors')).json() as {
+      items: Array<{ batchId: number; leafKinds: { auditBatch: number } | null }>;
+    };
+    const row = list.items.find((a) => a.batchId === anchor.batchId);
+    expect(row?.leafKinds?.auditBatch).toBeGreaterThanOrEqual(1);
   });
 
   it('an edited event breaks the chain; a removed one changes the root', async () => {

@@ -45,6 +45,16 @@ export const AnchorSchema = z
       })
       .nullable()
       .describe('OpenTimestamps batches only.'),
+    leafKinds: z
+      .object({
+        custody: z.number().int(),
+        dossier: z.number().int(),
+        auditBatch: z.number().int(),
+      })
+      .nullable()
+      .describe(
+        'What the leaves are: custody events, dossier hashes, audit-batch roots. In lists only.',
+      ),
     attempts: z.number().int(),
     lastError: z.string().nullable(),
     ledgerTxId: z.string().nullable(),

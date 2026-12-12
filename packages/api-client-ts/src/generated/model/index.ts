@@ -24,6 +24,7 @@ export * from './analysisRun.ts';
 export * from './analysisStatus.ts';
 export * from './anchor.ts';
 export * from './anchorLeafFields.ts';
+export * from './anchorLeafKinds.ts';
 export * from './anchorList.ts';
 export * from './anchorListMode.ts';
 export * from './anchorNetwork.ts';

@@ -35,6 +35,8 @@ abstract class _$AnchorCWProxy {
 
   Anchor ots(AnchorOts? ots);
 
+  Anchor leafKinds(AnchorLeafKinds? leafKinds);
+
   Anchor attempts(int attempts);
 
   Anchor lastError(String? lastError);
@@ -70,6 +72,7 @@ abstract class _$AnchorCWProxy {
     int? chainBlockNumber,
     String? explorerUrl,
     AnchorOts? ots,
+    AnchorLeafKinds? leafKinds,
     int attempts,
     String? lastError,
     String? ledgerTxId,
@@ -130,6 +133,9 @@ class _$AnchorCWProxyImpl implements _$AnchorCWProxy {
   Anchor ots(AnchorOts? ots) => this(ots: ots);
 
   @override
+  Anchor leafKinds(AnchorLeafKinds? leafKinds) => this(leafKinds: leafKinds);
+
+  @override
   Anchor attempts(int attempts) => this(attempts: attempts);
 
   @override
@@ -172,6 +178,7 @@ class _$AnchorCWProxyImpl implements _$AnchorCWProxy {
     Object? chainBlockNumber = const $CopyWithPlaceholder(),
     Object? explorerUrl = const $CopyWithPlaceholder(),
     Object? ots = const $CopyWithPlaceholder(),
+    Object? leafKinds = const $CopyWithPlaceholder(),
     Object? attempts = const $CopyWithPlaceholder(),
     Object? lastError = const $CopyWithPlaceholder(),
     Object? ledgerTxId = const $CopyWithPlaceholder(),
@@ -237,6 +244,10 @@ class _$AnchorCWProxyImpl implements _$AnchorCWProxy {
           ? _value.ots
           // ignore: cast_nullable_to_non_nullable
           : ots as AnchorOts?,
+      leafKinds: leafKinds == const $CopyWithPlaceholder()
+          ? _value.leafKinds
+          // ignore: cast_nullable_to_non_nullable
+          : leafKinds as AnchorLeafKinds?,
       attempts: attempts == const $CopyWithPlaceholder()
           ? _value.attempts
           // ignore: cast_nullable_to_non_nullable
@@ -298,6 +309,7 @@ Anchor _$AnchorFromJson(Map<String, dynamic> json) =>
           'chainBlockNumber',
           'explorerUrl',
           'ots',
+          'leafKinds',
           'attempts',
           'lastError',
           'ledgerTxId',
@@ -334,6 +346,12 @@ Anchor _$AnchorFromJson(Map<String, dynamic> json) =>
           'ots',
           (v) =>
               v == null ? null : AnchorOts.fromJson(v as Map<String, dynamic>),
+        ),
+        leafKinds: $checkedConvert(
+          'leafKinds',
+          (v) => v == null
+              ? null
+              : AnchorLeafKinds.fromJson(v as Map<String, dynamic>),
         ),
         attempts: $checkedConvert('attempts', (v) => (v as num).toInt()),
         lastError: $checkedConvert('lastError', (v) => v as String?),
@@ -373,6 +391,7 @@ Map<String, dynamic> _$AnchorToJson(Anchor instance) => <String, dynamic>{
   'chainBlockNumber': instance.chainBlockNumber,
   'explorerUrl': instance.explorerUrl,
   'ots': instance.ots?.toJson(),
+  'leafKinds': instance.leafKinds?.toJson(),
   'attempts': instance.attempts,
   'lastError': instance.lastError,
   'ledgerTxId': instance.ledgerTxId,

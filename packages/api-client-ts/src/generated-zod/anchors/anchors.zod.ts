@@ -50,6 +50,18 @@ export const RunAnchorResponse = zod.object({
             zod.null(),
           ])
           .describe('OpenTimestamps batches only.'),
+        leafKinds: zod
+          .union([
+            zod.object({
+              custody: zod.int(),
+              dossier: zod.int(),
+              auditBatch: zod.int(),
+            }),
+            zod.null(),
+          ])
+          .describe(
+            'What the leaves are: custody events, dossier hashes, audit-batch roots. In lists only.',
+          ),
         attempts: zod.int(),
         lastError: zod.string().nullable(),
         ledgerTxId: zod.string().nullable(),
@@ -117,6 +129,18 @@ export const ListAnchorsResponse = zod.object({
           zod.null(),
         ])
         .describe('OpenTimestamps batches only.'),
+      leafKinds: zod
+        .union([
+          zod.object({
+            custody: zod.int(),
+            dossier: zod.int(),
+            auditBatch: zod.int(),
+          }),
+          zod.null(),
+        ])
+        .describe(
+          'What the leaves are: custody events, dossier hashes, audit-batch roots. In lists only.',
+        ),
       attempts: zod.int(),
       lastError: zod.string().nullable(),
       ledgerTxId: zod.string().nullable(),

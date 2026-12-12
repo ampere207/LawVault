@@ -162,8 +162,18 @@ export class AnchorService implements OnApplicationBootstrap, OnModuleDestroy {
       this.db.anchor.findMany({ orderBy: { batchId: 'desc' }, take: limit }),
       this.countUnanchored(),
     ]);
+    const kinds = await this.db.anchorLeaf.groupBy({
+      by: ['anchorId', 'kind'],
+      where: { anchorId: { in: items.map((a) => a.id) } },
+      _count: { _all: true },
+    });
+    const leafKinds = (id: string) => {
+      const n = (k: string) =>
+        kinds.find((x) => x.anchorId === id && x.kind === k)?._count._all ?? 0;
+      return { custody: n('CUSTODY'), dossier: n('DOSSIER'), auditBatch: n('AUDIT_BATCH') };
+    };
     return {
-      items: items.map((a) => this.view(a)),
+      items: items.map((a) => this.view(a, leafKinds(a.id))),
       mode: config().ANCHOR_MODE,
       intervalSeconds: config().ANCHOR_INTERVAL,
       unanchoredEvents: unanchored,
@@ -222,7 +232,10 @@ export class AnchorService implements OnApplicationBootstrap, OnModuleDestroy {
       : null;
   }
 
-  view(a: Anchor) {
+  view(
+    a: Anchor,
+    leafKinds: { custody: number; dossier: number; auditBatch: number } | null = null,
+  ) {
     return {
       id: a.id,
       batchId: a.batchId,
@@ -243,6 +256,7 @@ export class AnchorService implements OnApplicationBootstrap, OnModuleDestroy {
             checkedAt: a.otsCheckedAt?.toISOString() ?? null,
           }
         : null,
+      leafKinds,
       attempts: a.attempts,
       lastError: a.lastError,
       ledgerTxId: a.ledgerTxId,

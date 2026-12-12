@@ -11,6 +11,7 @@ import 'package:lawvault_api/src/model/analysis_job.dart';
 import 'package:lawvault_api/src/model/analysis_run.dart';
 import 'package:lawvault_api/src/model/anchor.dart';
 import 'package:lawvault_api/src/model/anchor_leaf_fields.dart';
+import 'package:lawvault_api/src/model/anchor_leaf_kinds.dart';
 import 'package:lawvault_api/src/model/anchor_list.dart';
 import 'package:lawvault_api/src/model/anchor_ots.dart';
 import 'package:lawvault_api/src/model/anchor_run.dart';
@@ -271,6 +272,9 @@ ReturnType deserialize<ReturnType, BaseType>(
       return Anchor.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'AnchorLeafFields':
       return AnchorLeafFields.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'AnchorLeafKinds':
+      return AnchorLeafKinds.fromJson(value as Map<String, dynamic>)
           as ReturnType;
     case 'AnchorList':
       return AnchorList.fromJson(value as Map<String, dynamic>) as ReturnType;

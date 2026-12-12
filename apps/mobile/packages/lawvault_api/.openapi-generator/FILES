@@ -45,6 +45,7 @@ lib/src/model/analysis_run.dart
 lib/src/model/analysis_status.dart
 lib/src/model/anchor.dart
 lib/src/model/anchor_leaf_fields.dart
+lib/src/model/anchor_leaf_kinds.dart
 lib/src/model/anchor_list.dart
 lib/src/model/anchor_network.dart
 lib/src/model/anchor_ots.dart

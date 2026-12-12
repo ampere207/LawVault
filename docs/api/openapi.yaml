@@ -3877,6 +3877,22 @@ components:
                 - checkedAt
             - type: "null"
           description: OpenTimestamps batches only.
+        leafKinds:
+          anyOf:
+            - type: object
+              properties:
+                custody:
+                  type: integer
+                dossier:
+                  type: integer
+                auditBatch:
+                  type: integer
+              required:
+                - custody
+                - dossier
+                - auditBatch
+            - type: "null"
+          description: "What the leaves are: custody events, dossier hashes, audit-batch roots. In lists only."
         attempts:
           type: integer
         lastError:
@@ -3920,6 +3936,7 @@ components:
         - chainBlockNumber
         - explorerUrl
         - ots
+        - leafKinds
         - attempts
         - lastError
         - ledgerTxId
