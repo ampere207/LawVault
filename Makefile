@@ -213,8 +213,8 @@ demo: ## Phase-1 demo end to end on the running stack (needs make up, fabric-up,
 	bash scripts/wait-healthy.sh lawvault-api-1
 	pnpm --filter @lawvault/api build >/dev/null
 	node apps/api/dist/scripts/demo.js
-e2e: ## Playwright journey tests (P1.4)
-	$(call todo,P1.4 Custody & timeline UI)
+e2e: ## Playwright journeys on the built web app (mocked API): cases, custody, compliance, reviews, shell + axe
+	pnpm --filter @lawvault/web test:e2e
 
 .PHONY: sim-tamper sim-outage sim-outage-end sim-missing sim-corrupt sim-insider
 sim-tamper: ## Tamper both stored copies of one evidence item (dev): make sim-tamper EV=LV-EV-2026-000001
@@ -231,7 +231,6 @@ sim-insider: ## P4.2: a supervisor bulk-opens unrelated sealed items; checks the
 	pnpm --filter @lawvault/api build >/dev/null
 	node apps/api/dist/scripts/sim-insider.js; s=$$?; pnpm exec prettier --log-level warn --write 'docs/evaluation/insider-sim.*'; exit $$s
 
-EVALS := E1 E2 E3 E7 E8
 .PHONY: eval-E9
 eval-E9: ## P4.1 E9 copilot grounding on the running stack (synthetic fixture; E9_LABEL=x names the output)
 	pnpm --filter @lawvault/api build >/dev/null
@@ -251,9 +250,14 @@ eval-E10: ## P3.7 E10 resilience on the running stack: outage / missing / corrup
 	pnpm --filter @lawvault/api build >/dev/null
 	node apps/api/dist/scripts/eval-e10.js
 
-.PHONY: $(addprefix eval-,$(EVALS))
-$(addprefix eval-,$(EVALS)): ## Evaluation experiments (E1 from P1.7/P2.4 … E10 in P3.7)
-	$(call todo,$@ — see spec §22 and §24)
+.PHONY: eval-E1 eval-E2 eval-E3 eval-E7 eval-E8
+eval-E1: eval-e1 ## E1 correlation (same as eval-e1)
+eval-E2: eval-e2 ## E2 graph scale (same as eval-e2)
+eval-E3: eval-e3-tamper ## E3 tamper screening (same as eval-e3-tamper)
+eval-E8: eval-e8 ## E8 legal retrieval (same as eval-e8; needs the gold questions in eval/datasets/e8)
+eval-E7: ## E7 offline sync on the running stack: faults on the phone's sync protocol (E7_N, E7_SEED)
+	pnpm --filter @lawvault/api build >/dev/null
+	node apps/api/dist/scripts/eval-e7.js; s=$$?; pnpm exec prettier --log-level warn --write 'docs/evaluation/E7-*'; exit $$s
 
 .PHONY: ai-worker
 ai-worker: ## P2.3 content-analysis worker on the host (Tesseract, ffmpeg, exiftool and the pinned weights live here)
