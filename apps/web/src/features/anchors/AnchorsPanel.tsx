@@ -5,7 +5,7 @@ import {
   type Anchor,
 } from '@lawvault/api-client-ts';
 import { useQueryClient } from '@tanstack/react-query';
-import { Anchor as AnchorIcon, ExternalLink } from 'lucide-react';
+import { Anchor as AnchorIcon, CircleCheck, Clock, Download, ExternalLink } from 'lucide-react';
 import { useState } from 'react';
 import { EmptyState } from '@/components/ds/EmptyState';
 import { HashGlyph } from '@/components/ds/HashGlyph';
@@ -15,16 +15,29 @@ import { Loading, ProblemState } from '@/features/cases/states';
 import { cn } from '@/lib/cn';
 import { formatInstant } from '@/lib/format';
 
-const STATUS: Record<Anchor['status'], { label: string; tone: string }> = {
-  PENDING: { label: 'Not sent yet', tone: 'border-state-pending text-state-pending' },
+const STATUS: Record<Anchor['status'], { label: string; tone: string; dot: string }> = {
+  PENDING: { label: 'Not sent yet', tone: 'border-state-pending', dot: 'bg-state-pending' },
   SUBMITTED: {
     label: 'Waiting for confirmations',
-    tone: 'border-state-pending text-state-pending',
+    tone: 'border-state-pending',
+    dot: 'bg-state-pending',
   },
-  CONFIRMED: { label: 'Confirmed', tone: 'border-state-verified text-state-verified' },
-  RECORDING: { label: 'Recording on ledger', tone: 'border-state-pending text-state-pending' },
-  RECORDED: { label: 'Anchored and recorded', tone: 'border-state-verified text-state-verified' },
-  FAILED: { label: 'Failed, needs a person', tone: 'border-state-mismatch text-state-mismatch' },
+  CONFIRMED: { label: 'Confirmed', tone: 'border-state-verified', dot: 'bg-state-verified' },
+  RECORDING: {
+    label: 'Recording on ledger',
+    tone: 'border-state-pending',
+    dot: 'bg-state-pending',
+  },
+  RECORDED: {
+    label: 'Anchored and recorded',
+    tone: 'border-state-verified',
+    dot: 'bg-state-verified',
+  },
+  FAILED: {
+    label: 'Failed, needs a person',
+    tone: 'border-state-mismatch',
+    dot: 'bg-state-mismatch',
+  },
 };
 
 const NETWORK: Record<Anchor['network'], string> = {
@@ -115,13 +128,63 @@ export function AnchorsPanel({ canRun }: { canRun: boolean }) {
   );
 }
 
+/**
+ * OpenTimestamps state of a batch. The Bitcoin block height is read from the upgraded receipt; LawVault does not
+ * check it against a Bitcoin block header (the public verify portal does, and so does `ots verify`).
+ */
+export function OtsState({ batchId, ots }: { batchId: number; ots: NonNullable<Anchor['ots']> }) {
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      {ots.bitcoinHeight === null ? (
+        <span className="inline-flex items-center gap-1.5">
+          <Clock aria-hidden className="size-4 text-state-pending" />
+          Calendar receipt only: not yet in a Bitcoin block
+        </span>
+      ) : (
+        <span className="inline-flex items-center gap-1.5">
+          <CircleCheck aria-hidden className="size-4 text-state-verified" />
+          Bitcoin block {ots.bitcoinHeight}, read from the receipt
+        </span>
+      )}
+      <span className="text-caption text-text-secondary">
+        {ots.checkedAt
+          ? `calendars last asked ${formatInstant(ots.checkedAt)}`
+          : 'calendars not asked yet'}
+      </span>
+      <a
+        href={`/api/v1/public/anchors/${batchId}/ots`}
+        download={`lawvault-anchor-${batchId}.ots`}
+        className="inline-flex items-center gap-1 text-brand-brass underline-offset-2 hover:underline"
+      >
+        <Download aria-hidden className="size-3.5" />
+        Download .ots receipt
+      </a>
+    </div>
+  );
+}
+
+const leafSummary = (k: NonNullable<Anchor['leafKinds']>) =>
+  [
+    k.custody && `${k.custody} custody event(s)`,
+    k.dossier && `${k.dossier} dossier(s)`,
+    k.auditBatch && `${k.auditBatch} audit-batch root(s)`,
+  ]
+    .filter(Boolean)
+    .join(' · ') || 'no leaves';
+
 function AnchorRow({ a }: { a: Anchor }) {
   const st = STATUS[a.status];
   return (
     <li className="flex flex-col gap-3 p-4">
       <div className="flex flex-wrap items-center gap-3">
         <span className="font-mono text-body font-medium">Batch {a.batchId}</span>
-        <span className={cn('rounded-input border px-2 py-0.5 text-caption font-medium', st.tone)}>
+        <span
+          className={cn(
+            'inline-flex items-center gap-1.5 rounded-input border px-2 py-0.5 text-caption font-medium text-text-primary',
+            st.tone,
+          )}
+        >
+          <span aria-hidden className={cn('size-1.5 rounded-full', st.dot)} />
           {st.label}
         </span>
         <span className="text-caption text-text-secondary">
@@ -151,6 +214,20 @@ function AnchorRow({ a }: { a: Anchor }) {
         </dd>
         <dt className="text-text-secondary">Ledger record</dt>
         <dd className="font-mono text-caption break-all">{a.ledgerTxId ?? 'not yet'}</dd>
+        {a.leafKinds && (
+          <>
+            <dt className="text-text-secondary">Leaves</dt>
+            <dd>{leafSummary(a.leafKinds)}</dd>
+          </>
+        )}
+        {a.ots && (
+          <>
+            <dt className="text-text-secondary">OpenTimestamps</dt>
+            <dd>
+              <OtsState batchId={a.batchId} ots={a.ots} />
+            </dd>
+          </>
+        )}
       </dl>
       {a.lastError && (
         <p

@@ -16,8 +16,10 @@ import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as AppAlertsRouteImport } from './routes/_app/alerts'
 import { Route as AppAnchorsRouteImport } from './routes/_app/anchors'
 import { Route as AppApprovalsRouteImport } from './routes/_app/approvals'
+import { Route as AppAuditRouteImport } from './routes/_app/audit'
 import { Route as AppDevicesRouteImport } from './routes/_app/devices'
 import { Route as AppLegalRouteImport } from './routes/_app/legal'
+import { Route as AppPoliciesRouteImport } from './routes/_app/policies'
 import { Route as AppResilienceRouteImport } from './routes/_app/resilience'
 import { Route as AppVerifyRouteImport } from './routes/_app/verify'
 import { Route as AppCasesIndexRouteImport } from './routes/_app/cases/index'
@@ -59,6 +61,11 @@ const AppApprovalsRoute = AppApprovalsRouteImport.update({
   path: '/approvals',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAuditRoute = AppAuditRouteImport.update({
+  id: '/audit',
+  path: '/audit',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppDevicesRoute = AppDevicesRouteImport.update({
   id: '/devices',
   path: '/devices',
@@ -67,6 +74,11 @@ const AppDevicesRoute = AppDevicesRouteImport.update({
 const AppLegalRoute = AppLegalRouteImport.update({
   id: '/legal',
   path: '/legal',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPoliciesRoute = AppPoliciesRouteImport.update({
+  id: '/policies',
+  path: '/policies',
   getParentRoute: () => AppRoute,
 } as any)
 const AppResilienceRoute = AppResilienceRouteImport.update({
@@ -107,8 +119,10 @@ export interface FileRoutesByFullPath {
   '/alerts': typeof AppAlertsRoute
   '/anchors': typeof AppAnchorsRoute
   '/approvals': typeof AppApprovalsRoute
+  '/audit': typeof AppAuditRoute
   '/devices': typeof AppDevicesRoute
   '/legal': typeof AppLegalRoute
+  '/policies': typeof AppPoliciesRoute
   '/resilience': typeof AppResilienceRoute
   '/verify': typeof AppVerifyRoute
   '/cases/$caseId': typeof AppCasesCaseIdRoute
@@ -122,8 +136,10 @@ export interface FileRoutesByTo {
   '/alerts': typeof AppAlertsRoute
   '/anchors': typeof AppAnchorsRoute
   '/approvals': typeof AppApprovalsRoute
+  '/audit': typeof AppAuditRoute
   '/devices': typeof AppDevicesRoute
   '/legal': typeof AppLegalRoute
+  '/policies': typeof AppPoliciesRoute
   '/resilience': typeof AppResilienceRoute
   '/verify': typeof AppVerifyRoute
   '/': typeof AppIndexRoute
@@ -140,8 +156,10 @@ export interface FileRoutesById {
   '/_app/alerts': typeof AppAlertsRoute
   '/_app/anchors': typeof AppAnchorsRoute
   '/_app/approvals': typeof AppApprovalsRoute
+  '/_app/audit': typeof AppAuditRoute
   '/_app/devices': typeof AppDevicesRoute
   '/_app/legal': typeof AppLegalRoute
+  '/_app/policies': typeof AppPoliciesRoute
   '/_app/resilience': typeof AppResilienceRoute
   '/_app/verify': typeof AppVerifyRoute
   '/_app/': typeof AppIndexRoute
@@ -159,8 +177,10 @@ export interface FileRouteTypes {
     | '/alerts'
     | '/anchors'
     | '/approvals'
+    | '/audit'
     | '/devices'
     | '/legal'
+    | '/policies'
     | '/resilience'
     | '/verify'
     | '/cases/$caseId'
@@ -174,8 +194,10 @@ export interface FileRouteTypes {
     | '/alerts'
     | '/anchors'
     | '/approvals'
+    | '/audit'
     | '/devices'
     | '/legal'
+    | '/policies'
     | '/resilience'
     | '/verify'
     | '/'
@@ -191,8 +213,10 @@ export interface FileRouteTypes {
     | '/_app/alerts'
     | '/_app/anchors'
     | '/_app/approvals'
+    | '/_app/audit'
     | '/_app/devices'
     | '/_app/legal'
+    | '/_app/policies'
     | '/_app/resilience'
     | '/_app/verify'
     | '/_app/'
@@ -258,6 +282,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppApprovalsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/audit': {
+      id: '/_app/audit'
+      path: '/audit'
+      fullPath: '/audit'
+      preLoaderRoute: typeof AppAuditRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/devices': {
       id: '/_app/devices'
       path: '/devices'
@@ -270,6 +301,13 @@ declare module '@tanstack/react-router' {
       path: '/legal'
       fullPath: '/legal'
       preLoaderRoute: typeof AppLegalRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/policies': {
+      id: '/_app/policies'
+      path: '/policies'
+      fullPath: '/policies'
+      preLoaderRoute: typeof AppPoliciesRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/resilience': {
@@ -322,8 +360,10 @@ interface AppRouteChildren {
   AppAlertsRoute: typeof AppAlertsRoute
   AppAnchorsRoute: typeof AppAnchorsRoute
   AppApprovalsRoute: typeof AppApprovalsRoute
+  AppAuditRoute: typeof AppAuditRoute
   AppDevicesRoute: typeof AppDevicesRoute
   AppLegalRoute: typeof AppLegalRoute
+  AppPoliciesRoute: typeof AppPoliciesRoute
   AppResilienceRoute: typeof AppResilienceRoute
   AppVerifyRoute: typeof AppVerifyRoute
   AppIndexRoute: typeof AppIndexRoute
@@ -338,8 +378,10 @@ const AppRouteChildren: AppRouteChildren = {
   AppAlertsRoute: AppAlertsRoute,
   AppAnchorsRoute: AppAnchorsRoute,
   AppApprovalsRoute: AppApprovalsRoute,
+  AppAuditRoute: AppAuditRoute,
   AppDevicesRoute: AppDevicesRoute,
   AppLegalRoute: AppLegalRoute,
+  AppPoliciesRoute: AppPoliciesRoute,
   AppResilienceRoute: AppResilienceRoute,
   AppVerifyRoute: AppVerifyRoute,
   AppIndexRoute: AppIndexRoute,

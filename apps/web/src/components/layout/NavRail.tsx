@@ -5,6 +5,8 @@ import {
   HardDrive,
   ArrowRightLeft,
   Bell,
+  ListChecks,
+  ScrollText,
   BookOpenText,
   FolderKanban,
   House,
@@ -34,6 +36,8 @@ interface NavItem {
     | '/devices'
     | '/anchors'
     | '/resilience'
+    | '/policies'
+    | '/audit'
     | '/admin';
   label: string;
   icon: LucideIcon;
@@ -73,6 +77,13 @@ const NAV: NavItem[] = [
     icon: HardDrive,
     roles: ['SUPERVISOR', 'SYSTEM_ADMIN'],
   },
+  {
+    to: '/policies',
+    label: 'Policies',
+    icon: ListChecks,
+    roles: ['SUPERVISOR', 'SYSTEM_ADMIN'],
+  },
+  { to: '/audit', label: 'Audit log', icon: ScrollText, roles: ['SYSTEM_ADMIN'] },
   { to: '/admin', label: 'Admin', icon: Settings2, roles: ['SYSTEM_ADMIN'] },
 ];
 

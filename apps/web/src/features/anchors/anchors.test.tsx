@@ -37,6 +37,7 @@ const A: Anchor = {
   chainBlockNumber: 1234,
   explorerUrl: `https://amoy.polygonscan.com/tx/${TX}`,
   ots: null,
+  leafKinds: { custody: 57, dossier: 0, auditBatch: 2 },
   attempts: 1,
   lastError: null,
   ledgerTxId: 'ledger-tx-1',
@@ -96,5 +97,43 @@ describe('AnchorsPanel', () => {
     expect(await screen.findByText('No anchor batch yet')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /anchor now/i }));
     expect(await screen.findByText('Batch 3 built with 59 event(s).')).toBeInTheDocument();
+  });
+
+  it('labels audit-batch leaves and shows the OpenTimestamps state honestly', async () => {
+    mockApi({
+      'GET /anchors?limit=50': {
+        status: 200,
+        body: {
+          ...LIST,
+          mode: 'ots',
+          items: [
+            {
+              ...A,
+              network: 'OTS',
+              txHash: null,
+              explorerUrl: null,
+              ots: { bitcoinHeight: 979325, checkedAt: '2026-12-12T18:40:42Z' },
+            },
+            {
+              ...A,
+              id: `${A.id.slice(0, -1)}2`,
+              batchId: 2,
+              network: 'OTS',
+              txHash: null,
+              explorerUrl: null,
+              ots: { bitcoinHeight: null, checkedAt: null },
+            },
+          ],
+        },
+      },
+    });
+    wrap(<AnchorsPanel canRun={false} />);
+    expect(
+      await screen.findByText('Bitcoin block 979325, read from the receipt'),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Calendar receipt only/)).toBeInTheDocument();
+    expect(screen.getAllByText('57 custody event(s) · 2 audit-batch root(s)')).toHaveLength(2);
+    const links = screen.getAllByRole('link', { name: /download \.ots receipt/i });
+    expect(links[0]).toHaveAttribute('href', '/api/v1/public/anchors/3/ots');
   });
 });
