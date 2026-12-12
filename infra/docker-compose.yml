@@ -46,7 +46,7 @@ services:
 
   redis:
     profiles: [core]
-    image: redis:7.4-alpine
+    image: redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
     command: ['redis-server', '--appendonly', 'yes']
     volumes: [redisdata:/data]
     ports: ['127.0.0.1:${REDIS_HOST_PORT:-6379}:6379']
@@ -58,7 +58,7 @@ services:
 
   minio:
     profiles: [core]
-    image: cgr.dev/chainguard/minio:latest-dev # ADR-003
+    image: cgr.dev/chainguard/minio:latest-dev@sha256:8252410062e297a62ea51433b4a9d0e4501cf2c5de5ebf902c82eac606158d64 # ADR-003
     entrypoint: ['minio']
     command: ['server', '/data', '--console-address', ':9001']
     environment:
@@ -78,7 +78,7 @@ services:
 
   vault:
     profiles: [core]
-    image: hashicorp/vault:2.1.2
+    image: hashicorp/vault:2.1.2@sha256:c2f666266f383d2cf424d86b8bb8ce7d065562173ffec2b476d762943608bb55
     # File storage + unseal on start (infra/vault/entrypoint.sh): case keys survive restarts.
     entrypoint: ['/bin/sh', '/vault/config/entrypoint.sh']
     user: '0:0' # writes the unseal file into the bind mount, then hands it to the host user
@@ -101,7 +101,7 @@ services:
 
   ipfs0: &ipfs
     profiles: [core]
-    image: ipfs/kubo:v0.43.2
+    image: ipfs/kubo:v0.43.2@sha256:31b965f24ee47e3cb3832a5e3973f5102dd643932a9621a8c2fd7dbe5a0a799b
     environment:
       LIBP2P_FORCE_PNET: '1'
       IPFS_PROFILE: server
@@ -127,7 +127,7 @@ services:
 
   cluster0: &cluster
     profiles: [core]
-    image: ipfs/ipfs-cluster:v1.1.6
+    image: ipfs/ipfs-cluster:v1.1.6@sha256:a83266c524f1c0bc81d14fe3c8b46c5b83a7b2d8432fb8a50300f27d3c863dcd
     depends_on:
       ipfs0: { condition: service_healthy }
     environment:
@@ -173,7 +173,7 @@ services:
 
   neo4j:
     profiles: [core]
-    image: neo4j:5.26-community
+    image: neo4j:5.26-community@sha256:0bf0ec1c55ca60ea3841fe33615921909b3dd355cd77c1f37ef121fb7192cc88
     environment:
       NEO4J_AUTH: ${NEO4J_USER}/${NEO4J_PASSWORD}
       NEO4J_server_memory_heap_initial__size: 256m

@@ -1,5 +1,5 @@
 # Build context: repo root (see infra/docker-compose.yml).
-FROM node:24-slim AS build
+FROM node:24-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS build
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH
 RUN corepack enable
 WORKDIR /repo
@@ -12,7 +12,7 @@ RUN pnpm --filter @lawvault/api exec prisma generate \
  && pnpm --filter @lawvault/api build \
  && pnpm --filter @lawvault/api deploy --prod --legacy /out
 
-FROM node:24-slim
+FROM node:24-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build /out/node_modules ./node_modules
