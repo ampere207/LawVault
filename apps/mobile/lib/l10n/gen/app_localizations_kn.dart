@@ -726,7 +726,8 @@ class AppLocalizationsKn extends AppLocalizations {
   String get alertKindDivergence => 'ಲೆಡ್ಜರ್ ಮತ್ತು ಡೇಟಾಬೇಸ್ ಹೊಂದಿಕೆಯಾಗುತ್ತಿಲ್ಲ';
 
   @override
-  String get alertKindMalware => 'Malware scanner flagged an upload';
+  String get alertKindMalware =>
+      'ಮಾಲ್‌ವೇರ್ ಸ್ಕ್ಯಾನರ್ ಒಂದು ಅಪ್‌ಲೋಡ್ ಅನ್ನು ಗುರುತಿಸಿದೆ';
 
   @override
   String get legalSearchLabel => 'ಪದಗಳು ಅಥವಾ ಉಲ್ಲೇಖ (ಉದಾ. BSA 63)';
