@@ -8,6 +8,8 @@ export class Problem extends HttpException {
     title: string,
     readonly detail?: string,
     readonly extra?: Record<string, unknown>,
+    /** Response headers the status needs (e.g. Content-Range on 416). Never secrets. */
+    readonly headers?: Record<string, string>,
   ) {
     super(title, status);
   }

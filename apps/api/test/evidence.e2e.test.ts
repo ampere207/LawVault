@@ -290,10 +290,52 @@ describe('web upload → encrypted on both backends → verified read', () => {
     expect(content.headers['x-served-from']).toBe('IPFS');
     expect(content.headers['cache-control']).toBe('no-store');
     expect(sha(content.rawPayload)).toBe(sha(bytes));
+    expect(content.headers['accept-ranges']).toBe('bytes');
+    expect(content.headers.etag).toBe(`"${sha(bytes)}"`);
     const access = await env.db.integrityCheck.findMany({
       where: { evidenceId, trigger: 'ON_ACCESS' },
     });
     expect(access.map((a) => a.result)).toEqual(['PASS']);
+
+    // Ranges (video seeking): exact bytes after the same full verification; bad ranges never release the key.
+    const url = `/evidence/${evidenceId}/content`;
+    const part = await call('meera.investigator', 'GET', url, undefined, {
+      range: 'bytes=1000-1063',
+    });
+    expect(part.statusCode).toBe(206);
+    expect(part.headers['content-range']).toBe(`bytes 1000-1063/${bytes.length}`);
+    expect(part.headers['content-length']).toBe('64');
+    expect(part.rawPayload.equals(bytes.subarray(1000, 1064))).toBe(true);
+    expect(part.headers['x-evidence-sha256']).toBe(sha(bytes));
+
+    const tail = await call('meera.investigator', 'GET', url, undefined, { range: 'bytes=-10' });
+    expect(tail.statusCode).toBe(206);
+    expect(tail.rawPayload.equals(bytes.subarray(bytes.length - 10))).toBe(true);
+
+    const stale = await call('meera.investigator', 'GET', url, undefined, {
+      range: 'bytes=0-9',
+      'if-range': '"not-this-file"',
+    });
+    expect(stale.statusCode).toBe(200);
+    expect(sha(stale.rawPayload)).toBe(sha(bytes));
+
+    const releasesBefore = await env.db.auditEvent.count({
+      where: { caseId: c.id, action: 'KEY_RELEASE' },
+    });
+    const past = await call('meera.investigator', 'GET', url, undefined, {
+      range: `bytes=${bytes.length}-`,
+    });
+    expect(past.statusCode).toBe(416);
+    expect(past.json<{ code: string }>().code).toBe('RANGE_NOT_SATISFIABLE');
+    expect(past.headers['content-range']).toBe(`bytes */${bytes.length}`);
+    expect(await env.db.auditEvent.count({ where: { caseId: c.id, action: 'KEY_RELEASE' } })).toBe(
+      releasesBefore,
+    );
+    expect(
+      (await env.db.integrityCheck.findMany({ where: { evidenceId, trigger: 'ON_ACCESS' } })).map(
+        (a) => a.result,
+      ),
+    ).toEqual(['PASS', 'PASS', 'PASS', 'PASS']);
   });
 
   it('resumes: HEAD reports what the server has; a wrong offset is refused', async () => {

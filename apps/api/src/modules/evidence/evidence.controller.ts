@@ -41,12 +41,26 @@ export class EvidenceController {
     @Res() reply: FastifyReply,
   ) {
     const { id } = parse(evidenceRoutes.content.params, params);
-    const c = await this.evidence.content(actor, id, reqMeta(req));
+    const header = (name: string) => {
+      const v = req.headers[name];
+      return Array.isArray(v) ? v[0] : v;
+    };
+    const c = await this.evidence.content(actor, id, reqMeta(req), {
+      header: header('range'),
+      ifRange: header('if-range'),
+    });
+    if (c.range)
+      void reply
+        .status(206)
+        .header('content-range', `bytes ${c.range.start}-${c.range.end}/${c.size}`);
     return reply
       .headers({
         'content-type': c.mimeType,
-        'content-length': String(c.size),
+        'content-length': String(c.range ? c.range.end - c.range.start + 1 : c.size),
         'content-disposition': `inline; ${dispositionName(c.filename)}`,
+        // The fingerprint names the bytes exactly, so it is a strong validator for If-Range.
+        'accept-ranges': 'bytes',
+        etag: c.etag,
         'cache-control': 'no-store',
         'x-content-type-options': 'nosniff',
         'content-security-policy': "default-src 'none'; sandbox",

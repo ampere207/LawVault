@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { parseRange, sliceStream } from './range';
 import { typeAgrees } from './sniff';
 import type { z } from 'zod';
 import { Problem, problems } from '../../common/problem';
@@ -356,7 +357,16 @@ export class EvidenceService {
    * Verify-then-serve. Returns the plaintext stream of the first copy that fully verified, plus the facts the
    * controller sends as headers. Blocks content when no copy verifies.
    */
-  async content(actor: Actor, id: string, meta: Meta) {
+  /**
+   * Decrypted original bytes, or one byte range of them (`range` = the request's Range and If-Range headers).
+   * The whole stored copy is verified before anything is sent, also for a range.
+   */
+  async content(
+    actor: Actor,
+    id: string,
+    meta: Meta,
+    range: { header?: string; ifRange?: string } = {},
+  ) {
     const { ev, ctx, target } = await this.load(actor, id);
     await this.access.enforce(actor, 'evidence.viewContent', ctx, target, meta);
     if (ev.status === 'DISPOSED') throw new Problem(410, 'DISPOSED', 'Evidence was disposed');
@@ -366,6 +376,18 @@ export class EvidenceService {
         'INTEGRITY_MISMATCH',
         'Integrity check failed',
         'No stored copy matches the registered fingerprint. Content is blocked; run a verification.',
+      );
+    const size = Number(ev.sizeBytes);
+    const etag = `"${ev.sha256}"`;
+    const asked = parseRange(range.header, size, etag, range.ifRange);
+    if (asked === 'unsatisfiable')
+      throw new Problem(
+        416,
+        'RANGE_NOT_SATISFIABLE',
+        'Range not satisfiable',
+        `The file is ${size} bytes.`,
+        undefined,
+        { 'content-range': `bytes */${size}` },
       );
     const dek = await this.releaseKey(actor, ev, 'VIEW_CONTENT', meta);
     const opened = await this.vault.openVerified(ev, dek);
@@ -402,9 +424,11 @@ export class EvidenceService {
       ...meta,
     });
     return {
-      stream: opened.stream,
+      stream: asked ? sliceStream(opened.stream, asked) : opened.stream,
+      range: asked,
       mimeType: ev.mimeType,
-      size: Number(ev.sizeBytes),
+      size,
+      etag,
       sha256: ev.sha256,
       servedFrom: opened.served.backend,
       filename: ev.originalFilename,

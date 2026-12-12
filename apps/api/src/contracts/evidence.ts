@@ -201,7 +201,9 @@ export const evidenceRoutes = {
     path: '/evidence/{id}/content',
     summary:
       'Decrypted original bytes. Served only after the stored copy fully verifies (primary, else replica); ' +
-      'X-Evidence-Sha256 carries the registered fingerprint for client-side re-hashing.',
+      'X-Evidence-Sha256 carries the registered fingerprint for client-side re-hashing (of the whole file). ' +
+      'A single `Range: bytes=…` is answered with 206 and Content-Range after the same full verification ' +
+      '(If-Range with the ETag is honoured; other range forms get the whole file); a start past the end is 416.',
     tags: ['evidence'],
     auth: true,
     params: IdParams,
@@ -213,6 +215,7 @@ export const evidenceRoutes = {
       'INTEGRITY_MISMATCH',
       'STORAGE_UNAVAILABLE',
       'KEY_UNAVAILABLE',
+      'RANGE_NOT_SATISFIABLE',
     ],
   }),
   verify: route({

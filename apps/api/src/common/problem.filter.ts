@@ -58,6 +58,7 @@ export class ProblemFilter implements ExceptionFilter {
       body.code = exception.code;
       if (exception.detail) body.detail = exception.detail;
       Object.assign(body, exception.extra ?? {});
+      if (exception.headers) void reply.headers(exception.headers);
     } else if (status === 429) {
       body.code = 'RATE_LIMITED';
     }

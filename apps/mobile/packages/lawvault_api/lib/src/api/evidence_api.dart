@@ -294,7 +294,7 @@ class EvidenceApi {
     );
   }
 
-  /// Decrypted original bytes. Served only after the stored copy fully verifies (primary, else replica); X-Evidence-Sha256 carries the registered fingerprint for client-side re-hashing.
+  /// Decrypted original bytes. Served only after the stored copy fully verifies (primary, else replica); X-Evidence-Sha256 carries the registered fingerprint for client-side re-hashing (of the whole file). A single &#x60;Range: bytes&#x3D;…&#x60; is answered with 206 and Content-Range after the same full verification (If-Range with the ETag is honoured; other range forms get the whole file); a start past the end is 416.
   ///
   ///
   /// Parameters:
