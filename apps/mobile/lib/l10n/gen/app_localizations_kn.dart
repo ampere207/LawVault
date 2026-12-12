@@ -964,4 +964,32 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get errKeyInvalid => 'ಸರ್ವರ್ ಈ ಫೋನ್‌ನ ಕೀಯನ್ನು ಸ್ವೀಕರಿಸಲಿಲ್ಲ.';
+
+  @override
+  String get captureTaskLabel => 'ಕಾರ್ಯ (ಐಚ್ಛಿಕ)';
+
+  @override
+  String get captureNoTask => 'ಯಾವುದೇ ಕಾರ್ಯ ಇಲ್ಲ';
+
+  @override
+  String get captureTaskNeedsEnrolment =>
+      'ದಾಖಲೆಯನ್ನು ನಿಮ್ಮ ಕಾರ್ಯಕ್ಕೆ ಜೋಡಿಸಲು ಈ ಫೋನ್ ಅನ್ನು (ನಾನು) ನಲ್ಲಿ ನೋಂದಾಯಿಸಿ.';
+
+  @override
+  String get tasksDoneQueued =>
+      'ಈ ಫೋನ್‌ನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ. ನೆಟ್‌ವರ್ಕ್ ಸಿಕ್ಕಾಗ ಪೂರ್ಣಗೊಂಡಿದೆ ಎಂದು ಗುರುತಿಸಲಾಗುತ್ತದೆ.';
+
+  @override
+  String get taskDoneWaiting => 'ಈ ಫೋನ್‌ನಲ್ಲಿ ಪೂರ್ಣ, ಸಿಂಕ್‌ಗಾಗಿ ಕಾಯುತ್ತಿದೆ';
+
+  @override
+  String taskDoneRefused(String reason) {
+    return 'ಪೂರ್ಣಗೊಂಡಿದೆ ಎಂದು ಗುರುತಿಸಲಾಗಿಲ್ಲ: $reason';
+  }
+
+  @override
+  String get dismiss => 'ವಜಾಗೊಳಿಸಿ';
+
+  @override
+  String get errTaskCancelled => 'ಈ ಕಾರ್ಯವನ್ನು ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ.';
 }

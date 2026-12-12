@@ -175,6 +175,8 @@ class CaptureRepository implements SyncTransport {
           'captureId': captureId,
           'deviceId': deviceId,
           'caseId': caseId,
+          // The server checks this against the signed manifest's task.
+          if (manifest['taskId'] != null) 'taskId': manifest['taskId'],
           'manifest': manifest,
           'manifestSignature': signature,
         },
@@ -256,6 +258,16 @@ class CaptureRepository implements SyncTransport {
       () => _api.getEvidenceApi().getEvidence(id: evidenceId),
     );
     return (code: e.code, onLedger: e.onLedger);
+  }
+
+  @override
+  Future<void> completeTask(String taskId) async {
+    await _call(
+      () => _api.getTasksApi().completeTask(
+        id: taskId,
+        completeTaskRequest: CompleteTaskRequest(),
+      ),
+    );
   }
 }
 

@@ -459,5 +459,20 @@
   "errUnauthenticated": "Sign in again to capture.",
   "errStoreFailed": "The server could not store this capture.",
   "errEnrollCodeInvalid": "That code is not valid. Codes are single use and expire; ask for a new one.",
-  "errKeyInvalid": "The server did not accept this phone’s key."
+  "errKeyInvalid": "The server did not accept this phone’s key.",
+  "captureTaskLabel": "Task (optional)",
+  "captureNoTask": "No task",
+  "captureTaskNeedsEnrolment": "Enrol this phone (Me) to link a capture to one of your tasks.",
+  "tasksDoneQueued": "Saved on this phone. It will be marked done when there is a network.",
+  "taskDoneWaiting": "Done on this phone, waiting to sync",
+  "taskDoneRefused": "Not marked done: {reason}",
+  "@taskDoneRefused": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "dismiss": "Dismiss",
+  "errTaskCancelled": "This task was cancelled."
 }

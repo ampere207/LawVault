@@ -11,6 +11,7 @@ import 'package:lawvault_mobile/features/auth/application/auth_controller.dart';
 import 'package:lawvault_mobile/features/auth/data/auth_repository.dart';
 import 'package:lawvault_mobile/features/capture/data/capture_repository.dart';
 import 'package:lawvault_mobile/features/copilot/presentation/copilot_sheet.dart';
+import 'package:lawvault_mobile/features/queue/application/queue_providers.dart';
 import 'package:lawvault_mobile/features/tasks/data/my_tasks.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -164,18 +165,19 @@ class _TaskCardState extends ConsumerState<_TaskCard> {
       _error = null;
     });
     try {
-      await ref
-          .read(apiProvider)
-          .getTasksApi()
-          .completeTask(
-            id: widget.task.id,
-            completeTaskRequest: CompleteTaskRequest(),
-          );
+      // Kept on the phone first, so a press with no signal is not lost; sent now if a network is there.
+      final sent = await ref
+          .read(syncControllerProvider.notifier)
+          .markTaskDone(widget.task.id);
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(context.l10n.tasksDone)));
-      ref.invalidate(myTasksProvider);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            sent ? context.l10n.tasksDone : context.l10n.tasksDoneQueued,
+          ),
+        ),
+      );
+      if (sent) ref.invalidate(myTasksProvider);
     } on Object catch (e) {
       if (mounted) setState(() => _error = _failure(context, e));
     } finally {
@@ -195,6 +197,7 @@ class _TaskCardState extends ConsumerState<_TaskCard> {
     final l = context.l10n;
     final t = widget.task;
     final open = t.status == TaskStatus.OPEN;
+    final pending = ref.watch(taskCompletionsProvider).value?[t.id];
     final state = widget.overdue
         ? l.taskStatusOverdue
         : switch (t.status) {
@@ -254,7 +257,44 @@ class _TaskCardState extends ConsumerState<_TaskCard> {
                 label: Text(l.taskAskCopilot),
               ),
             ),
-          if (open && t.can.complete)
+          if (open && pending != null && !pending.refused)
+            Row(
+              spacing: LvSpace.s2,
+              children: [
+                Icon(LucideIcons.cloudUpload, size: 16, color: lv.statePending),
+                Expanded(
+                  child: Text(
+                    l.taskDoneWaiting,
+                    style: LvType.bodyS.copyWith(color: lv.statePending),
+                  ),
+                ),
+              ],
+            )
+          else if (open && pending != null && pending.refused)
+            Row(
+              spacing: LvSpace.s2,
+              children: [
+                Expanded(
+                  child: Text(
+                    l.taskDoneRefused(
+                      failureText(
+                        l,
+                        pending.lastErrorCode,
+                        pending.lastErrorCode ?? '',
+                      ),
+                    ),
+                    style: LvType.bodyS.copyWith(color: lv.stateMismatch),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => ref
+                      .read(syncControllerProvider.notifier)
+                      .dismissTaskDone(t.id),
+                  child: Text(l.dismiss),
+                ),
+              ],
+            )
+          else if (open && t.can.complete)
             Align(
               alignment: Alignment.centerLeft,
               child: FilledButton(

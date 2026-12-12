@@ -81,6 +81,23 @@ final queueItemsProvider = StreamProvider<List<Capture>>((ref) async* {
   yield* db.watchAll();
 });
 
+/// "Done" requests waiting on this phone, by task id.
+final StreamProvider<Map<String, TaskCompletion>> taskCompletionsProvider =
+    StreamProvider<Map<String, TaskCompletion>>((ref) async* {
+      final db = await ref.watch(queueDbProvider.future);
+      yield* db.watchCompletions().map(
+        (rows) => {for (final r in rows) r.taskId: r},
+      );
+    });
+
+/// Whether this phone is enrolled for the signed-in user (local check, works offline).
+final FutureProvider<bool> phoneEnrolledProvider =
+    FutureProvider.autoDispose<bool>((ref) async {
+      final userId = ref.watch(authControllerProvider).user?.id;
+      if (userId == null) return false;
+      return await ref.watch(deviceEnrolmentProvider).deviceId(userId) != null;
+    });
+
 /// Live upload progress (bytes the server holds) per capture.
 final uploadProgressProvider = StreamProvider<Map<String, double>>((
   ref,
@@ -201,6 +218,7 @@ class SyncController extends Notifier<SyncStatus> {
     required CachedCase forCase,
     required String title,
     required String captureMode,
+    String? taskId,
     void Function(double)? onSealing,
   }) async {
     final user = ref.read(authControllerProvider).user;
@@ -245,7 +263,7 @@ class SyncController extends Notifier<SyncStatus> {
         'deviceId': deviceId,
         'userId': user.id,
         'caseId': forCase.id,
-        'taskId': null,
+        'taskId': taskId,
         'file': {
           'sha256': sealed.sha256,
           'sizeBytes': sealed.size,
@@ -282,6 +300,8 @@ class SyncController extends Notifier<SyncStatus> {
             mimeType: mime,
             sizeBytes: sealed.size,
             sha256: sealed.sha256,
+            // Only a signed capture carries its task to the server; an unsigned one is not linked.
+            taskId: Value(signature == null ? null : taskId),
             manifestJson: Value(manifestJson),
             signatureB64: Value(signature),
             state: QueueState.queued,
@@ -294,6 +314,19 @@ class SyncController extends Notifier<SyncStatus> {
     unawaited(syncNow());
     return id;
   }
+
+  /// "Mark done": kept on the phone and sent when there is a network and none of the task's captures are still
+  /// on their way. Returns true when the server has already accepted it.
+  Future<bool> markTaskDone(String taskId) async {
+    final db = await ref.read(queueDbProvider.future);
+    await db.addCompletion(taskId, DateTime.now());
+    await syncNow();
+    return !(await db.watchCompletions().first).any((t) => t.taskId == taskId);
+  }
+
+  /// Drops a refused "done" so the task shows as it is on the server.
+  Future<void> dismissTaskDone(String taskId) async =>
+      await (await ref.read(queueDbProvider.future)).removeCompletion(taskId);
 
   /// A recent GPS fix within 8 s, or null (missing GPS never blocks capture).
   Future<Map<String, Object?>?> _location() async {

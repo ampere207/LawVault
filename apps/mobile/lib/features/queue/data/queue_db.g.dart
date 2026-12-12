@@ -2288,6 +2288,445 @@ class CachedTasksCompanion extends UpdateCompanion<CachedTask> {
   }
 }
 
+class $TaskCompletionsTable extends TaskCompletions
+    with TableInfo<$TaskCompletionsTable, TaskCompletion> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TaskCompletionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _taskIdMeta = const VerificationMeta('taskId');
+  @override
+  late final GeneratedColumn<String> taskId = GeneratedColumn<String>(
+    'task_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _requestedAtMeta = const VerificationMeta(
+    'requestedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> requestedAt = GeneratedColumn<DateTime>(
+    'requested_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _attemptsMeta = const VerificationMeta(
+    'attempts',
+  );
+  @override
+  late final GeneratedColumn<int> attempts = GeneratedColumn<int>(
+    'attempts',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _lastErrorCodeMeta = const VerificationMeta(
+    'lastErrorCode',
+  );
+  @override
+  late final GeneratedColumn<String> lastErrorCode = GeneratedColumn<String>(
+    'last_error_code',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _refusedMeta = const VerificationMeta(
+    'refused',
+  );
+  @override
+  late final GeneratedColumn<bool> refused = GeneratedColumn<bool>(
+    'refused',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("refused" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _nextAttemptAtMeta = const VerificationMeta(
+    'nextAttemptAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> nextAttemptAt =
+      GeneratedColumn<DateTime>(
+        'next_attempt_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: true,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    taskId,
+    requestedAt,
+    attempts,
+    lastErrorCode,
+    refused,
+    nextAttemptAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'task_completions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TaskCompletion> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('task_id')) {
+      context.handle(
+        _taskIdMeta,
+        taskId.isAcceptableOrUnknown(data['task_id']!, _taskIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_taskIdMeta);
+    }
+    if (data.containsKey('requested_at')) {
+      context.handle(
+        _requestedAtMeta,
+        requestedAt.isAcceptableOrUnknown(
+          data['requested_at']!,
+          _requestedAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_requestedAtMeta);
+    }
+    if (data.containsKey('attempts')) {
+      context.handle(
+        _attemptsMeta,
+        attempts.isAcceptableOrUnknown(data['attempts']!, _attemptsMeta),
+      );
+    }
+    if (data.containsKey('last_error_code')) {
+      context.handle(
+        _lastErrorCodeMeta,
+        lastErrorCode.isAcceptableOrUnknown(
+          data['last_error_code']!,
+          _lastErrorCodeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('refused')) {
+      context.handle(
+        _refusedMeta,
+        refused.isAcceptableOrUnknown(data['refused']!, _refusedMeta),
+      );
+    }
+    if (data.containsKey('next_attempt_at')) {
+      context.handle(
+        _nextAttemptAtMeta,
+        nextAttemptAt.isAcceptableOrUnknown(
+          data['next_attempt_at']!,
+          _nextAttemptAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_nextAttemptAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {taskId};
+  @override
+  TaskCompletion map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TaskCompletion(
+      taskId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}task_id'],
+      )!,
+      requestedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}requested_at'],
+      )!,
+      attempts: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}attempts'],
+      )!,
+      lastErrorCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_error_code'],
+      ),
+      refused: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}refused'],
+      )!,
+      nextAttemptAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}next_attempt_at'],
+      )!,
+    );
+  }
+
+  @override
+  $TaskCompletionsTable createAlias(String alias) {
+    return $TaskCompletionsTable(attachedDatabase, alias);
+  }
+}
+
+class TaskCompletion extends DataClass implements Insertable<TaskCompletion> {
+  final String taskId;
+  final DateTime requestedAt;
+  final int attempts;
+  final String? lastErrorCode;
+
+  /// The server refused for a reason a retry cannot fix (task cancelled, no permission): shown, not retried.
+  final bool refused;
+  final DateTime nextAttemptAt;
+  const TaskCompletion({
+    required this.taskId,
+    required this.requestedAt,
+    required this.attempts,
+    this.lastErrorCode,
+    required this.refused,
+    required this.nextAttemptAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['task_id'] = Variable<String>(taskId);
+    map['requested_at'] = Variable<DateTime>(requestedAt);
+    map['attempts'] = Variable<int>(attempts);
+    if (!nullToAbsent || lastErrorCode != null) {
+      map['last_error_code'] = Variable<String>(lastErrorCode);
+    }
+    map['refused'] = Variable<bool>(refused);
+    map['next_attempt_at'] = Variable<DateTime>(nextAttemptAt);
+    return map;
+  }
+
+  TaskCompletionsCompanion toCompanion(bool nullToAbsent) {
+    return TaskCompletionsCompanion(
+      taskId: Value(taskId),
+      requestedAt: Value(requestedAt),
+      attempts: Value(attempts),
+      lastErrorCode: lastErrorCode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastErrorCode),
+      refused: Value(refused),
+      nextAttemptAt: Value(nextAttemptAt),
+    );
+  }
+
+  factory TaskCompletion.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TaskCompletion(
+      taskId: serializer.fromJson<String>(json['taskId']),
+      requestedAt: serializer.fromJson<DateTime>(json['requestedAt']),
+      attempts: serializer.fromJson<int>(json['attempts']),
+      lastErrorCode: serializer.fromJson<String?>(json['lastErrorCode']),
+      refused: serializer.fromJson<bool>(json['refused']),
+      nextAttemptAt: serializer.fromJson<DateTime>(json['nextAttemptAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'taskId': serializer.toJson<String>(taskId),
+      'requestedAt': serializer.toJson<DateTime>(requestedAt),
+      'attempts': serializer.toJson<int>(attempts),
+      'lastErrorCode': serializer.toJson<String?>(lastErrorCode),
+      'refused': serializer.toJson<bool>(refused),
+      'nextAttemptAt': serializer.toJson<DateTime>(nextAttemptAt),
+    };
+  }
+
+  TaskCompletion copyWith({
+    String? taskId,
+    DateTime? requestedAt,
+    int? attempts,
+    Value<String?> lastErrorCode = const Value.absent(),
+    bool? refused,
+    DateTime? nextAttemptAt,
+  }) => TaskCompletion(
+    taskId: taskId ?? this.taskId,
+    requestedAt: requestedAt ?? this.requestedAt,
+    attempts: attempts ?? this.attempts,
+    lastErrorCode: lastErrorCode.present
+        ? lastErrorCode.value
+        : this.lastErrorCode,
+    refused: refused ?? this.refused,
+    nextAttemptAt: nextAttemptAt ?? this.nextAttemptAt,
+  );
+  TaskCompletion copyWithCompanion(TaskCompletionsCompanion data) {
+    return TaskCompletion(
+      taskId: data.taskId.present ? data.taskId.value : this.taskId,
+      requestedAt: data.requestedAt.present
+          ? data.requestedAt.value
+          : this.requestedAt,
+      attempts: data.attempts.present ? data.attempts.value : this.attempts,
+      lastErrorCode: data.lastErrorCode.present
+          ? data.lastErrorCode.value
+          : this.lastErrorCode,
+      refused: data.refused.present ? data.refused.value : this.refused,
+      nextAttemptAt: data.nextAttemptAt.present
+          ? data.nextAttemptAt.value
+          : this.nextAttemptAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TaskCompletion(')
+          ..write('taskId: $taskId, ')
+          ..write('requestedAt: $requestedAt, ')
+          ..write('attempts: $attempts, ')
+          ..write('lastErrorCode: $lastErrorCode, ')
+          ..write('refused: $refused, ')
+          ..write('nextAttemptAt: $nextAttemptAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    taskId,
+    requestedAt,
+    attempts,
+    lastErrorCode,
+    refused,
+    nextAttemptAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TaskCompletion &&
+          other.taskId == this.taskId &&
+          other.requestedAt == this.requestedAt &&
+          other.attempts == this.attempts &&
+          other.lastErrorCode == this.lastErrorCode &&
+          other.refused == this.refused &&
+          other.nextAttemptAt == this.nextAttemptAt);
+}
+
+class TaskCompletionsCompanion extends UpdateCompanion<TaskCompletion> {
+  final Value<String> taskId;
+  final Value<DateTime> requestedAt;
+  final Value<int> attempts;
+  final Value<String?> lastErrorCode;
+  final Value<bool> refused;
+  final Value<DateTime> nextAttemptAt;
+  final Value<int> rowid;
+  const TaskCompletionsCompanion({
+    this.taskId = const Value.absent(),
+    this.requestedAt = const Value.absent(),
+    this.attempts = const Value.absent(),
+    this.lastErrorCode = const Value.absent(),
+    this.refused = const Value.absent(),
+    this.nextAttemptAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TaskCompletionsCompanion.insert({
+    required String taskId,
+    required DateTime requestedAt,
+    this.attempts = const Value.absent(),
+    this.lastErrorCode = const Value.absent(),
+    this.refused = const Value.absent(),
+    required DateTime nextAttemptAt,
+    this.rowid = const Value.absent(),
+  }) : taskId = Value(taskId),
+       requestedAt = Value(requestedAt),
+       nextAttemptAt = Value(nextAttemptAt);
+  static Insertable<TaskCompletion> custom({
+    Expression<String>? taskId,
+    Expression<DateTime>? requestedAt,
+    Expression<int>? attempts,
+    Expression<String>? lastErrorCode,
+    Expression<bool>? refused,
+    Expression<DateTime>? nextAttemptAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (taskId != null) 'task_id': taskId,
+      if (requestedAt != null) 'requested_at': requestedAt,
+      if (attempts != null) 'attempts': attempts,
+      if (lastErrorCode != null) 'last_error_code': lastErrorCode,
+      if (refused != null) 'refused': refused,
+      if (nextAttemptAt != null) 'next_attempt_at': nextAttemptAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TaskCompletionsCompanion copyWith({
+    Value<String>? taskId,
+    Value<DateTime>? requestedAt,
+    Value<int>? attempts,
+    Value<String?>? lastErrorCode,
+    Value<bool>? refused,
+    Value<DateTime>? nextAttemptAt,
+    Value<int>? rowid,
+  }) {
+    return TaskCompletionsCompanion(
+      taskId: taskId ?? this.taskId,
+      requestedAt: requestedAt ?? this.requestedAt,
+      attempts: attempts ?? this.attempts,
+      lastErrorCode: lastErrorCode ?? this.lastErrorCode,
+      refused: refused ?? this.refused,
+      nextAttemptAt: nextAttemptAt ?? this.nextAttemptAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (taskId.present) {
+      map['task_id'] = Variable<String>(taskId.value);
+    }
+    if (requestedAt.present) {
+      map['requested_at'] = Variable<DateTime>(requestedAt.value);
+    }
+    if (attempts.present) {
+      map['attempts'] = Variable<int>(attempts.value);
+    }
+    if (lastErrorCode.present) {
+      map['last_error_code'] = Variable<String>(lastErrorCode.value);
+    }
+    if (refused.present) {
+      map['refused'] = Variable<bool>(refused.value);
+    }
+    if (nextAttemptAt.present) {
+      map['next_attempt_at'] = Variable<DateTime>(nextAttemptAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TaskCompletionsCompanion(')
+          ..write('taskId: $taskId, ')
+          ..write('requestedAt: $requestedAt, ')
+          ..write('attempts: $attempts, ')
+          ..write('lastErrorCode: $lastErrorCode, ')
+          ..write('refused: $refused, ')
+          ..write('nextAttemptAt: $nextAttemptAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$QueueDb extends GeneratedDatabase {
   _$QueueDb(QueryExecutor e) : super(e);
   $QueueDbManager get managers => $QueueDbManager(this);
@@ -2295,6 +2734,9 @@ abstract class _$QueueDb extends GeneratedDatabase {
   late final $SyncLogTable syncLog = $SyncLogTable(this);
   late final $CachedCasesTable cachedCases = $CachedCasesTable(this);
   late final $CachedTasksTable cachedTasks = $CachedTasksTable(this);
+  late final $TaskCompletionsTable taskCompletions = $TaskCompletionsTable(
+    this,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2304,6 +2746,7 @@ abstract class _$QueueDb extends GeneratedDatabase {
     syncLog,
     cachedCases,
     cachedTasks,
+    taskCompletions,
   ];
 }
 
@@ -3460,6 +3903,240 @@ typedef $$CachedTasksTableProcessedTableManager =
       CachedTask,
       PrefetchHooks Function()
     >;
+typedef $$TaskCompletionsTableCreateCompanionBuilder =
+    TaskCompletionsCompanion Function({
+      required String taskId,
+      required DateTime requestedAt,
+      Value<int> attempts,
+      Value<String?> lastErrorCode,
+      Value<bool> refused,
+      required DateTime nextAttemptAt,
+      Value<int> rowid,
+    });
+typedef $$TaskCompletionsTableUpdateCompanionBuilder =
+    TaskCompletionsCompanion Function({
+      Value<String> taskId,
+      Value<DateTime> requestedAt,
+      Value<int> attempts,
+      Value<String?> lastErrorCode,
+      Value<bool> refused,
+      Value<DateTime> nextAttemptAt,
+      Value<int> rowid,
+    });
+
+class $$TaskCompletionsTableFilterComposer
+    extends Composer<_$QueueDb, $TaskCompletionsTable> {
+  $$TaskCompletionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get taskId => $composableBuilder(
+    column: $table.taskId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get requestedAt => $composableBuilder(
+    column: $table.requestedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get attempts => $composableBuilder(
+    column: $table.attempts,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastErrorCode => $composableBuilder(
+    column: $table.lastErrorCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get refused => $composableBuilder(
+    column: $table.refused,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get nextAttemptAt => $composableBuilder(
+    column: $table.nextAttemptAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TaskCompletionsTableOrderingComposer
+    extends Composer<_$QueueDb, $TaskCompletionsTable> {
+  $$TaskCompletionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get taskId => $composableBuilder(
+    column: $table.taskId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get requestedAt => $composableBuilder(
+    column: $table.requestedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get attempts => $composableBuilder(
+    column: $table.attempts,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastErrorCode => $composableBuilder(
+    column: $table.lastErrorCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get refused => $composableBuilder(
+    column: $table.refused,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get nextAttemptAt => $composableBuilder(
+    column: $table.nextAttemptAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TaskCompletionsTableAnnotationComposer
+    extends Composer<_$QueueDb, $TaskCompletionsTable> {
+  $$TaskCompletionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get taskId =>
+      $composableBuilder(column: $table.taskId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get requestedAt => $composableBuilder(
+    column: $table.requestedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get attempts =>
+      $composableBuilder(column: $table.attempts, builder: (column) => column);
+
+  GeneratedColumn<String> get lastErrorCode => $composableBuilder(
+    column: $table.lastErrorCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get refused =>
+      $composableBuilder(column: $table.refused, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get nextAttemptAt => $composableBuilder(
+    column: $table.nextAttemptAt,
+    builder: (column) => column,
+  );
+}
+
+class $$TaskCompletionsTableTableManager
+    extends
+        RootTableManager<
+          _$QueueDb,
+          $TaskCompletionsTable,
+          TaskCompletion,
+          $$TaskCompletionsTableFilterComposer,
+          $$TaskCompletionsTableOrderingComposer,
+          $$TaskCompletionsTableAnnotationComposer,
+          $$TaskCompletionsTableCreateCompanionBuilder,
+          $$TaskCompletionsTableUpdateCompanionBuilder,
+          (
+            TaskCompletion,
+            BaseReferences<_$QueueDb, $TaskCompletionsTable, TaskCompletion>,
+          ),
+          TaskCompletion,
+          PrefetchHooks Function()
+        > {
+  $$TaskCompletionsTableTableManager(_$QueueDb db, $TaskCompletionsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TaskCompletionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TaskCompletionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TaskCompletionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> taskId = const Value.absent(),
+                Value<DateTime> requestedAt = const Value.absent(),
+                Value<int> attempts = const Value.absent(),
+                Value<String?> lastErrorCode = const Value.absent(),
+                Value<bool> refused = const Value.absent(),
+                Value<DateTime> nextAttemptAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TaskCompletionsCompanion(
+                taskId: taskId,
+                requestedAt: requestedAt,
+                attempts: attempts,
+                lastErrorCode: lastErrorCode,
+                refused: refused,
+                nextAttemptAt: nextAttemptAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String taskId,
+                required DateTime requestedAt,
+                Value<int> attempts = const Value.absent(),
+                Value<String?> lastErrorCode = const Value.absent(),
+                Value<bool> refused = const Value.absent(),
+                required DateTime nextAttemptAt,
+                Value<int> rowid = const Value.absent(),
+              }) => TaskCompletionsCompanion.insert(
+                taskId: taskId,
+                requestedAt: requestedAt,
+                attempts: attempts,
+                lastErrorCode: lastErrorCode,
+                refused: refused,
+                nextAttemptAt: nextAttemptAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TaskCompletionsTable, TaskCompletion>(table),
+                  BaseReferences<
+                    _$QueueDb,
+                    $TaskCompletionsTable,
+                    TaskCompletion
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TaskCompletionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$QueueDb,
+      $TaskCompletionsTable,
+      TaskCompletion,
+      $$TaskCompletionsTableFilterComposer,
+      $$TaskCompletionsTableOrderingComposer,
+      $$TaskCompletionsTableAnnotationComposer,
+      $$TaskCompletionsTableCreateCompanionBuilder,
+      $$TaskCompletionsTableUpdateCompanionBuilder,
+      (
+        TaskCompletion,
+        BaseReferences<_$QueueDb, $TaskCompletionsTable, TaskCompletion>,
+      ),
+      TaskCompletion,
+      PrefetchHooks Function()
+    >;
 
 class $QueueDbManager {
   final _$QueueDb _db;
@@ -3472,4 +4149,6 @@ class $QueueDbManager {
       $$CachedCasesTableTableManager(_db, _db.cachedCases);
   $$CachedTasksTableTableManager get cachedTasks =>
       $$CachedTasksTableTableManager(_db, _db.cachedTasks);
+  $$TaskCompletionsTableTableManager get taskCompletions =>
+      $$TaskCompletionsTableTableManager(_db, _db.taskCompletions);
 }

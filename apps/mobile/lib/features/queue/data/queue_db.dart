@@ -99,7 +99,24 @@ class CachedTasks extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
-@DriftDatabase(tables: [Captures, SyncLog, CachedCases, CachedTasks])
+/// "Mark done" pressed on this phone, kept until the server accepts it, so it works with no signal (P3.2).
+class TaskCompletions extends Table {
+  TextColumn get taskId => text()();
+  DateTimeColumn get requestedAt => dateTime()();
+  IntColumn get attempts => integer().withDefault(const Constant(0))();
+  TextColumn get lastErrorCode => text().nullable()();
+
+  /// The server refused for a reason a retry cannot fix (task cancelled, no permission): shown, not retried.
+  BoolColumn get refused => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get nextAttemptAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {taskId};
+}
+
+@DriftDatabase(
+  tables: [Captures, SyncLog, CachedCases, CachedTasks, TaskCompletions],
+)
 class QueueDb extends _$QueueDb {
   QueueDb(super.e);
 
@@ -122,14 +139,64 @@ class QueueDb extends _$QueueDb {
   );
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onUpgrade: (m, from, to) async {
       if (from < 2) await m.createTable(cachedTasks);
+      if (from < 3) await m.createTable(taskCompletions);
     },
   );
+
+  Stream<List<TaskCompletion>> watchCompletions() =>
+      select(taskCompletions).watch();
+
+  /// Records "done" for a task; pressing it again keeps the first request.
+  Future<void> addCompletion(String taskId, DateTime now) =>
+      into(taskCompletions).insert(
+        TaskCompletionsCompanion.insert(
+          taskId: taskId,
+          requestedAt: now,
+          nextAttemptAt: now,
+        ),
+        mode: InsertMode.insertOrIgnore,
+      );
+
+  Future<void> removeCompletion(String taskId) =>
+      (delete(taskCompletions)..where((t) => t.taskId.equals(taskId))).go();
+
+  Future<void> patchCompletion(String taskId, TaskCompletionsCompanion c) =>
+      (update(taskCompletions)..where((t) => t.taskId.equals(taskId))).write(c);
+
+  /// Completions to send now. One whose task still has captures on their way waits for them, so the server
+  /// links that evidence to the task when it closes it.
+  Future<List<TaskCompletion>> dueCompletions(DateTime now) async {
+    final rows =
+        await (select(taskCompletions)..where(
+              (t) =>
+                  t.refused.equals(false) &
+                  t.nextAttemptAt.isSmallerOrEqualValue(now),
+            ))
+            .get();
+    if (rows.isEmpty) return rows;
+    final busy =
+        await (selectOnly(captures)
+              ..addColumns([captures.taskId])
+              ..where(
+                captures.taskId.isNotNull() &
+                    captures.state.isNotIn([
+                      QueueState.registered.name,
+                      QueueState.failed.name,
+                    ]),
+              ))
+            .map((r) => r.read(captures.taskId))
+            .get();
+    return [
+      for (final r in rows)
+        if (!busy.contains(r.taskId)) r,
+    ];
+  }
 
   Stream<List<Capture>> watchAll() => (select(
     captures,
@@ -153,12 +220,18 @@ class QueueDb extends _$QueueDb {
             ..orderBy([(c) => OrderingTerm.asc(c.createdAt)]))
           .get();
 
-  Future<int> pendingCount() {
+  /// Captures not yet registered plus "done" requests not yet accepted or refused.
+  Future<int> pendingCount() async {
     final n = captures.captureId.count();
     final q = selectOnly(captures)
       ..addColumns([n])
       ..where(captures.state.isNotIn([QueueState.registered.name]));
-    return q.getSingle().then((row) => row.read(n) ?? 0);
+    final t = taskCompletions.taskId.count();
+    final qt = selectOnly(taskCompletions)
+      ..addColumns([t])
+      ..where(taskCompletions.refused.equals(false));
+    return ((await q.getSingle()).read(n) ?? 0) +
+        ((await qt.getSingle()).read(t) ?? 0);
   }
 
   Future<void> replaceCachedCases(List<CachedCase> rows) =>

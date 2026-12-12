@@ -1743,6 +1743,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The server did not accept this phone’s key.'**
   String get errKeyInvalid;
+
+  /// No description provided for @captureTaskLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Task (optional)'**
+  String get captureTaskLabel;
+
+  /// No description provided for @captureNoTask.
+  ///
+  /// In en, this message translates to:
+  /// **'No task'**
+  String get captureNoTask;
+
+  /// No description provided for @captureTaskNeedsEnrolment.
+  ///
+  /// In en, this message translates to:
+  /// **'Enrol this phone (Me) to link a capture to one of your tasks.'**
+  String get captureTaskNeedsEnrolment;
+
+  /// No description provided for @tasksDoneQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this phone. It will be marked done when there is a network.'**
+  String get tasksDoneQueued;
+
+  /// No description provided for @taskDoneWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Done on this phone, waiting to sync'**
+  String get taskDoneWaiting;
+
+  /// No description provided for @taskDoneRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Not marked done: {reason}'**
+  String taskDoneRefused(String reason);
+
+  /// No description provided for @dismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get dismiss;
+
+  /// No description provided for @errTaskCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'This task was cancelled.'**
+  String get errTaskCancelled;
 }
 
 class _AppLocalizationsDelegate

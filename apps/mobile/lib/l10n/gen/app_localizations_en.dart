@@ -954,4 +954,32 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errKeyInvalid => 'The server did not accept this phone’s key.';
+
+  @override
+  String get captureTaskLabel => 'Task (optional)';
+
+  @override
+  String get captureNoTask => 'No task';
+
+  @override
+  String get captureTaskNeedsEnrolment =>
+      'Enrol this phone (Me) to link a capture to one of your tasks.';
+
+  @override
+  String get tasksDoneQueued =>
+      'Saved on this phone. It will be marked done when there is a network.';
+
+  @override
+  String get taskDoneWaiting => 'Done on this phone, waiting to sync';
+
+  @override
+  String taskDoneRefused(String reason) {
+    return 'Not marked done: $reason';
+  }
+
+  @override
+  String get dismiss => 'Dismiss';
+
+  @override
+  String get errTaskCancelled => 'This task was cancelled.';
 }

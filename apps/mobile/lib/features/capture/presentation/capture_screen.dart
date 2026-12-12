@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:lawvault_api/lawvault_api.dart' show Task, TaskStatus;
 import 'package:lawvault_mobile/app/router.dart';
 import 'package:lawvault_mobile/core/design_system/components/empty_state.dart';
 import 'package:lawvault_mobile/core/design_system/lv_theme.dart';
@@ -12,6 +13,7 @@ import 'package:lawvault_mobile/core/widgets/screen_header.dart';
 import 'package:lawvault_mobile/features/capture/data/capture_repository.dart';
 import 'package:lawvault_mobile/features/queue/application/queue_providers.dart';
 import 'package:lawvault_mobile/features/queue/data/queue_db.dart';
+import 'package:lawvault_mobile/features/tasks/data/my_tasks.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -27,6 +29,7 @@ class CaptureScreen extends ConsumerStatefulWidget {
 class _CaptureScreenState extends ConsumerState<CaptureScreen> {
   final _title = TextEditingController();
   String? _caseId;
+  String? _taskId;
   String? _cameraError;
   bool _busy = false;
   double? _sealing;
@@ -37,7 +40,11 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
     super.dispose();
   }
 
-  Future<void> _capture(List<CachedCase> cases, {required bool video}) async {
+  Future<void> _capture(
+    List<CachedCase> cases, {
+    required bool video,
+    String? taskId,
+  }) async {
     final c = cases.firstWhere((x) => x.id == _caseId);
     setState(() {
       _busy = true;
@@ -63,6 +70,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
             forCase: c,
             title: title,
             captureMode: video ? 'VIDEO' : 'PHOTO',
+            taskId: taskId,
             onSealing: (f) => mounted ? setState(() => _sealing = f) : null,
           );
       _title.clear();
@@ -142,6 +150,20 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
                   ? _caseId
                   : null;
               final ready = selected != null && !_busy;
+              final enrolled = ref.watch(phoneEnrolledProvider).value ?? false;
+              // Open tasks of the chosen case, from the server or the offline copy; none when unavailable.
+              final tasks = selected == null
+                  ? const <Task>[]
+                  : [
+                      for (final x
+                          in ref.watch(myTasksProvider).value?.tasks ??
+                              const <Task>[])
+                        if (x.caseId == selected && x.status == TaskStatus.OPEN)
+                          x,
+                    ];
+              final task = enrolled && tasks.any((x) => x.id == _taskId)
+                  ? _taskId
+                  : null;
               return ListView(
                 padding: const EdgeInsets.all(LvSpace.s6),
                 children: [
@@ -180,8 +202,40 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
                           ),
                         ),
                     ],
-                    onChanged: (v) => setState(() => _caseId = v),
+                    onChanged: (v) => setState(() {
+                      _caseId = v;
+                      _taskId = null;
+                    }),
                   ),
+                  if (tasks.isNotEmpty) ...[
+                    const SizedBox(height: LvSpace.s4),
+                    if (enrolled)
+                      DropdownButtonFormField<String?>(
+                        key: ValueKey('task-$selected'),
+                        initialValue: task,
+                        isExpanded: true,
+                        decoration: InputDecoration(
+                          labelText: t.captureTaskLabel,
+                        ),
+                        items: [
+                          DropdownMenuItem(child: Text(t.captureNoTask)),
+                          for (final x in tasks)
+                            DropdownMenuItem(
+                              value: x.id,
+                              child: Text(
+                                x.title,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                        ],
+                        onChanged: (v) => setState(() => _taskId = v),
+                      )
+                    else
+                      Text(
+                        t.captureTaskNeedsEnrolment,
+                        style: LvType.bodyS.copyWith(color: lv.textSecondary),
+                      ),
+                  ],
                   const SizedBox(height: LvSpace.s4),
                   TextField(
                     controller: _title,
@@ -195,7 +249,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
                       Expanded(
                         child: FilledButton.icon(
                           onPressed: ready
-                              ? () => _capture(list, video: false)
+                              ? () => _capture(list, video: false, taskId: task)
                               : null,
                           icon: const Icon(LucideIcons.camera),
                           label: Text(t.capturePhoto),
@@ -204,7 +258,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
                       Expanded(
                         child: OutlinedButton.icon(
                           onPressed: ready
-                              ? () => _capture(list, video: true)
+                              ? () => _capture(list, video: true, taskId: task)
                               : null,
                           icon: const Icon(LucideIcons.video),
                           label: Text(t.captureVideo),

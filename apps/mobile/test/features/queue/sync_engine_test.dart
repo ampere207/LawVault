@@ -118,6 +118,22 @@ class FakeServer implements SyncTransport {
     _gate();
     return (code: 'LV-$evidenceId', onLedger: true);
   }
+
+  /// Tasks the server marked done, in order of arrival; [refuseTask] answers with that code instead.
+  final List<String> completed = [];
+  String? refuseTask;
+
+  /// Evidence the server had sealed when each task was completed (what it would link).
+  final Map<String, int> sealedAtCompletion = {};
+
+  @override
+  Future<void> completeTask(String taskId) async {
+    _gate();
+    final code = refuseTask;
+    if (code != null) throw CaptureFailure(code, 'refused');
+    if (!completed.contains(taskId)) completed.add(taskId);
+    sealedAtCompletion[taskId] = evidenceOf.length;
+  }
 }
 
 void main() {
@@ -150,7 +166,10 @@ void main() {
     pollEvery: Duration.zero,
   );
 
-  Future<({String id, List<int> plain})> enqueue({bool signed = false}) async {
+  Future<({String id, List<int> plain})> enqueue({
+    bool signed = false,
+    String? taskId,
+  }) async {
     final id = 'cap-${DateTime.now().microsecondsSinceEpoch}';
     final plain = List<int>.generate(10 * 1024 + 77, (i) => (i * 7) % 256);
     final src = File('${dir.path}/$id.jpg')..writeAsBytesSync(plain);
@@ -164,6 +183,7 @@ void main() {
             caseId: 'case-1',
             caseCode: 'LV-C-1',
             title: 'Photo',
+            taskId: Value(taskId),
             filePathEnc: enc.path,
             originalName: '$id.jpg',
             mimeType: 'image/jpeg',
@@ -265,6 +285,78 @@ void main() {
     expect(row.state, QueueState.failed);
     expect(row.lastErrorCode, 'CASE_CLOSED');
     expect(File(row.filePathEnc).existsSync(), isTrue);
+  });
+
+  group('"Mark done" kept on the phone', () {
+    test('pressed offline, sent once after reconnect, then removed', () async {
+      await db.addCompletion('task-1', clock);
+      await db.addCompletion('task-1', clock); // a second press keeps one
+      server.offline = true;
+      await engine().syncOnce();
+      var rows = await db.watchCompletions().first;
+      expect(rows.single.attempts, 1);
+      expect(rows.single.lastErrorCode, 'OFFLINE');
+      expect(rows.single.refused, isFalse);
+      expect(await db.pendingCount(), 1);
+
+      server.offline = false;
+      await engine().syncOnce(); // backoff: not yet due
+      expect(server.completed, isEmpty);
+      later();
+      await engine().syncOnce();
+      expect(server.completed, ['task-1']);
+      rows = await db.watchCompletions().first;
+      expect(rows, isEmpty);
+      expect(await db.pendingCount(), 0);
+    });
+
+    test(
+      "waits for the task's own captures, so the server links their evidence",
+      () async {
+        final c = await enqueue(signed: true, taskId: 'task-1');
+        await db.addCompletion('task-1', clock);
+        server.failAfter = 0; // the declare drops: the capture is not sent yet
+        await engine().syncOnce();
+        expect((await db.byId(c.id))!.state, QueueState.retrying);
+        expect(server.completed, isEmpty);
+        expect(
+          (await db.watchCompletions().first).single.attempts,
+          0,
+          reason: 'held back, not failed',
+        );
+
+        later();
+        await engine().syncOnce();
+        expect((await db.byId(c.id))!.state, QueueState.registered);
+        expect(server.completed, ['task-1']);
+        expect(server.sealedAtCompletion['task-1'], 1);
+      },
+    );
+
+    test('a capture for another task does not hold this one back', () async {
+      await enqueue(signed: true, taskId: 'task-2');
+      await db.addCompletion('task-1', clock);
+      server.offline = true;
+      await engine().syncOnce();
+      expect(await db.dueCompletions(clock), isEmpty, reason: 'in backoff');
+      later();
+      final due = await db.dueCompletions(clock);
+      expect(due.map((d) => d.taskId), ['task-1']);
+    });
+
+    test('a refusal stays visible and is not retried', () async {
+      await db.addCompletion('task-1', clock);
+      server.refuseTask = 'TASK_CANCELLED';
+      await engine().syncOnce();
+      final row = (await db.watchCompletions().first).single;
+      expect(row.refused, isTrue);
+      expect(row.lastErrorCode, 'TASK_CANCELLED');
+      later();
+      expect(await db.dueCompletions(clock), isEmpty);
+      expect(await db.pendingCount(), 0);
+      await db.removeCompletion('task-1');
+      expect(await db.watchCompletions().first, isEmpty);
+    });
   });
 }
 

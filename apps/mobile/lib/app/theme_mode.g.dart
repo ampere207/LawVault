@@ -8,22 +8,22 @@ part of 'theme_mode.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Dark ("Midnight Ledger") is the default; light is "Paper Record" (spec §19.2).
+/// Dark ("Midnight Ledger") is the default; light is "Paper Record" (spec §19.2). The choice is remembered.
 
 @ProviderFor(AppThemeMode)
 final appThemeModeProvider = AppThemeModeProvider._();
 
-/// Dark ("Midnight Ledger") is the default; light is "Paper Record" (spec §19.2).
+/// Dark ("Midnight Ledger") is the default; light is "Paper Record" (spec §19.2). The choice is remembered.
 final class AppThemeModeProvider
     extends $NotifierProvider<AppThemeMode, ThemeMode> {
-  /// Dark ("Midnight Ledger") is the default; light is "Paper Record" (spec §19.2).
+  /// Dark ("Midnight Ledger") is the default; light is "Paper Record" (spec §19.2). The choice is remembered.
   AppThemeModeProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
         name: r'appThemeModeProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -44,9 +44,9 @@ final class AppThemeModeProvider
   }
 }
 
-String _$appThemeModeHash() => r'2e255720929fb717f261d73049aac14a3fce9e87';
+String _$appThemeModeHash() => r'064b9c4457c84bfcce063e166202f53155d75d89';
 
-/// Dark ("Midnight Ledger") is the default; light is "Paper Record" (spec §19.2).
+/// Dark ("Midnight Ledger") is the default; light is "Paper Record" (spec §19.2). The choice is remembered.
 
 abstract class _$AppThemeMode extends $Notifier<ThemeMode> {
   ThemeMode build();

@@ -36,6 +36,7 @@ String failureText(AppLocalizations t, String? code, String fallback) {
     'FAILED' => t.errStoreFailed,
     'ENROLL_CODE_INVALID' => t.errEnrollCodeInvalid,
     'KEY_INVALID' => t.errKeyInvalid,
+    'TASK_CANCELLED' => t.errTaskCancelled,
     _ when c.startsWith('HTTP_5') => t.errServer,
     _ => null,
   };

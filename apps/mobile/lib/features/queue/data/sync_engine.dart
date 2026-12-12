@@ -49,7 +49,20 @@ abstract interface class SyncTransport {
   Future<RemoteUpload> upload(String uploadId);
 
   Future<({String code, bool onLedger})> evidence(String evidenceId);
+
+  /// POST /tasks/:id/complete. Idempotent on the server: a repeat is answered with the task as it is.
+  Future<void> completeTask(String taskId);
 }
+
+/// Refusals of "done" a retry cannot fix.
+const _completionRefusals = {
+  'TASK_CANCELLED',
+  'FORBIDDEN',
+  'HTTP_403',
+  'NOT_FOUND',
+  'HTTP_404',
+  'CASE_CLOSED',
+};
 
 /// Refusals a retry cannot fix: the item stays visible with its reason (spec §12.3).
 const permanentCodes = {
@@ -107,7 +120,33 @@ class SyncEngine {
     for (final item in await db.due(_now())) {
       if (await _one(item)) registered++;
     }
+    await _completions();
     return registered;
+  }
+
+  /// "Mark done" pressed offline. Sent after the captures, and only for tasks none of whose captures are still
+  /// on their way (see [QueueDb.dueCompletions]).
+  Future<void> _completions() async {
+    for (final t in await db.dueCompletions(_now())) {
+      try {
+        await transport.completeTask(t.taskId);
+        await db.removeCompletion(t.taskId);
+        await db.log('task:${t.taskId}', 'TASK_DONE');
+      } on Object catch (e) {
+        final f = CaptureFailure.from(e);
+        final attempts = t.attempts + 1;
+        await db.patchCompletion(
+          t.taskId,
+          TaskCompletionsCompanion(
+            attempts: Value(attempts),
+            lastErrorCode: Value(f.code),
+            refused: Value(_completionRefusals.contains(f.code)),
+            nextAttemptAt: Value(_now().add(_backoff(attempts))),
+          ),
+        );
+        await db.log('task:${t.taskId}', 'ERROR', f.code);
+      }
+    }
   }
 
   Duration _backoff(int attempts) =>

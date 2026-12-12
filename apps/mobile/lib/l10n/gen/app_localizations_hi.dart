@@ -956,4 +956,32 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get errKeyInvalid => 'सर्वर ने इस फ़ोन की कुंजी स्वीकार नहीं की।';
+
+  @override
+  String get captureTaskLabel => 'कार्य (वैकल्पिक)';
+
+  @override
+  String get captureNoTask => 'कोई कार्य नहीं';
+
+  @override
+  String get captureTaskNeedsEnrolment =>
+      'कैप्चर को अपने किसी कार्य से जोड़ने के लिए यह फ़ोन (मैं) से नामांकित करें।';
+
+  @override
+  String get tasksDoneQueued =>
+      'इस फ़ोन पर सहेजा गया। नेटवर्क मिलने पर इसे पूरा चिह्नित किया जाएगा।';
+
+  @override
+  String get taskDoneWaiting => 'इस फ़ोन पर पूरा, सिंक की प्रतीक्षा में';
+
+  @override
+  String taskDoneRefused(String reason) {
+    return 'पूरा चिह्नित नहीं हुआ: $reason';
+  }
+
+  @override
+  String get dismiss => 'हटाएँ';
+
+  @override
+  String get errTaskCancelled => 'यह कार्य रद्द कर दिया गया था।';
 }
