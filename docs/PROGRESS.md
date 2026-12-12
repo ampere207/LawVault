@@ -193,7 +193,8 @@ correlation-train` once per machine before `make ai-worker`.
     tested).
   - Web and portal production builds carry a CSP meta tag. No violations on sign-in, the portal or the P3.4
     screens.
-  - Still open: TLS in dev, image digests, Dependabot, watermarking, retention and crypto-shredding, ClamAV.
+  - Still open: TLS in dev, image digests, Dependabot, watermarking, a retention schedule (needs a legal decision), ClamAV. Legal hold and
+    crypto-shredding were already done in P3.1; the first version of the checklist wrongly listed them as open.
 - **P3.4 browser review (closes that item):** `apps/web/tests/e2e/compliance.spec.ts` renders the Compliance tab
   and the s.63 panel at 1024, 1440 and 1920 px, dark and light, with the API mocked. axe finds no violations, and
   nothing overflows sideways.

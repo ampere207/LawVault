@@ -52,11 +52,12 @@ This covers the local development and demo stack only; it is not an audit of a p
 
 ## Data handling
 
-| Control                                              | Status | Evidence                                                                        |
-| ---------------------------------------------------- | ------ | ------------------------------------------------------------------------------- |
-| Data minimisation on the ledger                      | Done   | The ledger holds IDs, hashes, CIDs and events (spec §4.1–4.2, chaincode tests). |
-| Retention, legal hold, crypto-shredding              | Open   | Policy actions exist; no disposition flow is implemented.                       |
-| Watermarked previews for SEALED and RESTRICTED items | Open   | Not implemented.                                                                |
+| Control                                                                      | Status  | Evidence                                                                                                                                                                                                                                     |
+| ---------------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Data minimisation on the ledger                                              | Done    | The ledger holds IDs, hashes, CIDs and events (spec §4.1–4.2, chaincode tests).                                                                                                                                                              |
+| Legal hold blocks disposition; disposition = crypto-shredding + ledger event | Done    | P3.1: chaincode `DisposeEvidence` is refused under `LEGAL_HOLD` and needs an approved DISPOSITION (two approvers). After `DISPOSED` commits, every wrapped DEK is replaced by `SHREDDED` and content returns 410; the ledger record is kept. |
+| Retention policy documented                                                  | Partial | No retention schedule: it needs a legal decision. The S3 object lock uses `S3_LOCK_DAYS=7`, a development value.                                                                                                                             |
+| Watermarked previews for SEALED and RESTRICTED items                         | Open    | Not implemented.                                                                                                                                                                                                                             |
 
 ## Follow-up
 
