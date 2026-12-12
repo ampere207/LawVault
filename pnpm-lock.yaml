@@ -4,6 +4,10 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+overrides:
+  ws@>=8.0.0 <8.23.0: '>=8.23.0 <9'
+  effect@<=3.22.0: '>=3.22.1 <4'
+
 importers:
 
   .:
@@ -323,7 +327,7 @@ importers:
         version: 19.3.3
       orval:
         specifier: 8.51.0
-        version: 8.51.0(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(effect@3.20.0)(prettier@3.10.1)(valibot@1.4.2(typescript@6.0.3))(zod@4.6.7)
+        version: 8.51.0(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(effect@3.22.6)(prettier@3.10.1)(valibot@1.4.2(typescript@6.0.3))(zod@4.6.7)
       react:
         specifier: ^19.0.0
         version: 19.3.1
@@ -1220,7 +1224,7 @@ packages:
   '@orval/effect@8.51.0':
     resolution: {integrity: sha512-bYMf6JbyRwuSWXgeaCDObehhFYXsqVve8it/ntXduDs7QcV4b33/N89TbhPOQRb0QtVjvLXN3gXAUXWQNFw31w==}
     peerDependencies:
-      effect: '>=3'
+      effect: '>=3.22.1 <4'
     peerDependenciesMeta:
       effect:
         optional: true
@@ -3968,8 +3972,8 @@ packages:
   eastasianwidth@0.2.0:
     resolution: {integrity: sha512-I88TYZWc9XiYHRQ4/3c5rjjfgkjhLyW2luGIheGERbNQ6OY7yTybanSpDXZa8y7VUP9YmDcYa+eyq4ca7iLqWA==}
 
-  effect@3.20.0:
-    resolution: {integrity: sha512-qMLfDJscrNG8p/aw+IkT9W7fgj50Z4wG5bLBy0Txsxz8iUHjDIkOgO3SV0WZfnQbNG2VJYb0b+rDLMrhM4+Krw==}
+  effect@3.22.6:
+    resolution: {integrity: sha512-9BPRUonaI5QXfm7Ce64XuNtLGuCnOnc/1WtNohCArIPm2MWI9B4X7H4rbcF1hGxRb7pC0l9+7qoftkOfW0zfeg==}
 
   electron-to-chromium@1.5.497:
     resolution: {integrity: sha512-6AOdatCqk0KqRbYrO2+ZfyE6I4ukT07lGc0uXBPapvIg4vZ00hg+8kdO19nL7PVfS2pQBTb9yzdt1efkz02vvw==}
@@ -6111,8 +6115,8 @@ packages:
   wrappy@1.0.2:
     resolution: {integrity: sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==}
 
-  ws@8.21.0:
-    resolution: {integrity: sha512-Vsp28b7DRcimFQvrqu2Wek3z1iYxDCWqHYB8Qsnk/S4RfaCQzPGPyBNuVjJV3cd6UiKtUtp6sNM77gWvzcCH+g==}
+  ws@8.23.2:
+    resolution: {integrity: sha512-k8Zc7HsqpROHbKpQHKLrwhmxCjtQjinQaM0+9KTmMvwl+kKvLKS3DZWvJYcBVcc1bRX0lo9T0zgVwmmclQ9V7g==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -6985,11 +6989,11 @@ snapshots:
       jsesc: 3.1.0
       tinyglobby: 0.2.17
 
-  '@orval/effect@8.51.0(effect@3.20.0)':
+  '@orval/effect@8.51.0(effect@3.22.6)':
     dependencies:
       '@orval/core': 8.51.0
     optionalDependencies:
-      effect: 3.20.0
+      effect: 3.22.6
     transitivePeerDependencies:
       - '@faker-js/faker'
       - '@modelcontextprotocol/server'
@@ -7325,7 +7329,7 @@ snapshots:
     dependencies:
       c12: 3.3.4
       deepmerge-ts: 8.0.2
-      effect: 3.20.0
+      effect: 3.22.6
       empathic: 2.0.0
     transitivePeerDependencies:
       - magicast
@@ -9635,7 +9639,7 @@ snapshots:
 
   eastasianwidth@0.2.0: {}
 
-  effect@3.20.0:
+  effect@3.22.6:
     dependencies:
       '@standard-schema/spec': 1.1.0
       fast-check: 3.23.2
@@ -9925,7 +9929,7 @@ snapshots:
       '@types/node': 22.7.5
       aes-js: 4.0.0-beta.5
       tslib: 2.7.0
-      ws: 8.21.0
+      ws: 8.23.2
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -10780,13 +10784,13 @@ snapshots:
       type-check: 0.4.0
       word-wrap: 1.2.5
 
-  orval@8.51.0(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(effect@3.20.0)(prettier@3.10.1)(valibot@1.4.2(typescript@6.0.3))(zod@4.6.7):
+  orval@8.51.0(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(effect@3.22.6)(prettier@3.10.1)(valibot@1.4.2(typescript@6.0.3))(zod@4.6.7):
     dependencies:
       '@commander-js/extra-typings': 15.1.0(commander@15.1.0)
       '@orval/angular': 8.51.0
       '@orval/axios': 8.51.0
       '@orval/core': 8.51.0
-      '@orval/effect': 8.51.0(effect@3.20.0)
+      '@orval/effect': 8.51.0(effect@3.22.6)
       '@orval/fetch': 8.51.0
       '@orval/hono': 8.51.0(zod@4.6.7)
       '@orval/mcp': 8.51.0(zod@4.6.7)
@@ -12062,7 +12066,7 @@ snapshots:
 
   wrappy@1.0.2: {}
 
-  ws@8.21.0: {}
+  ws@8.23.2: {}
 
   xml-name-validator@5.0.0: {}
 

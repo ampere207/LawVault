@@ -4,6 +4,12 @@ packages:
   - apps/verify-portal
   - packages/*
 
+# Security pins for transitive dependencies (pnpm audit, 2026-12-12): GHSA-37g9-w4hg-h9qr (ws via ethers) and
+# GHSA-7589-6fvf-x4pw (effect via @prisma/config). Drop each pin once the parent package ships the fix.
+overrides:
+  ws@>=8.0.0 <8.23.0: '>=8.23.0 <9'
+  effect@<=3.22.0: '>=3.22.1 <4'
+
 onlyBuiltDependencies:
   - esbuild
   - '@nestjs/core'
