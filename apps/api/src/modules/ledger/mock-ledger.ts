@@ -113,8 +113,8 @@ export class MockLedger extends LedgerPort {
 
   evaluate(_org: OrgCode, fn: string, arg: string): Promise<string> {
     if (this.down) return Promise.reject(new LedgerUnavailable('mock ledger is down'));
-    if (fn === 'GetDossier' || fn === 'GetAnchor') {
-      const type = fn === 'GetDossier' ? 'DOSSIER' : 'ANCHOR';
+    if (fn === 'GetDossier' || fn === 'GetAnchor' || fn === 'GetAuditBatch') {
+      const type = { GetDossier: 'DOSSIER', GetAnchor: 'ANCHOR', GetAuditBatch: 'AUDITBATCH' }[fn];
       const rec = this.records.get(`${type}:${arg}`);
       return rec
         ? Promise.resolve(JSON.stringify(rec))
@@ -132,6 +132,7 @@ export class MockLedger extends LedgerPort {
     if (fn === 'RegisterDevice' || fn === 'RevokeDevice') return this.device(org, fn, r, txId);
     if (fn === 'RegisterDossier') return this.dossier(org, r, txId);
     if (fn === 'RecordAnchor') return this.anchor(org, r, txId);
+    if (fn === 'RecordAuditBatch') return this.auditBatch(org, r, txId);
     if (fn === 'CreateApproval' || fn === 'DecideApproval' || fn === 'CancelApproval')
       return { approval: this.approval(org, fn, r, txId) } as unknown as LedgerReceipt;
     if (fn === 'RegisterEvidence') {
@@ -342,6 +343,17 @@ export class MockLedger extends LedgerPort {
         throw fail('LEGAL_HOLD', 'evidence under legal hold cannot be disposed');
       const id = String(r.id);
       if (this.approvals.has(id)) throw fail('ALREADY_EXISTS', `approval ${id} already exists`);
+      // Policy may raise the approver count (max 5) and shorten validity (1..72 h); never lower the floor.
+      const floor = kind === 'DISPOSITION' ? 2 : 1;
+      const asked = Number(r.required ?? 0);
+      const ttlHours = Number(r.ttlHours ?? 0);
+      if (!Number.isInteger(asked) || asked < 0 || asked > 5)
+        throw fail('INVALID', 'required must be 0..5');
+      if (
+        ttlHours !== 0 &&
+        (!Number.isInteger(ttlHours) || ttlHours < 1 || ttlHours * 3600_000 > APPROVAL_TTL_MS)
+      )
+        throw fail('INVALID', 'ttlHours must be 1..72');
       const now = this.now();
       return save({
         id,
@@ -351,11 +363,13 @@ export class MockLedger extends LedgerPort {
         requesterOrg: org,
         ...(kind === 'TRANSFER' ? { toOrg: r.toOrg as OrgCode } : {}),
         reason,
-        required: kind === 'DISPOSITION' ? 2 : 1,
+        required: Math.max(floor, asked),
         decisions: [],
         status: 'PENDING',
         createdAt: now.toISOString(),
-        expiresAt: new Date(now.getTime() + APPROVAL_TTL_MS).toISOString(),
+        expiresAt: new Date(
+          now.getTime() + (ttlHours ? ttlHours * 3600_000 : APPROVAL_TTL_MS),
+        ).toISOString(),
         txId,
       });
     }
@@ -471,6 +485,30 @@ export class MockLedger extends LedgerPort {
       txId,
     };
     this.records.set(`DOSSIER:${id}`, rec);
+    return structuredClone(rec) as unknown as LedgerReceipt;
+  }
+
+  /** RecordAuditBatch (chaincode registry.go): write-once audit-log root over a seq range. */
+  private auditBatch(org: OrgCode, r: Req, txId: string): LedgerReceipt {
+    const id = String(r.id);
+    if (!ID.test(id)) throw fail('INVALID', 'id is malformed');
+    if (this.records.has(`AUDITBATCH:${id}`))
+      throw fail('ALREADY_REGISTERED', `AUDITBATCH ${id} already exists`);
+    const from = Number(r.fromSeq ?? 0);
+    const to = Number(r.toSeq ?? 0);
+    if (from < 1 || to < from) throw fail('INVALID', 'fromSeq..toSeq is not a range');
+    if (!SHA256.test(String(r.merkleRoot))) throw fail('INVALID', 'merkleRoot is malformed');
+    const rec = {
+      docType: 'auditBatch',
+      id,
+      fromSeq: from,
+      toSeq: to,
+      merkleRoot: r.merkleRoot,
+      org,
+      txId,
+      at: this.now().toISOString(),
+    };
+    this.records.set(`AUDITBATCH:${id}`, rec);
     return structuredClone(rec) as unknown as LedgerReceipt;
   }
 

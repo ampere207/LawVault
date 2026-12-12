@@ -5,6 +5,7 @@
 // ignore_for_file: unused_element
 import 'package:lawvault_api/src/model/anchor_network.dart';
 import 'package:lawvault_api/src/model/anchor_status.dart';
+import 'package:lawvault_api/src/model/anchor_ots.dart';
 import 'package:copy_with_extension/copy_with_extension.dart';
 import 'package:json_annotation/json_annotation.dart';
 
@@ -45,6 +46,8 @@ class Anchor {
     required this.chainBlockNumber,
 
     required this.explorerUrl,
+
+    required this.ots,
 
     required this.attempts,
 
@@ -100,6 +103,9 @@ class Anchor {
   @JsonKey(name: r'explorerUrl', required: true, includeIfNull: true)
   final String? explorerUrl;
 
+  @JsonKey(name: r'ots', required: true, includeIfNull: true)
+  final AnchorOts? ots;
+
   @JsonKey(name: r'attempts', required: true, includeIfNull: false)
   final int attempts;
 
@@ -138,6 +144,7 @@ class Anchor {
           other.contract == contract &&
           other.chainBlockNumber == chainBlockNumber &&
           other.explorerUrl == explorerUrl &&
+          other.ots == ots &&
           other.attempts == attempts &&
           other.lastError == lastError &&
           other.ledgerTxId == ledgerTxId &&
@@ -161,6 +168,7 @@ class Anchor {
       (contract == null ? 0 : contract.hashCode) +
       (chainBlockNumber == null ? 0 : chainBlockNumber.hashCode) +
       (explorerUrl == null ? 0 : explorerUrl.hashCode) +
+      (ots == null ? 0 : ots.hashCode) +
       attempts.hashCode +
       (lastError == null ? 0 : lastError.hashCode) +
       (ledgerTxId == null ? 0 : ledgerTxId.hashCode) +

@@ -7,7 +7,7 @@ export * from './audit';
 export * from './cases';
 export * from './evidence';
 export * from './custody';
-export { approvalRoutes } from './approvals';
+export { approvalPolicyRoutes, approvalRoutes } from './approvals';
 export * from './approvals';
 export * from './verification';
 export * from './ledger';

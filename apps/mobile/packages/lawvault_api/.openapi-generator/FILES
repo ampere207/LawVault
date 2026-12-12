@@ -47,6 +47,7 @@ lib/src/model/anchor.dart
 lib/src/model/anchor_leaf_fields.dart
 lib/src/model/anchor_list.dart
 lib/src/model/anchor_network.dart
+lib/src/model/anchor_ots.dart
 lib/src/model/anchor_run.dart
 lib/src/model/anchor_status.dart
 lib/src/model/anomaly.dart
@@ -63,9 +64,17 @@ lib/src/model/approval_evidence.dart
 lib/src/model/approval_kind.dart
 lib/src/model/approval_list.dart
 lib/src/model/approval_need.dart
+lib/src/model/approval_policy.dart
+lib/src/model/approval_policy_list.dart
 lib/src/model/approval_result.dart
 lib/src/model/approval_status.dart
 lib/src/model/ask_copilot.dart
+lib/src/model/audit_batch.dart
+lib/src/model/audit_batch_list.dart
+lib/src/model/audit_batch_report.dart
+lib/src/model/audit_batch_report_chain.dart
+lib/src/model/audit_batch_report_ledger.dart
+lib/src/model/audit_batch_run.dart
 lib/src/model/audit_chain_report.dart
 lib/src/model/audit_event.dart
 lib/src/model/audit_page.dart
@@ -263,6 +272,7 @@ lib/src/model/time_claim.dart
 lib/src/model/time_source.dart
 lib/src/model/token_response.dart
 lib/src/model/tsa_check.dart
+lib/src/model/update_approval_policy_request.dart
 lib/src/model/update_case_request.dart
 lib/src/model/update_task_request.dart
 lib/src/model/update_user_request.dart

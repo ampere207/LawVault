@@ -12,6 +12,7 @@ import 'package:lawvault_api/src/model/analysis_run.dart';
 import 'package:lawvault_api/src/model/anchor.dart';
 import 'package:lawvault_api/src/model/anchor_leaf_fields.dart';
 import 'package:lawvault_api/src/model/anchor_list.dart';
+import 'package:lawvault_api/src/model/anchor_ots.dart';
 import 'package:lawvault_api/src/model/anchor_run.dart';
 import 'package:lawvault_api/src/model/anomaly.dart';
 import 'package:lawvault_api/src/model/anomaly_evidence.dart';
@@ -23,8 +24,16 @@ import 'package:lawvault_api/src/model/approval_can.dart';
 import 'package:lawvault_api/src/model/approval_decisions_inner.dart';
 import 'package:lawvault_api/src/model/approval_evidence.dart';
 import 'package:lawvault_api/src/model/approval_list.dart';
+import 'package:lawvault_api/src/model/approval_policy.dart';
+import 'package:lawvault_api/src/model/approval_policy_list.dart';
 import 'package:lawvault_api/src/model/approval_result.dart';
 import 'package:lawvault_api/src/model/ask_copilot.dart';
+import 'package:lawvault_api/src/model/audit_batch.dart';
+import 'package:lawvault_api/src/model/audit_batch_list.dart';
+import 'package:lawvault_api/src/model/audit_batch_report.dart';
+import 'package:lawvault_api/src/model/audit_batch_report_chain.dart';
+import 'package:lawvault_api/src/model/audit_batch_report_ledger.dart';
+import 'package:lawvault_api/src/model/audit_batch_run.dart';
 import 'package:lawvault_api/src/model/audit_chain_report.dart';
 import 'package:lawvault_api/src/model/audit_event.dart';
 import 'package:lawvault_api/src/model/audit_page.dart';
@@ -195,6 +204,7 @@ import 'package:lawvault_api/src/model/task_list.dart';
 import 'package:lawvault_api/src/model/time_claim.dart';
 import 'package:lawvault_api/src/model/token_response.dart';
 import 'package:lawvault_api/src/model/tsa_check.dart';
+import 'package:lawvault_api/src/model/update_approval_policy_request.dart';
 import 'package:lawvault_api/src/model/update_case_request.dart';
 import 'package:lawvault_api/src/model/update_task_request.dart';
 import 'package:lawvault_api/src/model/update_user_request.dart';
@@ -265,6 +275,8 @@ ReturnType deserialize<ReturnType, BaseType>(
     case 'AnchorList':
       return AnchorList.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'AnchorNetwork':
+    case 'AnchorOts':
+      return AnchorOts.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'AnchorRun':
       return AnchorRun.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'AnchorStatus':
@@ -297,12 +309,35 @@ ReturnType deserialize<ReturnType, BaseType>(
     case 'ApprovalList':
       return ApprovalList.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'ApprovalNeed':
+    case 'ApprovalPolicy':
+      return ApprovalPolicy.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'ApprovalPolicyList':
+      return ApprovalPolicyList.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
     case 'ApprovalResult':
       return ApprovalResult.fromJson(value as Map<String, dynamic>)
           as ReturnType;
     case 'ApprovalStatus':
     case 'AskCopilot':
       return AskCopilot.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'AuditBatch':
+      return AuditBatch.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'AuditBatchList':
+      return AuditBatchList.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'AuditBatchReport':
+      return AuditBatchReport.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'AuditBatchReportChain':
+      return AuditBatchReportChain.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'AuditBatchReportLedger':
+      return AuditBatchReportLedger.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'AuditBatchRun':
+      return AuditBatchRun.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
     case 'AuditChainReport':
       return AuditChainReport.fromJson(value as Map<String, dynamic>)
           as ReturnType;
@@ -821,6 +856,9 @@ ReturnType deserialize<ReturnType, BaseType>(
           as ReturnType;
     case 'TsaCheck':
       return TsaCheck.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'UpdateApprovalPolicyRequest':
+      return UpdateApprovalPolicyRequest.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
     case 'UpdateCaseRequest':
       return UpdateCaseRequest.fromJson(value as Map<String, dynamic>)
           as ReturnType;

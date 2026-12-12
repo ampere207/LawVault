@@ -36,6 +36,7 @@ const A: Anchor = {
   contract: `0x${'51'.repeat(20)}`,
   chainBlockNumber: 1234,
   explorerUrl: `https://amoy.polygonscan.com/tx/${TX}`,
+  ots: null,
   attempts: 1,
   lastError: null,
   ledgerTxId: 'ledger-tx-1',

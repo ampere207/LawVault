@@ -35,6 +35,21 @@ export const RunAnchorResponse = zod.object({
         contract: zod.string().nullable(),
         chainBlockNumber: zod.union([zod.int(), zod.null()]),
         explorerUrl: zod.string().nullable(),
+        ots: zod
+          .union([
+            zod.object({
+              bitcoinHeight: zod
+                .union([zod.int(), zod.null()])
+                .describe(
+                  'Bitcoin block height read from the upgraded receipt; null while only the calendar has it. LawVault does not check it against a block header: `ots verify` does.',
+                ),
+              checkedAt: zod
+                .union([zod.iso.datetime({ offset: true }), zod.null()])
+                .describe('Last time the calendars were asked.'),
+            }),
+            zod.null(),
+          ])
+          .describe('OpenTimestamps batches only.'),
         attempts: zod.int(),
         lastError: zod.string().nullable(),
         ledgerTxId: zod.string().nullable(),
@@ -87,6 +102,21 @@ export const ListAnchorsResponse = zod.object({
       contract: zod.string().nullable(),
       chainBlockNumber: zod.union([zod.int(), zod.null()]),
       explorerUrl: zod.string().nullable(),
+      ots: zod
+        .union([
+          zod.object({
+            bitcoinHeight: zod
+              .union([zod.int(), zod.null()])
+              .describe(
+                'Bitcoin block height read from the upgraded receipt; null while only the calendar has it. LawVault does not check it against a block header: `ots verify` does.',
+              ),
+            checkedAt: zod
+              .union([zod.iso.datetime({ offset: true }), zod.null()])
+              .describe('Last time the calendars were asked.'),
+          }),
+          zod.null(),
+        ])
+        .describe('OpenTimestamps batches only.'),
       attempts: zod.int(),
       lastError: zod.string().nullable(),
       ledgerTxId: zod.string().nullable(),

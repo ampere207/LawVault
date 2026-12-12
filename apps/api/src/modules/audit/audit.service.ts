@@ -25,7 +25,7 @@ export interface AuditInput {
 }
 
 /** Fields covered by the hash, in a canonical (RFC 8785) form. */
-function hashedFields(e: { id: string; at: Date } & AuditInput) {
+export function hashedFields(e: { id: string; at: Date } & AuditInput) {
   return {
     id: e.id,
     at: e.at.toISOString(),

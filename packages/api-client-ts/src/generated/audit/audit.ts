@@ -5,20 +5,32 @@
  * Generated from apps/api/src/contracts by `make api-client`. Do not edit by hand. Errors are RFC 9457 problem details with a stable `code`. Web clients send `X-CSRF-Token` on refresh; mobile clients send `X-Client: mobile` to receive the refresh token in the body.
  * OpenAPI spec version: 0.1.0
  */
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
   DefinedUseQueryResult,
+  MutationFunction,
   QueryClient,
   QueryFunction,
   QueryKey,
   UndefinedInitialDataOptions,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from '@tanstack/react-query';
 
-import type { AuditChainReport, AuditListParams, AuditPage, Problem } from '../model';
+import type {
+  AuditBatchList,
+  AuditBatchReport,
+  AuditBatchRun,
+  AuditBatchesParams,
+  AuditChainReport,
+  AuditListParams,
+  AuditPage,
+  Problem,
+} from '../model';
 
 import { lvFetch } from '../../http.ts';
 
@@ -158,6 +170,311 @@ export function useAuditList<TData = Awaited<ReturnType<typeof auditList>>, TErr
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getAuditBatchesUrl = (params?: AuditBatchesParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/audit/batches?${stringifiedParams}` : `/audit/batches`;
+};
+
+/**
+ * @summary Audit batches: Merkle roots of runs of the audit log (every 5 min or 500 events), recorded on Fabric and included in public anchoring (system admin).
+ */
+export const auditBatches = async (
+  params?: AuditBatchesParams,
+  options?: Parameters<typeof lvFetch>[1],
+): Promise<AuditBatchList> => {
+  return lvFetch<AuditBatchList>(getAuditBatchesUrl(params), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getAuditBatchesQueryKey = (params?: AuditBatchesParams) => {
+  return [`/audit/batches`, ...(params ? [params] : [])] as const;
+};
+
+export const getAuditBatchesQueryOptions = <
+  TData = Awaited<ReturnType<typeof auditBatches>>,
+  TError = Problem,
+>(
+  params?: AuditBatchesParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof auditBatches>>, TError, TData>>;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getAuditBatchesQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof auditBatches>>> = ({ signal }) =>
+    auditBatches(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof auditBatches>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type AuditBatchesQueryResult = NonNullable<Awaited<ReturnType<typeof auditBatches>>>;
+export type AuditBatchesQueryError = Problem;
+
+/** @summary Audit batches: Merkle roots of runs of the audit log (every 5 min or 500 events), recorded on Fabric and included in public anchoring (system admin). */
+export function useAuditBatches<TData = Awaited<ReturnType<typeof auditBatches>>, TError = Problem>(
+  params: undefined | AuditBatchesParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof auditBatches>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof auditBatches>>,
+          TError,
+          Awaited<ReturnType<typeof auditBatches>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Audit batches: Merkle roots of runs of the audit log (every 5 min or 500 events), recorded on Fabric and included in public anchoring (system admin). */
+export function useAuditBatches<TData = Awaited<ReturnType<typeof auditBatches>>, TError = Problem>(
+  params?: AuditBatchesParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof auditBatches>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof auditBatches>>,
+          TError,
+          Awaited<ReturnType<typeof auditBatches>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Audit batches: Merkle roots of runs of the audit log (every 5 min or 500 events), recorded on Fabric and included in public anchoring (system admin). */
+export function useAuditBatches<TData = Awaited<ReturnType<typeof auditBatches>>, TError = Problem>(
+  params?: AuditBatchesParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof auditBatches>>, TError, TData>>;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Audit batches: Merkle roots of runs of the audit log (every 5 min or 500 events), recorded on Fabric and included in public anchoring (system admin). */
+export function useAuditBatches<TData = Awaited<ReturnType<typeof auditBatches>>, TError = Problem>(
+  params?: AuditBatchesParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof auditBatches>>, TError, TData>>;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getAuditBatchesQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getAuditVerifyBatchUrl = (id: string) => {
+  return `/audit/batches/${id}/verify`;
+};
+
+/**
+ * @summary Recompute a batch from the audit events as they are now: hash links, Merkle root, and the root recorded on the ledger (system admin).
+ */
+export const auditVerifyBatch = async (
+  id: string,
+  options?: Parameters<typeof lvFetch>[1],
+): Promise<AuditBatchReport> => {
+  return lvFetch<AuditBatchReport>(getAuditVerifyBatchUrl(id), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getAuditVerifyBatchQueryKey = (id: string) => {
+  return [`/audit/batches/${id}/verify`] as const;
+};
+
+export const getAuditVerifyBatchQueryOptions = <
+  TData = Awaited<ReturnType<typeof auditVerifyBatch>>,
+  TError = Problem,
+>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof auditVerifyBatch>>, TError, TData>>;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getAuditVerifyBatchQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof auditVerifyBatch>>> = ({ signal }) =>
+    auditVerifyBatch(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof auditVerifyBatch>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type AuditVerifyBatchQueryResult = NonNullable<Awaited<ReturnType<typeof auditVerifyBatch>>>;
+export type AuditVerifyBatchQueryError = Problem;
+
+/** @summary Recompute a batch from the audit events as they are now: hash links, Merkle root, and the root recorded on the ledger (system admin). */
+export function useAuditVerifyBatch<
+  TData = Awaited<ReturnType<typeof auditVerifyBatch>>,
+  TError = Problem,
+>(
+  id: string,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof auditVerifyBatch>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof auditVerifyBatch>>,
+          TError,
+          Awaited<ReturnType<typeof auditVerifyBatch>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Recompute a batch from the audit events as they are now: hash links, Merkle root, and the root recorded on the ledger (system admin). */
+export function useAuditVerifyBatch<
+  TData = Awaited<ReturnType<typeof auditVerifyBatch>>,
+  TError = Problem,
+>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof auditVerifyBatch>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof auditVerifyBatch>>,
+          TError,
+          Awaited<ReturnType<typeof auditVerifyBatch>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Recompute a batch from the audit events as they are now: hash links, Merkle root, and the root recorded on the ledger (system admin). */
+export function useAuditVerifyBatch<
+  TData = Awaited<ReturnType<typeof auditVerifyBatch>>,
+  TError = Problem,
+>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof auditVerifyBatch>>, TError, TData>>;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Recompute a batch from the audit events as they are now: hash links, Merkle root, and the root recorded on the ledger (system admin). */
+export function useAuditVerifyBatch<
+  TData = Awaited<ReturnType<typeof auditVerifyBatch>>,
+  TError = Problem,
+>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof auditVerifyBatch>>, TError, TData>>;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getAuditVerifyBatchQueryOptions(id, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getAuditRunBatchesUrl = () => {
+  return `/audit/batches/run`;
+};
+
+/**
+ * @summary Cut a batch of all waiting audit events now and record it on the ledger (system admin).
+ */
+export const auditRunBatches = async (
+  options?: Parameters<typeof lvFetch>[1],
+): Promise<AuditBatchRun> => {
+  return lvFetch<AuditBatchRun>(getAuditRunBatchesUrl(), {
+    ...options,
+    method: 'POST',
+  });
+};
+
+export const getAuditRunBatchesMutationKey = () => ['auditRunBatches'] as const;
+
+export const getAuditRunBatchesMutationOptions = <TError = Problem, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof auditRunBatches>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof lvFetch>;
+}): UseMutationOptions<Awaited<ReturnType<typeof auditRunBatches>>, TError, void, TContext> => {
+  const mutationKey = getAuditRunBatchesMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<Awaited<ReturnType<typeof auditRunBatches>>, void> = () => {
+    return auditRunBatches(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AuditRunBatchesMutationResult = NonNullable<
+  Awaited<ReturnType<typeof auditRunBatches>>
+>;
+
+export type AuditRunBatchesMutationError = Problem;
+
+/** @summary Cut a batch of all waiting audit events now and record it on the ledger (system admin). */
+export const useAuditRunBatches = <TError = Problem, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof auditRunBatches>>,
+      TError,
+      void,
+      TContext
+    >;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<Awaited<ReturnType<typeof auditRunBatches>>, TError, void, TContext> => {
+  return useMutation(getAuditRunBatchesMutationOptions(options), queryClient);
+};
 export const getAuditVerifyChainUrl = () => {
   return `/audit/verify-chain`;
 };

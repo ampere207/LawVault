@@ -33,6 +33,8 @@ abstract class _$AnchorCWProxy {
 
   Anchor explorerUrl(String? explorerUrl);
 
+  Anchor ots(AnchorOts? ots);
+
   Anchor attempts(int attempts);
 
   Anchor lastError(String? lastError);
@@ -67,6 +69,7 @@ abstract class _$AnchorCWProxy {
     String? contract,
     int? chainBlockNumber,
     String? explorerUrl,
+    AnchorOts? ots,
     int attempts,
     String? lastError,
     String? ledgerTxId,
@@ -124,6 +127,9 @@ class _$AnchorCWProxyImpl implements _$AnchorCWProxy {
   Anchor explorerUrl(String? explorerUrl) => this(explorerUrl: explorerUrl);
 
   @override
+  Anchor ots(AnchorOts? ots) => this(ots: ots);
+
+  @override
   Anchor attempts(int attempts) => this(attempts: attempts);
 
   @override
@@ -165,6 +171,7 @@ class _$AnchorCWProxyImpl implements _$AnchorCWProxy {
     Object? contract = const $CopyWithPlaceholder(),
     Object? chainBlockNumber = const $CopyWithPlaceholder(),
     Object? explorerUrl = const $CopyWithPlaceholder(),
+    Object? ots = const $CopyWithPlaceholder(),
     Object? attempts = const $CopyWithPlaceholder(),
     Object? lastError = const $CopyWithPlaceholder(),
     Object? ledgerTxId = const $CopyWithPlaceholder(),
@@ -226,6 +233,10 @@ class _$AnchorCWProxyImpl implements _$AnchorCWProxy {
           ? _value.explorerUrl
           // ignore: cast_nullable_to_non_nullable
           : explorerUrl as String?,
+      ots: ots == const $CopyWithPlaceholder()
+          ? _value.ots
+          // ignore: cast_nullable_to_non_nullable
+          : ots as AnchorOts?,
       attempts: attempts == const $CopyWithPlaceholder()
           ? _value.attempts
           // ignore: cast_nullable_to_non_nullable
@@ -286,6 +297,7 @@ Anchor _$AnchorFromJson(Map<String, dynamic> json) =>
           'contract',
           'chainBlockNumber',
           'explorerUrl',
+          'ots',
           'attempts',
           'lastError',
           'ledgerTxId',
@@ -318,6 +330,11 @@ Anchor _$AnchorFromJson(Map<String, dynamic> json) =>
           (v) => (v as num?)?.toInt(),
         ),
         explorerUrl: $checkedConvert('explorerUrl', (v) => v as String?),
+        ots: $checkedConvert(
+          'ots',
+          (v) =>
+              v == null ? null : AnchorOts.fromJson(v as Map<String, dynamic>),
+        ),
         attempts: $checkedConvert('attempts', (v) => (v as num).toInt()),
         lastError: $checkedConvert('lastError', (v) => v as String?),
         ledgerTxId: $checkedConvert('ledgerTxId', (v) => v as String?),
@@ -355,6 +372,7 @@ Map<String, dynamic> _$AnchorToJson(Anchor instance) => <String, dynamic>{
   'contract': instance.contract,
   'chainBlockNumber': instance.chainBlockNumber,
   'explorerUrl': instance.explorerUrl,
+  'ots': instance.ots?.toJson(),
   'attempts': instance.attempts,
   'lastError': instance.lastError,
   'ledgerTxId': instance.ledgerTxId,

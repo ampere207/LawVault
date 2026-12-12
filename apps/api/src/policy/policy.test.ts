@@ -236,6 +236,8 @@ const MATRIX: Record<Action, Row[]> = {
   'alert.ack': [['any', {}, ['D', 'A', 'D', 'A', 'D', 'A']]],
   'alert.run': [['any', {}, ['D', 'D', 'D', 'A', 'D', 'A']]],
   'insider.run': [['any', {}, ['D', 'D', 'D', 'A', 'D', 'A']]],
+  'approvalPolicy.view': [['any', {}, ['D', 'D', 'D', 'A', 'D', 'A']]],
+  'approvalPolicy.manage': [['any', {}, ['D', 'D', 'D', 'D', 'D', 'A']]],
   'insider.review': [
     ['another user', { subjectUserId: OTHER }, ['D', 'D', 'D', 'A', 'D', 'D']],
     ['self', { subjectUserId: ME }, ['D', 'D', 'D', 'D', 'D', 'D']],

@@ -99,6 +99,9 @@ const Env = z.object({
     .optional(),
   /** Anchor wallet key (testnet, faucet-funded). Never logged; read only by the anchor adapter. */
   ANCHOR_PRIVATE_KEY: z.string().optional(),
+  /** Audit batches (spec §11.6): a batch is cut after this many seconds or AUDIT_BATCH_SIZE events; 0 = on demand. */
+  AUDIT_BATCH_INTERVAL: z.coerce.number().int().min(0).default(300),
+  AUDIT_BATCH_SIZE: z.coerce.number().int().min(1).max(5_000).default(500),
   /** Seconds between anchor batches; 0 = only on demand (`make anchor-now`). */
   ANCHOR_INTERVAL: z.coerce.number().int().min(0).default(3600),
   /** Resilience monitor (spec §17), seconds; 0 = on demand only. */

@@ -2,6 +2,7 @@ import { Global, Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { IdempotencyService } from '../../common/idempotency';
 import { AuditController } from '../audit/audit.controller';
+import { AuditBatchService } from '../audit/audit-batch.service';
 import { AuditService } from '../audit/audit.service';
 import { UsersController } from '../users/users.controller';
 import { UsersService } from '../users/users.service';
@@ -19,6 +20,7 @@ import { TokensService } from './tokens.service';
     TokensService,
     AuthService,
     AuditService,
+    AuditBatchService,
     UsersService,
     IdempotencyService,
     { provide: APP_GUARD, useClass: AuthGuard },

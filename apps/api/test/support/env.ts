@@ -54,6 +54,8 @@ export async function startEnv(): Promise<TestEnv> {
     // Ledger: in-process mock with the chaincode's rules (Fabric itself is exercised by `make fabric-up` + smoke).
     LEDGER_MODE: 'mock',
     UPLOAD_DIR: uploadDir,
+    // Audit batches only on demand, so other suites' counts stay deterministic (audit-batch.e2e drives them).
+    AUDIT_BATCH_INTERVAL: '0',
   });
   delete process.env['JWT_PRIVATE_KEY_PATH'];
   resetConfig();

@@ -45,6 +45,142 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+export const getPublicAnchorOtsFileUrl = (batchId: number) => {
+  return `/public/anchors/${batchId}/ots`;
+};
+
+/**
+ * @summary Public (no login, rate-limited): the OpenTimestamps receipt of a batch as a detached .ots file, for `ots verify -d <merkleRoot> batch-N.ots`.
+ */
+export const publicAnchorOtsFile = async (
+  batchId: number,
+  options?: Parameters<typeof lvFetch>[1],
+): Promise<Blob> => {
+  return lvFetch<Blob>(getPublicAnchorOtsFileUrl(batchId), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getPublicAnchorOtsFileQueryKey = (batchId: number) => {
+  return [`/public/anchors/${batchId}/ots`] as const;
+};
+
+export const getPublicAnchorOtsFileQueryOptions = <
+  TData = Awaited<ReturnType<typeof publicAnchorOtsFile>>,
+  TError = Problem,
+>(
+  batchId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof publicAnchorOtsFile>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getPublicAnchorOtsFileQueryKey(batchId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof publicAnchorOtsFile>>> = ({ signal }) =>
+    publicAnchorOtsFile(batchId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: batchId !== null && batchId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof publicAnchorOtsFile>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type PublicAnchorOtsFileQueryResult = NonNullable<
+  Awaited<ReturnType<typeof publicAnchorOtsFile>>
+>;
+export type PublicAnchorOtsFileQueryError = Problem;
+
+/** @summary Public (no login, rate-limited): the OpenTimestamps receipt of a batch as a detached .ots file, for `ots verify -d <merkleRoot> batch-N.ots`. */
+export function usePublicAnchorOtsFile<
+  TData = Awaited<ReturnType<typeof publicAnchorOtsFile>>,
+  TError = Problem,
+>(
+  batchId: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof publicAnchorOtsFile>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof publicAnchorOtsFile>>,
+          TError,
+          Awaited<ReturnType<typeof publicAnchorOtsFile>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Public (no login, rate-limited): the OpenTimestamps receipt of a batch as a detached .ots file, for `ots verify -d <merkleRoot> batch-N.ots`. */
+export function usePublicAnchorOtsFile<
+  TData = Awaited<ReturnType<typeof publicAnchorOtsFile>>,
+  TError = Problem,
+>(
+  batchId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof publicAnchorOtsFile>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof publicAnchorOtsFile>>,
+          TError,
+          Awaited<ReturnType<typeof publicAnchorOtsFile>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Public (no login, rate-limited): the OpenTimestamps receipt of a batch as a detached .ots file, for `ots verify -d <merkleRoot> batch-N.ots`. */
+export function usePublicAnchorOtsFile<
+  TData = Awaited<ReturnType<typeof publicAnchorOtsFile>>,
+  TError = Problem,
+>(
+  batchId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof publicAnchorOtsFile>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Public (no login, rate-limited): the OpenTimestamps receipt of a batch as a detached .ots file, for `ots verify -d <merkleRoot> batch-N.ots`. */
+export function usePublicAnchorOtsFile<
+  TData = Awaited<ReturnType<typeof publicAnchorOtsFile>>,
+  TError = Problem,
+>(
+  batchId: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof publicAnchorOtsFile>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getPublicAnchorOtsFileQueryOptions(batchId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getPublicAnchorProofUrl = (batchId: number, leaf: string) => {
   return `/public/anchors/${batchId}/proof/${leaf}`;
 };

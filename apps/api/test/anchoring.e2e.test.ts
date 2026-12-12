@@ -100,6 +100,8 @@ class FakeChain extends AnchorPort {
   }
 }
 
+const OTS_CAL = 'https://calendar.example.org';
+
 class FakeOts extends AnchorPort {
   readonly network = 'OTS' as const;
   submit(): Promise<Submitted> {
@@ -109,7 +111,12 @@ class FakeOts extends AnchorPort {
       chainId: null,
       contract: null,
       final: true,
-      otsReceipt: Buffer.from('ots-calendar-receipt'),
+      // A pending attestation straight on the root, as a calendar answers.
+      otsReceipt: Buffer.concat([
+        Buffer.from('0083dfe30d2ef90c8e', 'hex'),
+        Buffer.from([OTS_CAL.length + 1, OTS_CAL.length]),
+        Buffer.from(OTS_CAL),
+      ]),
     });
   }
   confirm(): Promise<Confirmation> {
@@ -258,6 +265,58 @@ describe('public anchoring (P3.6)', () => {
     const a = await env.db.anchor.findUniqueOrThrow({ where: { batchId: 3 } });
     expect(a).toMatchObject({ network: 'OTS', status: 'RECORDED', txHash: null });
     expect(a.otsReceipt).toBeTruthy();
+  });
+
+  it('OpenTimestamps receipts are upgraded with the Bitcoin path and served as a public .ots file', async () => {
+    const svc = env.app.get(AnchorService);
+    const a = await env.db.anchor.findUniqueOrThrow({ where: { batchId: 3 } });
+    const asked: string[] = [];
+    let ready = false;
+    svc.otsFetch = (url) => {
+      asked.push(String(url));
+      return Promise.resolve(
+        ready
+          ? new Response(
+              // sha256, then a Bitcoin block header attestation at height 900000 (varuint a0f736).
+              Buffer.from('08000588960d73d7190103a0f736', 'hex'),
+              { status: 200 },
+            )
+          : new Response(null, { status: 404 }),
+      );
+    };
+    const t0 = new Date();
+    // Not in Bitcoin yet: checked, unchanged.
+    expect(await svc.upgradeOtsReceipts(t0)).toEqual([]);
+    expect(asked).toEqual([`${OTS_CAL}/timestamp/${a.merkleRoot}`]);
+    let now = await env.db.anchor.findUniqueOrThrow({ where: { batchId: 3 } });
+    expect(now.otsBitcoinHeight).toBeNull();
+    expect(Buffer.from(now.otsReceipt ?? []).equals(Buffer.from(a.otsReceipt ?? []))).toBe(true);
+    // Asked again only after the check interval.
+    ready = true;
+    expect(await svc.upgradeOtsReceipts(new Date(t0.getTime() + 60_000))).toEqual([]);
+    expect(await svc.upgradeOtsReceipts(new Date(t0.getTime() + 2 * 3600_000))).toEqual([3]);
+    now = await env.db.anchor.findUniqueOrThrow({ where: { batchId: 3 } });
+    expect(now.otsBitcoinHeight).toBe(900_000);
+    // Done: never asked again.
+    expect(await svc.upgradeOtsReceipts(new Date(t0.getTime() + 9 * 3600_000))).toEqual([]);
+    expect(asked).toHaveLength(2);
+
+    const list = (await call('rohan.supervisor', 'GET', '/anchors')).json() as {
+      items: Array<{ batchId: number; ots: unknown }>;
+    };
+    expect(list.items.find((x) => x.batchId === 3)?.ots).toMatchObject({ bitcoinHeight: 900_000 });
+    expect(list.items.find((x) => x.batchId === 1)?.ots).toBeNull();
+
+    const f = await env.app.inject({ method: 'GET', url: '/api/v1/public/anchors/3/ots' });
+    expect(f.statusCode, f.body).toBe(200);
+    expect(f.headers['content-type']).toContain('application/vnd.opentimestamps.v1');
+    const file = f.rawPayload;
+    expect(file.subarray(0, 31).toString('latin1')).toContain('OpenTimestamps');
+    expect(file.subarray(33, 65).toString('hex')).toBe(a.merkleRoot);
+    expect(file.subarray(65).equals(Buffer.from(now.otsReceipt ?? []))).toBe(true);
+    expect(
+      (await env.app.inject({ method: 'GET', url: '/api/v1/public/anchors/1/ots' })).statusCode,
+    ).toBe(404);
   });
 
   it('a batch id that already holds another root fails for a person to look at', async () => {

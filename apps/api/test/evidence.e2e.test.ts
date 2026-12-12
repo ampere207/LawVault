@@ -971,6 +971,132 @@ describe('approvals, legal hold and disposition (P3.1)', () => {
   });
 });
 
+describe('approval policies (spec §11.4)', () => {
+  type Policy = {
+    kind: string;
+    requiredApprovers: number;
+    ttlHours: number;
+    minimumApprovers: number;
+  };
+
+  it('only the system admin changes them; supervisors read them; others are refused', async () => {
+    for (const who of ['meera.investigator', 'arjun.analyst'])
+      expect((await call(who, 'GET', '/approval-policies')).statusCode, who).toBe(403);
+    const list = await call('kavya.supervisor', 'GET', '/approval-policies');
+    expect(list.statusCode, list.body).toBe(200);
+    const items = (list.json() as { items: Policy[] }).items;
+    expect(items.find((p) => p.kind === 'DISPOSITION')).toMatchObject({
+      requiredApprovers: 2,
+      ttlHours: 72,
+      minimumApprovers: 2,
+    });
+    expect(items).toHaveLength(5);
+    const body = { requiredApprovers: 2, ttlHours: 24, reason: 'Two-person rule for transfers' };
+    expect(
+      (await call('kavya.supervisor', 'PATCH', '/approval-policies/TRANSFER', body)).statusCode,
+    ).toBe(403);
+    const below = await call('suresh.admin', 'PATCH', '/approval-policies/DISPOSITION', {
+      ...body,
+      requiredApprovers: 1,
+    });
+    expect(below.statusCode).toBe(422);
+    expect(below.json()).toMatchObject({ code: 'BELOW_MINIMUM' });
+    for (const bad of [
+      { ...body, requiredApprovers: 6 },
+      { ...body, ttlHours: 73 },
+      { ...body, reason: '' },
+    ])
+      expect(
+        (await call('suresh.admin', 'PATCH', '/approval-policies/TRANSFER', bad)).statusCode,
+      ).toBe(400);
+  });
+
+  it('a stricter policy applies to new requests on the ledger; open requests keep their values', async () => {
+    const c = await createCase();
+    const id = required(
+      (await upload('meera.investigator', c.id, randomBytes(500))).evidenceId,
+      'id',
+    );
+    const before = await call('meera.investigator', 'POST', '/approvals', {
+      kind: 'TRANSFER',
+      evidenceId: id,
+      toOrg: 'FSL',
+      reason: 'Send for examination',
+    });
+    expect(before.statusCode, before.body).toBe(201);
+    const old = (before.json() as { approval: { id: string; required: number } }).approval;
+    expect(old.required).toBe(1);
+
+    const r = await call('suresh.admin', 'PATCH', '/approval-policies/TRANSFER', {
+      requiredApprovers: 2,
+      ttlHours: 24,
+      reason: 'Two-person rule for transfers',
+    });
+    expect(r.statusCode, r.body).toBe(200);
+    expect(r.json()).toMatchObject({
+      requiredApprovers: 2,
+      ttlHours: 24,
+      updatedBy: { username: 'suresh.admin' },
+    });
+    const audit = await env.db.auditEvent.findFirst({ where: { action: 'approvalPolicy.update' } });
+    expect(audit?.reason).toContain('TRANSFER: approvers 1→2, ttl 72h→24h');
+
+    try {
+      // The open request is unchanged: one approval still approves it.
+      const d = await call('kavya.supervisor', 'POST', `/approvals/${old.id}/decide`, {
+        decision: 'APPROVE',
+      });
+      expect((d.json() as { approval: { status: string } }).approval.status).toBe('APPROVED');
+
+      const c2 = await createCase();
+      const id2 = required(
+        (await upload('meera.investigator', c2.id, randomBytes(500))).evidenceId,
+        'id',
+      );
+      const n = await call('meera.investigator', 'POST', '/approvals', {
+        kind: 'TRANSFER',
+        evidenceId: id2,
+        toOrg: 'FSL',
+        reason: 'Send for examination',
+      });
+      expect(n.statusCode, n.body).toBe(201);
+      const a = (
+        n.json() as {
+          approval: { id: string; required: number; createdAt: string; expiresAt: string };
+        }
+      ).approval;
+      expect(a.required).toBe(2);
+      expect(Date.parse(a.expiresAt) - Date.parse(a.createdAt)).toBe(24 * 3600_000);
+      const one = await call('kavya.supervisor', 'POST', `/approvals/${a.id}/decide`, {
+        decision: 'APPROVE',
+      });
+      expect((one.json() as { approval: { status: string } }).approval.status).toBe('PENDING');
+      const two = await call('rohan.supervisor', 'POST', `/approvals/${a.id}/decide`, {
+        decision: 'APPROVE',
+      });
+      expect((two.json() as { approval: { status: string } }).approval.status).toBe('APPROVED');
+    } finally {
+      await call('suresh.admin', 'PATCH', '/approval-policies/TRANSFER', {
+        requiredApprovers: 1,
+        ttlHours: 72,
+        reason: 'Back to the default',
+      });
+    }
+  });
+
+  it('the table itself refuses values below the chaincode floor', async () => {
+    await expect(
+      env.db.approvalPolicy.update({
+        where: { kind: 'DISPOSITION' },
+        data: { requiredApprovers: 1 },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      env.db.approvalPolicy.update({ where: { kind: 'TRANSFER' }, data: { ttlHours: 100 } }),
+    ).rejects.toThrow();
+  });
+});
+
 function randomUuid() {
   return '01890000-0000-7000-8000-000000000000';
 }

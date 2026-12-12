@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { AnchorNetwork } from './anchorNetwork.ts';
+import type { AnchorOts } from './anchorOts.ts';
 import type { AnchorStatus } from './anchorStatus.ts';
 
 export interface Anchor {
@@ -26,6 +27,8 @@ export interface Anchor {
   chainBlockNumber: number | null;
   /** @nullable */
   explorerUrl: string | null;
+  /** OpenTimestamps batches only. */
+  ots: AnchorOts;
   attempts: number;
   /** @nullable */
   lastError: string | null;

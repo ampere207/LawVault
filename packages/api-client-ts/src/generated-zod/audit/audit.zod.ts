@@ -68,6 +68,100 @@ export const AuditListResponse = zod.object({
 });
 
 /**
+ * @summary Audit batches: Merkle roots of runs of the audit log (every 5 min or 500 events), recorded on Fabric and included in public anchoring (system admin).
+ */
+export const auditBatchesQueryLimitDefault = 20;
+export const auditBatchesQueryLimitMin = 1;
+export const auditBatchesQueryLimitMax = 100;
+
+export const AuditBatchesQueryParams = zod.object({
+  limit: zod
+    .int()
+    .min(auditBatchesQueryLimitMin)
+    .max(auditBatchesQueryLimitMax)
+    .default(auditBatchesQueryLimitDefault),
+});
+
+export const AuditBatchesResponse = zod.object({
+  items: zod.array(
+    zod.object({
+      id: zod.uuid(),
+      number: zod.int(),
+      fromSeq: zod.string(),
+      toSeq: zod.string(),
+      eventCount: zod.int(),
+      merkleRoot: zod.string(),
+      status: zod.enum(['RECORDING', 'RECORDED', 'FAILED']),
+      ledgerTxId: zod.string().nullable(),
+      lastError: zod.string().nullable(),
+      createdAt: zod.iso.datetime({ offset: true }),
+      recordedAt: zod.union([zod.iso.datetime({ offset: true }), zod.null()]),
+    }),
+  ),
+  unbatchedEvents: zod.int().describe('Events after the last batch, waiting for the next one.'),
+});
+
+/**
+ * @summary Recompute a batch from the audit events as they are now: hash links, Merkle root, and the root recorded on the ledger (system admin).
+ */
+export const AuditVerifyBatchParams = zod.object({
+  id: zod.uuid(),
+});
+
+export const AuditVerifyBatchResponse = zod.object({
+  batch: zod.object({
+    id: zod.uuid(),
+    number: zod.int(),
+    fromSeq: zod.string(),
+    toSeq: zod.string(),
+    eventCount: zod.int(),
+    merkleRoot: zod.string(),
+    status: zod.enum(['RECORDING', 'RECORDED', 'FAILED']),
+    ledgerTxId: zod.string().nullable(),
+    lastError: zod.string().nullable(),
+    createdAt: zod.iso.datetime({ offset: true }),
+    recordedAt: zod.union([zod.iso.datetime({ offset: true }), zod.null()]),
+  }),
+  eventsFound: zod.int().describe('Events now present in the batch range.'),
+  recomputedRoot: zod.string().nullable(),
+  rootMatches: zod
+    .boolean()
+    .describe('Root recomputed from the events now equals the frozen root (and the count agrees).'),
+  chain: zod.object({
+    valid: zod.boolean(),
+    firstBrokenSeq: zod.string().nullable(),
+  }),
+  ledger: zod.object({
+    state: zod
+      .enum(['MATCHES', 'DIFFERS', 'NOT_RECORDED', 'UNAVAILABLE'])
+      .describe('UNAVAILABLE: the ledger could not be asked; not a mismatch.'),
+    merkleRoot: zod.string().nullable(),
+  }),
+  valid: zod.boolean(),
+});
+
+/**
+ * @summary Cut a batch of all waiting audit events now and record it on the ledger (system admin).
+ */
+export const AuditRunBatchesResponse = zod.object({
+  batches: zod.array(
+    zod.object({
+      id: zod.uuid(),
+      number: zod.int(),
+      fromSeq: zod.string(),
+      toSeq: zod.string(),
+      eventCount: zod.int(),
+      merkleRoot: zod.string(),
+      status: zod.enum(['RECORDING', 'RECORDED', 'FAILED']),
+      ledgerTxId: zod.string().nullable(),
+      lastError: zod.string().nullable(),
+      createdAt: zod.iso.datetime({ offset: true }),
+      recordedAt: zod.union([zod.iso.datetime({ offset: true }), zod.null()]),
+    }),
+  ),
+});
+
+/**
  * @summary Recompute the audit hash chain and report the first broken link, if any (system admin).
  */
 export const AuditVerifyChainResponse = zod.object({

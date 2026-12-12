@@ -84,6 +84,66 @@ export const ApprovalListQuery = z.object({
 
 const IdParams = z.object({ id: z.uuid() });
 
+export const ApprovalPolicySchema = z
+  .object({
+    kind: ApprovalKindSchema,
+    requiredApprovers: z.number().int().describe('Distinct supervisors who must approve.'),
+    ttlHours: z.number().int().describe('How long a new request stays open.'),
+    minimumApprovers: z
+      .number()
+      .int()
+      .describe('Fixed in the chaincode; a policy can never go below it.'),
+    updatedAt: z.iso.datetime(),
+    updatedBy: PersonRefSchema.nullable(),
+  })
+  .meta({ id: 'ApprovalPolicy' });
+
+export const ApprovalPolicyListSchema = z
+  .object({
+    items: z.array(ApprovalPolicySchema),
+    maxApprovers: z.number().int(),
+    maxTtlHours: z.number().int(),
+  })
+  .meta({ id: 'ApprovalPolicyList' });
+
+export const UpdateApprovalPolicyRequest = z
+  .object({
+    requiredApprovers: z.number().int().min(1).max(5),
+    ttlHours: z.number().int().min(1).max(72),
+    reason: z.string().trim().min(5).max(500),
+  })
+  .meta({ id: 'UpdateApprovalPolicyRequest' });
+
+const KindParams = z.object({ kind: ApprovalKindSchema });
+
+export const approvalPolicyRoutes = {
+  list: route({
+    operationId: 'listApprovalPolicies',
+    method: 'get',
+    path: '/approval-policies',
+    summary:
+      'Approval policies per kind (spec §11.4): approver count and validity (supervisors, admin).',
+    tags: ['approvals'],
+    auth: true,
+    response: { status: 200, schema: ApprovalPolicyListSchema },
+    errors: AUTHED,
+  }),
+  update: route({
+    operationId: 'updateApprovalPolicy',
+    method: 'patch',
+    path: '/approval-policies/{kind}',
+    summary:
+      'Change an approval policy (system admin). Applies to new requests only; the chaincode minimum and ' +
+      '72 h ceiling still hold. Audited with the old and new values.',
+    tags: ['approvals'],
+    auth: true,
+    params: KindParams,
+    body: UpdateApprovalPolicyRequest,
+    response: { status: 200, schema: ApprovalPolicySchema },
+    errors: [...AUTHED, 'VALIDATION_FAILED', 'BELOW_MINIMUM'],
+  }),
+};
+
 export const approvalRoutes = {
   list: route({
     operationId: 'listApprovals',

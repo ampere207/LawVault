@@ -15,6 +15,7 @@ import { AuditService } from '../audit/audit.service';
 import { actorFields, type Meta } from '../cases/case-access.service';
 import { LedgerService } from '../ledger/ledger.service';
 import { anchorLeaf, buildTree, type AnchorLeafFields, type MerkleStep } from './merkle';
+import { otsFile, upgradeReceipt } from './ots';
 import {
   ANCHOR_FALLBACK,
   AnchorPort,
@@ -26,12 +27,14 @@ import {
 /** Most events in one batch; the rest go in the next one. */
 const MAX_BATCH = 5_000;
 const POLL_MS = 20_000;
+/** How often an OpenTimestamps receipt is taken back to its calendars (Bitcoin confirms in hours). */
+const OTS_CHECK_MS = 60 * 60_000;
 /** Primary failures before switching a pending batch to the fallback network. */
 const FALLBACK_AFTER = 3;
 const REGISTERING = new Set(['REGISTERED', 'DERIVATIVE_REGISTERED']);
 
 interface Candidate {
-  kind: 'CUSTODY' | 'DOSSIER';
+  kind: 'CUSTODY' | 'DOSSIER' | 'AUDIT_BATCH';
   refId: string;
   evidenceId: string;
   fields: AnchorLeafFields;
@@ -62,7 +65,73 @@ export class AnchorService implements OnApplicationBootstrap, OnModuleDestroy {
     const every = config().ANCHOR_INTERVAL;
     if (every > 0) this.timers.push(setInterval(() => void this.cycle(true), every * 1000));
     this.timers.push(setInterval(() => void this.cycle(false), POLL_MS));
+    this.timers.push(setInterval(() => void this.upgradeOtsReceipts(), OTS_CHECK_MS));
     for (const t of this.timers) t.unref();
+  }
+
+  /** Test seam for the calendar requests. */
+  otsFetch: typeof fetch = fetch;
+
+  /**
+   * `ots upgrade` for OpenTimestamps batches still without a Bitcoin attestation: asks the calendars again
+   * (at most once per OTS_CHECK_MS per batch) and stores the merged receipt. Returns the batches that changed.
+   */
+  async upgradeOtsReceipts(now = new Date()): Promise<number[]> {
+    const due = await this.db.anchor.findMany({
+      where: {
+        network: 'OTS',
+        otsReceipt: { not: null },
+        otsBitcoinHeight: null,
+        OR: [
+          { otsCheckedAt: null },
+          { otsCheckedAt: { lt: new Date(now.getTime() - OTS_CHECK_MS) } },
+        ],
+      },
+      orderBy: { batchId: 'asc' },
+      take: 20,
+    });
+    const changed: number[] = [];
+    for (const a of due) {
+      if (!a.otsReceipt) continue;
+      try {
+        const r = await upgradeReceipt(
+          Buffer.from(a.merkleRoot, 'hex'),
+          Buffer.from(a.otsReceipt),
+          this.otsFetch,
+        );
+        await this.db.anchor.update({
+          where: { id: a.id },
+          data: {
+            otsCheckedAt: now,
+            ...(r.changed
+              ? {
+                  otsReceipt: new Uint8Array(r.receipt),
+                  otsBitcoinHeight: r.bitcoinHeights[0] ?? null,
+                }
+              : {}),
+          },
+        });
+        if (r.changed) {
+          changed.push(a.batchId);
+          this.log.log(
+            `anchor batch ${a.batchId}: OpenTimestamps receipt upgraded` +
+              (r.bitcoinHeights.length ? ` (Bitcoin block ${r.bitcoinHeights[0]})` : ''),
+          );
+        }
+      } catch (e) {
+        // A receipt we cannot parse is left exactly as stored; the batch keeps its calendar commitment.
+        this.log.warn(`anchor batch ${a.batchId}: OTS upgrade failed: ${(e as Error).message}`);
+        await this.db.anchor.update({ where: { id: a.id }, data: { otsCheckedAt: now } });
+      }
+    }
+    return changed;
+  }
+
+  /** The batch's receipt as a detached `.ots` file (`ots verify -d <merkleRoot> batch.ots`). */
+  async otsFileFor(batchId: number): Promise<Buffer> {
+    const a = await this.db.anchor.findUnique({ where: { batchId } });
+    if (!a?.otsReceipt) throw problems.notFound('OpenTimestamps receipt');
+    return otsFile(Buffer.from(a.merkleRoot, 'hex'), Buffer.from(a.otsReceipt));
   }
 
   async onModuleDestroy() {
@@ -164,6 +233,12 @@ export class AnchorService implements OnApplicationBootstrap, OnModuleDestroy {
       contract: a.contract,
       chainBlockNumber: a.chainBlockNumber === null ? null : Number(a.chainBlockNumber),
       explorerUrl: this.explorerUrl(a),
+      ots: a.otsReceipt
+        ? {
+            bitcoinHeight: a.otsBitcoinHeight,
+            checkedAt: a.otsCheckedAt?.toISOString() ?? null,
+          }
+        : null,
       attempts: a.attempts,
       lastError: a.lastError,
       ledgerTxId: a.ledgerTxId,
@@ -249,6 +324,21 @@ export class AnchorService implements OnApplicationBootstrap, OnModuleDestroy {
         AND NOT EXISTS (SELECT 1 FROM "AnchorLeaf" l WHERE l."refId" = d.id)
       ORDER BY d."registeredAt", d.id
       LIMIT ${MAX_BATCH}`;
+    // Audit-log roots recorded on Fabric (spec §11.6: "batch roots also included in public anchoring").
+    const audits = await this.db.$queryRaw<
+      Array<{
+        id: string;
+        number: number;
+        merkleRoot: string;
+        ledgerTxId: string;
+        blockNumber: bigint | null;
+      }>
+    >`SELECT b.id, b.number, b."merkleRoot", b."ledgerTxId", o."blockNumber"
+      FROM "AuditBatch" b LEFT JOIN "LedgerOutbox" o ON o.id = b."outboxId"
+      WHERE b.status = 'RECORDED' AND b."ledgerTxId" IS NOT NULL
+        AND NOT EXISTS (SELECT 1 FROM "AnchorLeaf" l WHERE l."refId" = b.id)
+      ORDER BY b.number
+      LIMIT ${MAX_BATCH}`;
     const num = (b: bigint | null) => (b === null ? null : Number(b));
     const out: Candidate[] = custody.map((c) => ({
       kind: 'CUSTODY',
@@ -277,6 +367,20 @@ export class AnchorService implements OnApplicationBootstrap, OnModuleDestroy {
           sha256: d.manifestSha256,
         },
       });
+    for (const b of audits)
+      out.push({
+        kind: 'AUDIT_BATCH',
+        refId: b.id,
+        evidenceId: b.id,
+        fields: {
+          txId: b.ledgerTxId,
+          blockNumber: num(b.blockNumber),
+          eventType: 'AUDIT_BATCH_RECORDED',
+          evidenceId: b.id,
+          seq: b.number,
+          sha256: b.merkleRoot,
+        },
+      });
     return out.slice(0, MAX_BATCH);
   }
 
@@ -286,6 +390,8 @@ export class AnchorService implements OnApplicationBootstrap, OnModuleDestroy {
               WHERE c."ledgerTxId" <> '' AND NOT EXISTS (SELECT 1 FROM "AnchorLeaf" l WHERE l."refId" = c.id))
            + (SELECT count(*) FROM "Dossier" d
               WHERE d.status = 'REGISTERED' AND NOT EXISTS (SELECT 1 FROM "AnchorLeaf" l WHERE l."refId" = d.id))
+           + (SELECT count(*) FROM "AuditBatch" b
+              WHERE b.status = 'RECORDED' AND NOT EXISTS (SELECT 1 FROM "AnchorLeaf" l WHERE l."refId" = b.id))
            AS n`;
     return Number(r?.n ?? 0);
   }

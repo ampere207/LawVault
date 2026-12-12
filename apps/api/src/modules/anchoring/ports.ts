@@ -125,7 +125,7 @@ export class PolygonAnchor extends AnchorPort {
 
 /**
  * OpenTimestamps fallback: posts the root to a public calendar and keeps the pending receipt. The receipt is a
- * calendar commitment; Bitcoin attestation comes later (`ots upgrade`), which LawVault does not do yet.
+ * calendar commitment; AnchorService.upgradeOtsReceipts asks again hourly and merges the Bitcoin path (ots.ts).
  */
 export class OpenTimestampsAnchor extends AnchorPort {
   readonly network = 'OTS' as const;

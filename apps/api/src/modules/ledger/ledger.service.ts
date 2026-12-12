@@ -130,6 +130,11 @@ export class LedgerService implements OnApplicationBootstrap, OnModuleDestroy {
             where: { outboxId: row.id, status: 'REGISTERING' },
             data: { status: 'FAILED' },
           });
+        if (row.fn === 'RecordAuditBatch')
+          await this.db.auditBatch.updateMany({
+            where: { outboxId: row.id, status: 'RECORDING' },
+            data: { status: 'FAILED', lastError: `${e.code}: ${e.message}`.slice(0, 300) },
+          });
         return true;
       }
       const attempts = row.attempts + 1;
@@ -194,6 +199,28 @@ export class LedgerService implements OnApplicationBootstrap, OnModuleDestroy {
             recordedAt: d.recordedAt ? new Date(d.recordedAt) : new Date(),
           },
         });
+      }
+      if (row.fn === 'RecordAuditBatch') {
+        const d = r as unknown as { txId?: string; at?: string };
+        const b = await tx.auditBatch.findFirst({
+          where: { outboxId: row.id, status: 'RECORDING' },
+        });
+        if (b) {
+          await tx.auditBatch.update({
+            where: { id: b.id },
+            data: {
+              status: 'RECORDED',
+              ledgerTxId: d.txId ?? out.txId,
+              recordedAt: d.at ? new Date(d.at) : new Date(),
+              lastError: null,
+            },
+          });
+          // The one change the audit table allows: attaching the batch, once (migration identity_rbac).
+          await tx.auditEvent.updateMany({
+            where: { seq: { gte: b.fromSeq, lte: b.toSeq }, batchId: null },
+            data: { batchId: b.id },
+          });
+        }
       }
       if (r.approval) await this.mirrorApproval(tx, r.approval);
       if (!r.event || !r.evidence) return;

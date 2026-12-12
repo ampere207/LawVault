@@ -8,6 +8,17 @@
 import * as zod from 'zod';
 
 /**
+ * @summary Public (no login, rate-limited): the OpenTimestamps receipt of a batch as a detached .ots file, for `ots verify -d <merkleRoot> batch-N.ots`.
+ */
+export const publicAnchorOtsFilePathBatchIdMin = 1;
+
+export const PublicAnchorOtsFileParams = zod.object({
+  batchId: zod.int().min(publicAnchorOtsFilePathBatchIdMin),
+});
+
+export const PublicAnchorOtsFileResponse = zod.unknown();
+
+/**
  * @summary Public (no login, rate-limited): inclusion proof of one leaf in an anchored batch.
  */
 export const publicAnchorProofPathBatchIdMin = 1;

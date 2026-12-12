@@ -764,6 +764,19 @@ enum ApprovalKind {
   SEALED_ACCESS
 }
 
+/// approval_policies (spec §11.4): per kind, how many supervisors must approve and how long a request stays open.
+/// Sent to the chaincode with each new request; the chaincode's own minimum (DISPOSITION 2, others 1) and 72 h
+/// ceiling still apply, so a policy can only make approval stricter. Changing it affects new requests only.
+model ApprovalPolicy {
+  kind              ApprovalKind @id
+  requiredApprovers Int
+  ttlHours          Int
+  updatedAt         DateTime     @default(now()) @updatedAt
+  updatedById       String?      @db.Uuid
+
+  @@map("approval_policies")
+}
+
 enum ApprovalStatus {
   PENDING
   APPROVED
@@ -989,6 +1002,32 @@ enum AnchorNetwork {
   NOOP
 }
 
+/// RECORDING (RecordAuditBatch queued on Fabric) → RECORDED (events stamped with batchId). FAILED needs a person.
+enum AuditBatchStatus {
+  RECORDING
+  RECORDED
+  FAILED
+}
+
+/// Merkle root of a contiguous run of audit events (spec §11.6): leaves are the events' eventHash in seq order.
+/// Range and root are frozen by a trigger; recorded on Fabric and then included in public anchoring.
+model AuditBatch {
+  id         String           @id @db.Uuid
+  number     Int              @unique
+  fromSeq    BigInt
+  toSeq      BigInt
+  eventCount Int
+  merkleRoot String
+  status     AuditBatchStatus @default(RECORDING)
+  outboxId   String?          @db.Uuid
+  ledgerTxId String?
+  lastError  String?
+  createdAt  DateTime         @default(now())
+  recordedAt DateTime?
+
+  @@index([status])
+}
+
 /// PENDING (built) → SUBMITTED (chain tx sent) → CONFIRMED (enough blocks / calendar receipt) → RECORDING
 /// (RecordAnchor queued on Fabric) → RECORDED. FAILED needs a person. NOOP batches stop at CONFIRMED.
 enum AnchorStatus {
@@ -1013,8 +1052,12 @@ model Anchor {
   chainId          Int?
   contract         String?
   chainBlockNumber BigInt?
-  /// OpenTimestamps calendar receipt (pending Bitcoin attestation).
+  /// OpenTimestamps receipt: the calendar's pending attestation, later upgraded with the Bitcoin path.
   otsReceipt       Bytes?
+  /// Lowest Bitcoin block height in the upgraded receipt (read from it, not checked against a block header).
+  otsBitcoinHeight Int?
+  /// Last time the calendars were asked for an upgrade.
+  otsCheckedAt     DateTime?
   attempts         Int           @default(0)
   lastError        String?
   outboxId         String?       @db.Uuid
@@ -1034,7 +1077,7 @@ model AnchorLeaf {
   anchorId   String @db.Uuid
   anchor     Anchor @relation(fields: [anchorId], references: [id])
   idx        Int
-  /// CUSTODY (CustodyEvent id) or DOSSIER (Dossier id).
+  /// CUSTODY (CustodyEvent id), DOSSIER (Dossier id) or AUDIT_BATCH (AuditBatch id).
   kind       String
   refId      String @unique @db.Uuid
   evidenceId String @db.Uuid

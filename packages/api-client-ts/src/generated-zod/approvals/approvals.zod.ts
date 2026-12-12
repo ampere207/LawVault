@@ -8,6 +8,100 @@
 import * as zod from 'zod';
 
 /**
+ * @summary Approval policies per kind (spec §11.4): approver count and validity (supervisors, admin).
+ */
+export const ListApprovalPoliciesResponse = zod.object({
+  items: zod.array(
+    zod.object({
+      kind: zod.enum([
+        'TRANSFER',
+        'LEGAL_HOLD_SET',
+        'LEGAL_HOLD_RELEASE',
+        'DISPOSITION',
+        'SEALED_ACCESS',
+      ]),
+      requiredApprovers: zod.int().describe('Distinct supervisors who must approve.'),
+      ttlHours: zod.int().describe('How long a new request stays open.'),
+      minimumApprovers: zod
+        .int()
+        .describe('Fixed in the chaincode; a policy can never go below it.'),
+      updatedAt: zod.iso.datetime({ offset: true }),
+      updatedBy: zod.union([
+        zod.object({
+          id: zod.uuid(),
+          name: zod.string(),
+          username: zod.string(),
+          org: zod.enum(['POLICE', 'FSL', 'COURT']),
+        }),
+        zod.null(),
+      ]),
+    }),
+  ),
+  maxApprovers: zod.int(),
+  maxTtlHours: zod.int(),
+});
+
+/**
+ * @summary Change an approval policy (system admin). Applies to new requests only; the chaincode minimum and 72 h ceiling still hold. Audited with the old and new values.
+ */
+export const UpdateApprovalPolicyParams = zod.object({
+  kind: zod.enum([
+    'TRANSFER',
+    'LEGAL_HOLD_SET',
+    'LEGAL_HOLD_RELEASE',
+    'DISPOSITION',
+    'SEALED_ACCESS',
+  ]),
+});
+
+export const updateApprovalPolicyBodyRequiredApproversMin = 1;
+export const updateApprovalPolicyBodyRequiredApproversMax = 5;
+
+export const updateApprovalPolicyBodyTtlHoursMin = 1;
+export const updateApprovalPolicyBodyTtlHoursMax = 72;
+
+export const updateApprovalPolicyBodyReasonMin = 5;
+export const updateApprovalPolicyBodyReasonMax = 500;
+
+export const UpdateApprovalPolicyBody = zod.object({
+  requiredApprovers: zod
+    .int()
+    .min(updateApprovalPolicyBodyRequiredApproversMin)
+    .max(updateApprovalPolicyBodyRequiredApproversMax),
+  ttlHours: zod
+    .int()
+    .min(updateApprovalPolicyBodyTtlHoursMin)
+    .max(updateApprovalPolicyBodyTtlHoursMax),
+  reason: zod
+    .string()
+    .min(updateApprovalPolicyBodyReasonMin)
+    .max(updateApprovalPolicyBodyReasonMax),
+});
+
+export const UpdateApprovalPolicyResponse = zod.object({
+  kind: zod.enum([
+    'TRANSFER',
+    'LEGAL_HOLD_SET',
+    'LEGAL_HOLD_RELEASE',
+    'DISPOSITION',
+    'SEALED_ACCESS',
+  ]),
+  requiredApprovers: zod.int().describe('Distinct supervisors who must approve.'),
+  ttlHours: zod.int().describe('How long a new request stays open.'),
+  minimumApprovers: zod.int().describe('Fixed in the chaincode; a policy can never go below it.'),
+  updatedAt: zod.iso.datetime({ offset: true }),
+  updatedBy: zod.union([
+    zod.object({
+      id: zod.uuid(),
+      name: zod.string(),
+      username: zod.string(),
+      org: zod.enum(['POLICE', 'FSL', 'COURT']),
+    }),
+    zod.null(),
+  ]),
+});
+
+/**
  * @summary Approval requests waiting for the caller, or made by the caller (newest first, 100).
  */
 export const listApprovalsQueryViewDefault = `pending`;

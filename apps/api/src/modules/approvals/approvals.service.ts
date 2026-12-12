@@ -16,6 +16,7 @@ import {
 } from '../cases/case-access.service';
 import { personRef } from '../cases/cases.service';
 import { LedgerService } from '../ledger/ledger.service';
+import { ApprovalPoliciesService } from './approval-policies.service';
 
 /** The step each approval kind unlocks (spec §11.3–11.4). */
 const ACTION_OF: Record<ApprovalKind, Action> = {
@@ -44,6 +45,7 @@ export class ApprovalsService {
     private readonly access: CaseAccess,
     private readonly audit: AuditService,
     private readonly ledger: LedgerService,
+    private readonly policies: ApprovalPoliciesService,
   ) {}
 
   async list(actor: Actor, view: 'pending' | 'mine') {
@@ -114,6 +116,7 @@ export class ApprovalsService {
         'You already have an open request for this step.',
       );
     const id = uuidv7();
+    const policy = await this.policies.forKind(body.kind);
     return this.submit(
       actor,
       ev.id,
@@ -127,6 +130,9 @@ export class ApprovalsService {
         evidenceId: ev.id,
         ...(body.toOrg ? { toOrg: body.toOrg } : {}),
         reason: body.reason,
+        // The ledger takes these as a stricter-than-floor policy; what it stores comes back in the receipt.
+        required: policy.required,
+        ttlHours: policy.ttlHours,
       },
       meta,
     );

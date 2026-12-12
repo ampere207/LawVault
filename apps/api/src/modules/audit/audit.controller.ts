@@ -1,4 +1,4 @@
-import { Controller, Get, Query, Req } from '@nestjs/common';
+import { Controller, Get, HttpCode, Param, Post, Query, Req } from '@nestjs/common';
 import type { FastifyRequest } from 'fastify';
 import { problems } from '../../common/problem';
 import { parse } from '../../common/validate';
@@ -9,6 +9,7 @@ import { can, type Actor } from '../../policy/policy';
 import { CurrentActor } from '../auth/decorators';
 import { reqMeta } from '../auth/request-meta';
 import { caseCtx } from '../cases/case-access.service';
+import { AuditBatchService } from './audit-batch.service';
 import { AuditService } from './audit.service';
 
 @Controller('audit')
@@ -16,6 +17,7 @@ export class AuditController {
   constructor(
     private readonly db: PrismaService,
     private readonly audit: AuditService,
+    private readonly batches: AuditBatchService,
   ) {}
 
   private async deny(actor: Actor, reason: string, req: FastifyRequest) {
@@ -92,5 +94,44 @@ export class AuditController {
     if (!can(actor, 'audit.view', { auditScope: 'system' }).allow)
       throw await this.deny(actor, 'AUDIT_SCOPE', req);
     return this.audit.verifyChain();
+  }
+
+  @Get('batches')
+  async batchList(
+    @Query() query: unknown,
+    @CurrentActor() actor: Actor,
+    @Req() req: FastifyRequest,
+  ) {
+    if (!can(actor, 'audit.view', { auditScope: 'system' }).allow)
+      throw await this.deny(actor, 'AUDIT_SCOPE', req);
+    return this.batches.list(parse(auditRoutes.batches.query, query).limit);
+  }
+
+  @Post('batches/run')
+  @HttpCode(200)
+  async runBatches(@CurrentActor() actor: Actor, @Req() req: FastifyRequest) {
+    if (!can(actor, 'audit.view', { auditScope: 'system' }).allow)
+      throw await this.deny(actor, 'AUDIT_SCOPE', req);
+    await this.audit.record({
+      actorUserId: actor.userId,
+      actorOrg: actor.org,
+      actorRoles: [...actor.roles],
+      action: 'audit.batch.run',
+      result: 'ALLOW',
+      ...reqMeta(req),
+    });
+    const cut = await this.batches.cycle(true);
+    return { batches: cut.map((b) => this.batches.view(b)) };
+  }
+
+  @Get('batches/:id/verify')
+  async verifyBatch(
+    @Param() params: unknown,
+    @CurrentActor() actor: Actor,
+    @Req() req: FastifyRequest,
+  ) {
+    if (!can(actor, 'audit.view', { auditScope: 'system' }).allow)
+      throw await this.deny(actor, 'AUDIT_SCOPE', req);
+    return this.batches.verify(parse(auditRoutes.verifyBatch.params, params).id);
   }
 }

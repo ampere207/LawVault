@@ -53,6 +53,8 @@ export const ACTIONS = [
   'alert.run',
   'insider.run',
   'insider.review',
+  'approvalPolicy.view',
+  'approvalPolicy.manage',
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -127,6 +129,7 @@ function decideForRole(role: Role, action: Action, actor: Actor, c: ResourceCtx)
       // Public anchors (anchor.*) hold Merkle roots and chain tx hashes only, no case data (spec §9.8). Storage
       // health and recovery (resilience.*) copy ciphertext only; no content or key is involved (spec §17).
       // Alerts carry ids, codes and counts, never content (spec §11.7); scoring reads audit metadata only.
+      // Approval policies are counts and durations, no case data (spec §11.4).
       case 'users.manage':
       case 'devices.manage':
       case 'anchor.view':
@@ -137,6 +140,8 @@ function decideForRole(role: Role, action: Action, actor: Actor, c: ResourceCtx)
       case 'alert.ack':
       case 'alert.run':
       case 'insider.run':
+      case 'approvalPolicy.view':
+      case 'approvalPolicy.manage':
         return allow();
       case 'audit.view':
         return c.auditScope === 'system'
@@ -343,6 +348,11 @@ function decideForRole(role: Role, action: Action, actor: Actor, c: ResourceCtx)
       return role === 'SUPERVISOR' ? allow() : null;
 
     // Insider-threat flags are reviewed by a supervisor, never by the person flagged (spec §13.7: human review).
+    case 'approvalPolicy.view':
+      return role === 'SUPERVISOR' ? allow() : null;
+    case 'approvalPolicy.manage':
+      return null;
+
     case 'insider.review':
       if (role !== 'SUPERVISOR') return null;
       if (!c.subjectUserId) return deny('UNKNOWN_SUBJECT');

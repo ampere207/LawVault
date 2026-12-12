@@ -573,6 +573,66 @@ paths:
         - NOT_FOUND
         - VALIDATION_FAILED
         - CONFLICT
+  /approval-policies:
+    get:
+      operationId: listApprovalPolicies
+      summary: "Approval policies per kind (spec §11.4): approver count and validity (supervisors, admin)."
+      tags:
+        - approvals
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApprovalPolicyList"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+  /approval-policies/{kind}:
+    patch:
+      operationId: updateApprovalPolicy
+      summary: Change an approval policy (system admin). Applies to new requests only; the chaincode minimum and 72 h ceiling still hold. Audited with the old and new values.
+      tags:
+        - approvals
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/ApprovalKind"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateApprovalPolicyRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApprovalPolicy"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, VALIDATION_FAILED, BELOW_MINIMUM."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - VALIDATION_FAILED
+        - BELOW_MINIMUM
   /approvals:
     get:
       operationId: listApprovals
@@ -784,6 +844,89 @@ paths:
         - UNAUTHENTICATED
         - FORBIDDEN
         - NOT_FOUND
+  /audit/batches:
+    get:
+      operationId: auditBatches
+      summary: "Audit batches: Merkle roots of runs of the audit log (every 5 min or 500 events), recorded on Fabric and included in public anchoring (system admin)."
+      tags:
+        - audit
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            default: 20
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditBatchList"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+  /audit/batches/{id}/verify:
+    get:
+      operationId: auditVerifyBatch
+      summary: "Recompute a batch from the audit events as they are now: hash links, Merkle root, and the root recorded on the ledger (system admin)."
+      tags:
+        - audit
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditBatchReport"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, NOT_FOUND."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - NOT_FOUND
+  /audit/batches/run:
+    post:
+      operationId: auditRunBatches
+      summary: Cut a batch of all waiting audit events now and record it on the ledger (system admin).
+      tags:
+        - audit
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditBatchRun"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
   /audit/verify-chain:
     get:
       operationId: auditVerifyChain
@@ -3067,6 +3210,37 @@ paths:
         - UNAUTHENTICATED
         - FORBIDDEN
         - MFA_REQUIRED
+  /public/anchors/{batchId}/ots:
+    get:
+      operationId: publicAnchorOtsFile
+      summary: "Public (no login, rate-limited): the OpenTimestamps receipt of a batch as a detached .ots file, for `ots verify -d <merkleRoot> batch-N.ots`."
+      tags:
+        - public
+      security: []
+      parameters:
+        - name: batchId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: OK (raw bytes)
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        default:
+          description: "Problem details. Possible codes: NOT_FOUND, RATE_LIMITED."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - NOT_FOUND
+        - RATE_LIMITED
   /public/anchors/{batchId}/proof/{leaf}:
     get:
       operationId: publicAnchorProof
@@ -3683,6 +3857,26 @@ components:
           type:
             - string
             - "null"
+        ots:
+          anyOf:
+            - type: object
+              properties:
+                bitcoinHeight:
+                  anyOf:
+                    - type: integer
+                    - type: "null"
+                  description: "Bitcoin block height read from the upgraded receipt; null while only the calendar has it. LawVault does not check it against a block header: `ots verify` does."
+                checkedAt:
+                  anyOf:
+                    - type: string
+                      format: date-time
+                    - type: "null"
+                  description: Last time the calendars were asked.
+              required:
+                - bitcoinHeight
+                - checkedAt
+            - type: "null"
+          description: OpenTimestamps batches only.
         attempts:
           type: integer
         lastError:
@@ -3725,6 +3919,7 @@ components:
         - contract
         - chainBlockNumber
         - explorerUrl
+        - ots
         - attempts
         - lastError
         - ledgerTxId
@@ -4080,6 +4275,49 @@ components:
         - REQUESTED
         - APPROVED
       description: "NONE: no approval needed. REQUIRED: request one first. REQUESTED: waiting for a decision. APPROVED: an approved request will be used."
+    ApprovalPolicy:
+      type: object
+      properties:
+        kind:
+          $ref: "#/components/schemas/ApprovalKind"
+        requiredApprovers:
+          type: integer
+          description: Distinct supervisors who must approve.
+        ttlHours:
+          type: integer
+          description: How long a new request stays open.
+        minimumApprovers:
+          type: integer
+          description: Fixed in the chaincode; a policy can never go below it.
+        updatedAt:
+          type: string
+          format: date-time
+        updatedBy:
+          anyOf:
+            - $ref: "#/components/schemas/PersonRef"
+            - type: "null"
+      required:
+        - kind
+        - requiredApprovers
+        - ttlHours
+        - minimumApprovers
+        - updatedAt
+        - updatedBy
+    ApprovalPolicyList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApprovalPolicy"
+        maxApprovers:
+          type: integer
+        maxTtlHours:
+          type: integer
+      required:
+        - items
+        - maxApprovers
+        - maxTtlHours
     ApprovalResult:
       type: object
       properties:
@@ -4115,6 +4353,133 @@ components:
           maxLength: 1000
       required:
         - question
+    AuditBatch:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: integer
+        fromSeq:
+          type: string
+        toSeq:
+          type: string
+        eventCount:
+          type: integer
+        merkleRoot:
+          type: string
+        status:
+          type: string
+          enum:
+            - RECORDING
+            - RECORDED
+            - FAILED
+        ledgerTxId:
+          type:
+            - string
+            - "null"
+        lastError:
+          type:
+            - string
+            - "null"
+        createdAt:
+          type: string
+          format: date-time
+        recordedAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+      required:
+        - id
+        - number
+        - fromSeq
+        - toSeq
+        - eventCount
+        - merkleRoot
+        - status
+        - ledgerTxId
+        - lastError
+        - createdAt
+        - recordedAt
+    AuditBatchList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditBatch"
+        unbatchedEvents:
+          type: integer
+          description: Events after the last batch, waiting for the next one.
+      required:
+        - items
+        - unbatchedEvents
+    AuditBatchReport:
+      type: object
+      properties:
+        batch:
+          $ref: "#/components/schemas/AuditBatch"
+        eventsFound:
+          type: integer
+          description: Events now present in the batch range.
+        recomputedRoot:
+          type:
+            - string
+            - "null"
+        rootMatches:
+          type: boolean
+          description: Root recomputed from the events now equals the frozen root (and the count agrees).
+        chain:
+          type: object
+          properties:
+            valid:
+              type: boolean
+            firstBrokenSeq:
+              type:
+                - string
+                - "null"
+          required:
+            - valid
+            - firstBrokenSeq
+        ledger:
+          type: object
+          properties:
+            state:
+              type: string
+              enum:
+                - MATCHES
+                - DIFFERS
+                - NOT_RECORDED
+                - UNAVAILABLE
+              description: "UNAVAILABLE: the ledger could not be asked; not a mismatch."
+            merkleRoot:
+              type:
+                - string
+                - "null"
+          required:
+            - state
+            - merkleRoot
+        valid:
+          type: boolean
+      required:
+        - batch
+        - eventsFound
+        - recomputedRoot
+        - rootMatches
+        - chain
+        - ledger
+        - valid
+    AuditBatchRun:
+      type: object
+      properties:
+        batches:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditBatch"
+      required:
+        - batches
     AuditChainReport:
       type: object
       properties:
@@ -8596,6 +8961,25 @@ components:
         - tokenSha256
         - verified
         - detail
+    UpdateApprovalPolicyRequest:
+      type: object
+      properties:
+        requiredApprovers:
+          type: integer
+          minimum: 1
+          maximum: 5
+        ttlHours:
+          type: integer
+          minimum: 1
+          maximum: 72
+        reason:
+          type: string
+          minLength: 5
+          maxLength: 500
+      required:
+        - requiredApprovers
+        - ttlHours
+        - reason
     UpdateCaseRequest:
       type: object
       properties:

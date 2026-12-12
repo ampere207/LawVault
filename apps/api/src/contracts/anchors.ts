@@ -31,6 +31,20 @@ export const AnchorSchema = z
     contract: z.string().nullable(),
     chainBlockNumber: z.number().int().nullable(),
     explorerUrl: z.string().nullable(),
+    ots: z
+      .object({
+        bitcoinHeight: z
+          .number()
+          .int()
+          .nullable()
+          .describe(
+            'Bitcoin block height read from the upgraded receipt; null while only the calendar has it. ' +
+              'LawVault does not check it against a block header: `ots verify` does.',
+          ),
+        checkedAt: z.iso.datetime().nullable().describe('Last time the calendars were asked.'),
+      })
+      .nullable()
+      .describe('OpenTimestamps batches only.'),
     attempts: z.number().int(),
     lastError: z.string().nullable(),
     ledgerTxId: z.string().nullable(),
@@ -98,6 +112,8 @@ export const AnchorProofParams = z.object({
   leaf: Hex64,
 });
 
+export const AnchorOtsParams = z.object({ batchId: z.coerce.number().int().min(1) });
+
 export const anchorRoutes = {
   list: route({
     operationId: 'listAnchors',
@@ -129,6 +145,19 @@ export const anchorRoutes = {
     auth: false,
     params: AnchorProofParams,
     response: { status: 200, schema: PublicAnchorProofSchema },
+    errors: ['NOT_FOUND', 'RATE_LIMITED'],
+  }),
+  otsFile: route({
+    operationId: 'publicAnchorOtsFile',
+    method: 'get',
+    path: '/public/anchors/{batchId}/ots',
+    summary:
+      'Public (no login, rate-limited): the OpenTimestamps receipt of a batch as a detached .ots file, for ' +
+      '`ots verify -d <merkleRoot> batch-N.ots`.',
+    tags: ['public'],
+    auth: false,
+    params: AnchorOtsParams,
+    response: { status: 200, schema: null, binary: true },
     errors: ['NOT_FOUND', 'RATE_LIMITED'],
   }),
 };

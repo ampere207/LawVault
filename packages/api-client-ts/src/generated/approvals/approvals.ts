@@ -22,12 +22,16 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  ApprovalKind,
   ApprovalList,
+  ApprovalPolicy,
+  ApprovalPolicyList,
   ApprovalResult,
   CreateApprovalRequest,
   DecideApprovalRequest,
   ListApprovalsParams,
   Problem,
+  UpdateApprovalPolicyRequest,
 } from '../model';
 
 import { lvFetch } from '../../http.ts';
@@ -84,6 +88,217 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+export const getListApprovalPoliciesUrl = () => {
+  return `/approval-policies`;
+};
+
+/**
+ * @summary Approval policies per kind (spec §11.4): approver count and validity (supervisors, admin).
+ */
+export const listApprovalPolicies = async (
+  options?: Parameters<typeof lvFetch>[1],
+): Promise<ApprovalPolicyList> => {
+  return lvFetch<ApprovalPolicyList>(getListApprovalPoliciesUrl(), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getListApprovalPoliciesQueryKey = () => {
+  return [`/approval-policies`] as const;
+};
+
+export const getListApprovalPoliciesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listApprovalPolicies>>,
+  TError = Problem,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listApprovalPolicies>>, TError, TData>>;
+  request?: SecondParameter<typeof lvFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListApprovalPoliciesQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listApprovalPolicies>>> = ({ signal }) =>
+    listApprovalPolicies({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listApprovalPolicies>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListApprovalPoliciesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listApprovalPolicies>>
+>;
+export type ListApprovalPoliciesQueryError = Problem;
+
+/** @summary Approval policies per kind (spec §11.4): approver count and validity (supervisors, admin). */
+export function useListApprovalPolicies<
+  TData = Awaited<ReturnType<typeof listApprovalPolicies>>,
+  TError = Problem,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listApprovalPolicies>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listApprovalPolicies>>,
+          TError,
+          Awaited<ReturnType<typeof listApprovalPolicies>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Approval policies per kind (spec §11.4): approver count and validity (supervisors, admin). */
+export function useListApprovalPolicies<
+  TData = Awaited<ReturnType<typeof listApprovalPolicies>>,
+  TError = Problem,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listApprovalPolicies>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listApprovalPolicies>>,
+          TError,
+          Awaited<ReturnType<typeof listApprovalPolicies>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Approval policies per kind (spec §11.4): approver count and validity (supervisors, admin). */
+export function useListApprovalPolicies<
+  TData = Awaited<ReturnType<typeof listApprovalPolicies>>,
+  TError = Problem,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listApprovalPolicies>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/** @summary Approval policies per kind (spec §11.4): approver count and validity (supervisors, admin). */
+export function useListApprovalPolicies<
+  TData = Awaited<ReturnType<typeof listApprovalPolicies>>,
+  TError = Problem,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listApprovalPolicies>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getListApprovalPoliciesQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getUpdateApprovalPolicyUrl = (kind: ApprovalKind) => {
+  return `/approval-policies/${kind}`;
+};
+
+/**
+ * @summary Change an approval policy (system admin). Applies to new requests only; the chaincode minimum and 72 h ceiling still hold. Audited with the old and new values.
+ */
+export const updateApprovalPolicy = async (
+  kind: ApprovalKind,
+  updateApprovalPolicyRequest: UpdateApprovalPolicyRequest,
+  options?: Parameters<typeof lvFetch>[1],
+): Promise<ApprovalPolicy> => {
+  return lvFetch<ApprovalPolicy>(getUpdateApprovalPolicyUrl(kind), {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(updateApprovalPolicyRequest),
+  });
+};
+
+export const getUpdateApprovalPolicyMutationKey = () => ['updateApprovalPolicy'] as const;
+
+export const getUpdateApprovalPolicyMutationOptions = <
+  TError = Problem,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateApprovalPolicy>>,
+    TError,
+    UpdateApprovalPolicyMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof lvFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateApprovalPolicy>>,
+  TError,
+  UpdateApprovalPolicyMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateApprovalPolicyMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateApprovalPolicy>>,
+    UpdateApprovalPolicyMutationVariables
+  > = (props) => {
+    const { kind, data } = props ?? {};
+
+    return updateApprovalPolicy(kind, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateApprovalPolicyMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateApprovalPolicy>>
+>;
+export type UpdateApprovalPolicyMutationBody = UpdateApprovalPolicyRequest;
+export type UpdateApprovalPolicyMutationError = Problem;
+export type UpdateApprovalPolicyMutationVariables = {
+  kind: ApprovalKind;
+  data: UpdateApprovalPolicyRequest;
+};
+
+/** @summary Change an approval policy (system admin). Applies to new requests only; the chaincode minimum and 72 h ceiling still hold. Audited with the old and new values. */
+export const useUpdateApprovalPolicy = <TError = Problem, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateApprovalPolicy>>,
+      TError,
+      UpdateApprovalPolicyMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateApprovalPolicy>>,
+  TError,
+  UpdateApprovalPolicyMutationVariables,
+  TContext
+> => {
+  return useMutation(getUpdateApprovalPolicyMutationOptions(options), queryClient);
+};
 export const getListApprovalsUrl = (params?: ListApprovalsParams) => {
   const normalizedParams = new URLSearchParams();
 
