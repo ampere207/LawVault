@@ -13,11 +13,111 @@
   both the extractive engine and local qwen2.5:3b). P4.2 Insider-threat alerts done 2026-12-12 (`make
 sim-insider`). P4.3: E4, E5 and E6 done 2026-12-12. P4.4 hardening, review, demo script and `make demo` done 2026-12-12; the Android phone runs (§3.4
   journeys, E7 airplane-mode/force-stop check, on-device APK) were done by the maintainer (reported
-  2026-12-12), so P4.4 is accepted. **iOS is out of scope** (maintainer decision 2026-12-12). Next: E8 (gold
-  questions), the chaincode redeploy, and the open decisions listed under Blockers.
+  2026-12-12), so P4.4 is accepted. **iOS is out of scope** (maintainer decision 2026-12-12). Next: see **Open work plan (2026-12-13)** below.
 - **Process (2026-12-03, maintainer request):** speed first — only this file is kept current; full test suites run at the end of each phase, typecheck before each commit.
 - **Branch:** `main` (no feature branches)
 - **Handoff:** see `docs/HANDOFF.md` for the detailed done/left list and known issues.
+
+## Open work plan (2026-12-13)
+
+Agreed list after the Android runs were done and iOS was dropped. Size: S ≈ under an hour, M ≈ a few hours, L ≈ a
+day. Each step ends with its tests, PROGRESS entry and commit; full suites before each push.
+
+**Waiting on the maintainer (decisions, not work):**
+
+- Two approvers for external transfers (spec §11.4 demo config): yes/no. Once decided, it is one call to
+  `PATCH /approval-policies/TRANSFER`.
+- Retention period for the S3 object lock: a legal decision. Today it is a dev value of 7 days.
+- E8 gold answers: the drafted set needs review by someone with legal knowledge before it counts as gold.
+
+**Step 1: live stack (S)**
+
+1. Redeploy the chaincode with `make fabric-up` (lifecycle upgrade to the next sequence; ledgers and demo data
+   stay). First check which Go version the peer's builder uses. The standard-library fixes only land if it is
+   patched; otherwise this is recorded as still open.
+2. Live checks without a sign-in, using a script inside the API container:
+   - run one anchor batch and confirm the 11 audit roots become `AUDIT_BATCH` leaves;
+   - run the OpenTimestamps upgrade once;
+   - verify every audit batch against Fabric (chain, root, ledger record).
+3. Create one approval with a stricter policy on real Fabric, check the ledger stores it, then put the policy
+   back.
+
+**Step 2: Android attestation roots (M)**
+
+- Fetch Google's published root certificates from the primary source, and record the URL and fetch date.
+- Pin them in config, then check each device chain up to a pinned root.
+- Tests use real and forged chains. Existing enrolments are re-checked and shown as "root verified" or "not
+  verified", never silently upgraded.
+
+**Step 3: web screens for the new back-end features (M)**
+
+- Admin "Approval policies" page:
+  - per kind: approver count, validity, the chaincode minimum;
+  - an edit dialog that requires a reason;
+  - no optimistic update;
+  - supervisors see it read-only.
+- Audit "Batches" page (system admin):
+  - list with state and ledger tx;
+  - waiting events;
+  - "Cut batch now";
+  - Verify, with chain, root and ledger shown as separate results and "unavailable" distinct from "mismatch".
+- Anchors page:
+  - OpenTimestamps state ("calendar only" / "Bitcoin block N, read from the receipt");
+  - `.ots` download;
+  - audit-batch leaves labelled.
+- For all three: Storybook stories, Vitest/RTL, and Playwright with axe at 1024/1440/1920 in dark and light.
+  Regenerated clients are already in place.
+
+**Step 4: portal checks OpenTimestamps proofs (M)**
+
+- The browser parses the `.ots` file and folds the path to the Bitcoin attestation.
+- It then fetches that block header from a public Bitcoin API, not through LawVault, and compares the merkle
+  root, minding byte order.
+- The portal shows "Bitcoin block N, time T". While the receipt is still pending it shows "calendar receipt only".
+- Shared test vectors: the dev receipt plus an upgraded fixture. The TS codec and the API codec must agree.
+
+**Step 5: E8 legal question set, draft (M)**
+
+- Questions drawn from the ingested corpus (BNS/BNSS/BSA, legacy Acts, NCRB mapping).
+- Each expected answer cites a section that exists in the corpus. Nothing comes from memory.
+- File marked DRAFT, with an `eval-E8` runner that reports retrieval and citation results against the draft.
+
+**Step 6: security leftovers (M)**
+
+- **ClamAV:** a `clamd` container and a `ScanPort`. Every upload is scanned after its hash is checked.
+  - The result is an observed fact on the item.
+  - A detection flags and blocks download until a supervisor reviews it. The original is never altered or
+    deleted.
+  - Scanner down means "not scanned", never "clean".
+  - Tests use the EICAR test string.
+- **TLS in dev:** Caddy in front of the API and web with a local CA (`make tls-ca` prints the trust steps).
+  - The phone-over-hotspot setup keeps working with the CA installed on the phone.
+  - HSTS stays off in dev.
+
+**Step 7: AI items (M–L)**
+
+- **OCR for scanned PDFs:** render pages that have no text layer (pypdfium2) and send them to the existing OCR
+  step. Provenance records which pages were OCR'd.
+- **Whisper speech fixture:** a short synthetic clip generated locally with a TTS tool whose licence allows it.
+  The test checks the transcript loosely (word overlap), not exactly.
+- **AI worker container:** a separate `ai-worker` image (CPU torch, Whisper, YOLO).
+  - Weights are mounted read-only from `models/weights` and checked against the registry SHA-256.
+  - Its own memory limit; the `ai` API image stays slim.
+  - `make ai-worker` keeps the host option.
+
+**Step 8: smaller items (S–M)**
+
+- **Neo4j:** profile the case read on the 2,000-item case, add indexes or rewrite the query, and record the
+  before/after times.
+- **Playwright:** graph canvas (layout, filters, node panel) and screening flags (states, truth levels), with axe.
+- **Orphaned storage cleanup:** a report-first job.
+  - It lists IPFS pins and S3 objects from failed uploads that no Evidence row references and that are older than
+    N days. The first run is a dry run.
+  - Deletion needs a separate approved run.
+  - Anything an Evidence, derivative or dossier row refers to is never touched, and object-lock retention is
+    respected.
+
+**Out of scope:** iOS (maintainer decision 2026-12-12).
 
 ## Phase 1 — Trust core (Months 1–2)
 
