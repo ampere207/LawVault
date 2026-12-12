@@ -191,7 +191,7 @@ mobile-apk: mobile-sync ## Build a debug APK on Windows
 	$(PWSH) -NoProfile -Command "$(WIN_PATH) cd '$(WIN_DIR_W)\\apps\\mobile'; & '$(FLUTTER_WIN)' build apk --debug -t lib/main_dev.dart"
 
 # ---------------------------------------------------------------- later milestones (stubs)
-.PHONY: fabric-up fabric-down fabric-reset test-cc demo e2e anchor-now anchor-deploy anchor-check
+.PHONY: fabric-up fabric-down fabric-reset test-cc demo e2e anchor-now anchor-deploy anchor-check audit-check
 fabric-up: ## 3-org Fabric network + chaincode (needs `make up`); redeploys when the chaincode changed
 	blockchain/fabric/network/network.sh up
 fabric-down: ## Stop the Fabric network (keeps ledgers)
@@ -304,6 +304,10 @@ anchor-now: ## P3.6: anchor the ledger events not yet anchored (Anchor now)
 anchor-check: ## P3.6 acceptance on the running stack: anchor, confirm on Amoy, check the proof like the portal
 	pnpm --filter @lawvault/api build >/dev/null
 	node apps/api/dist/scripts/anchor-check.js
+
+audit-check: ## Audit batches verified against Fabric, their roots anchored on Amoy, OTS receipts, approval policy on the ledger
+	pnpm --filter @lawvault/api build >/dev/null
+	@$(HOST_ENV) && node apps/api/dist/scripts/audit-check.js
 
 dossier-check: ## P3.5 acceptance on the running stack: dossier PDF + manifest verified like a recipient would
 	pnpm --filter @lawvault/api build >/dev/null

@@ -8,6 +8,7 @@ import {
   serializeTimestamp,
   upgradeReceipt,
   type Timestamp,
+  type UpgradeResult,
 } from './ots';
 
 // A real calendar answer (alice.btc.calendar.opentimestamps.org) for a dev anchor root: public data.
@@ -94,14 +95,22 @@ describe('OpenTimestamps receipts', () => {
     ).toBe(true);
   });
 
-  it('"not yet", errors and garbage leave the receipt unchanged', async () => {
-    for (const fetchFn of [
-      () => respond(404),
-      () => Promise.reject(new Error('offline')),
-      () => respond(200, Buffer.from([0x55, 0x01])),
-    ]) {
+  it('"not yet" is told apart from an unreachable calendar or a bad answer; none changes the receipt', async () => {
+    const cases: Array<[() => Promise<Response>, Partial<UpgradeResult>]> = [
+      [() => respond(404), { notYet: [CALENDAR], failed: [] }],
+      [
+        () => Promise.reject(new TypeError('fetch failed')),
+        { notYet: [], failed: [{ uri: CALENDAR, reason: 'UNREACHABLE' }] },
+      ],
+      [() => respond(503), { notYet: [], failed: [{ uri: CALENDAR, reason: 'HTTP_503' }] }],
+      [
+        () => respond(200, Buffer.from([0x55, 0x01])),
+        { notYet: [], failed: [{ uri: CALENDAR, reason: 'BAD_ANSWER' }] },
+      ],
+    ];
+    for (const [fetchFn, want] of cases) {
       const r = await upgradeReceipt(ROOT, RECEIPT, fetchFn as typeof fetch);
-      expect(r).toMatchObject({ changed: false, bitcoinHeights: [], stillPending: [CALENDAR] });
+      expect(r).toMatchObject({ changed: false, bitcoinHeights: [], ...want });
       expect(r.receipt.equals(RECEIPT)).toBe(true);
     }
   });
@@ -117,6 +126,6 @@ describe('OpenTimestamps receipts', () => {
       return respond(200, bitcoinAnswer(1));
     });
     expect(calls).toBe(0);
-    expect(r.changed).toBe(false);
+    expect(r).toMatchObject({ changed: false, failed: [{ reason: 'NOT_HTTPS' }] });
   });
 });

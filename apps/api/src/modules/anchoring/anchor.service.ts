@@ -67,6 +67,8 @@ export class AnchorService implements OnApplicationBootstrap, OnModuleDestroy {
     this.timers.push(setInterval(() => void this.cycle(false), POLL_MS));
     this.timers.push(setInterval(() => void this.upgradeOtsReceipts(), OTS_CHECK_MS));
     for (const t of this.timers) t.unref();
+    // Also once shortly after start: an API restarted more often than hourly would otherwise never check.
+    setTimeout(() => void this.upgradeOtsReceipts(), 60_000).unref();
   }
 
   /** Test seam for the calendar requests. */
@@ -111,6 +113,8 @@ export class AnchorService implements OnApplicationBootstrap, OnModuleDestroy {
               : {}),
           },
         });
+        for (const f of r.failed)
+          this.log.warn(`anchor batch ${a.batchId}: OTS calendar ${f.uri} not asked: ${f.reason}`);
         if (r.changed) {
           changed.push(a.batchId);
           this.log.log(

@@ -236,8 +236,11 @@ export interface UpgradeResult {
   receipt: Buffer;
   changed: boolean;
   bitcoinHeights: number[];
-  /** Calendars that answered "not yet" or could not be reached. */
-  stillPending: string[];
+  /** Calendars that answered "not yet" (HTTP 404: the commitment is not in Bitcoin yet). */
+  notYet: string[];
+  /** Calendars that could not be asked or gave no usable answer: unreachable, an HTTP error, a malformed
+   * answer, or not https. This is about availability and says nothing about the receipt. */
+  failed: Array<{ uri: string; reason: string }>;
 }
 
 /**
@@ -255,11 +258,12 @@ export async function upgradeReceipt(
   walk(t, (n) => {
     for (const a of n.attestations) if (a.kind === 'pending') pending.push({ node: n, uri: a.uri });
   });
-  const stillPending: string[] = [];
+  const notYet: string[] = [];
+  const failed: Array<{ uri: string; reason: string }> = [];
   let changed = false;
   for (const { node, uri } of pending) {
     if (!uri.startsWith('https://')) {
-      stillPending.push(uri);
+      failed.push({ uri, reason: 'NOT_HTTPS' });
       continue;
     }
     try {
@@ -267,8 +271,12 @@ export async function upgradeReceipt(
         headers: { accept: 'application/vnd.opentimestamps.v1' },
         signal: AbortSignal.timeout(20_000),
       });
+      if (res.status === 404) {
+        notYet.push(uri);
+        continue;
+      }
       if (!res.ok) {
-        stillPending.push(uri);
+        failed.push({ uri, reason: `HTTP_${res.status}` });
         continue;
       }
       const body = Buffer.from(await res.arrayBuffer());
@@ -276,14 +284,18 @@ export async function upgradeReceipt(
       const before = serializeTimestamp(node);
       merge(node, parseTimestamp(body, node.msg));
       if (!serializeTimestamp(node).equals(before)) changed = true;
-    } catch {
-      stillPending.push(uri);
+    } catch (e) {
+      failed.push({
+        uri,
+        reason: e instanceof OtsFormatError ? 'BAD_ANSWER' : 'UNREACHABLE',
+      });
     }
   }
   return {
     receipt: serializeTimestamp(t),
     changed,
     bitcoinHeights: bitcoinHeights(t),
-    stillPending,
+    notYet,
+    failed,
   };
 }
