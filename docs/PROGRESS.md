@@ -146,7 +146,7 @@ laptop so far: do a full dry run the day before.
 - Recommended `.wslconfig` (memory=8GB, swap=8GB, networkingMode=mirrored, dnsTunneling=true) — not applied yet.
 - S3 replica object lock uses `S3_LOCK_DAYS=7` (GOVERNANCE) — a **dev value, not a legal retention schedule**; the real
   retention period needs a legal decision before production.
-- Evidence content: no HTTP Range support yet (video seeks re-download); no GC for orphaned IPFS/S3 objects of failed
+- Evidence content: HTTP Range supported since 2026-12-12; no GC for orphaned IPFS/S3 objects of failed
   finalizes; FSL / court access to evidence waits for P1.4 custody transfers (`sharedWithActor` is false).
 - P2.1 open items: Android attestation chains are stored and checked for internal consistency (leaf = enrolled
   key, each cert signed by the next) but **not against Google's attestation roots** — spec marks those roots
@@ -181,6 +181,108 @@ correlation-train` once per machine before `make ai-worker`.
   (`PG_HOST_PORT`, `REDIS_HOST_PORT`).
 
 ## Session log
+
+### 2026-12-12 — Open items closed: security quick wins, browser review, features, audit batches, OTS upgrade, approval policies
+
+- **Security quick wins:**
+  - third-party images pinned by digest, with Dependabot for every ecosystem (`71a3ddb`);
+  - uploaded bytes are checked against the declared type at ingest. This is recorded as an observed fact and
+    never rejects the file (`9d129f8`);
+  - STRIDE threat model added, and the checklist updated (`0f98619`).
+- **Browser review:** dossier, graph, screening flags, anchors and storage were checked at 1024, 1440 and 1920 px
+  with axe (`0ad2519`). Fixes:
+  - heading order on the graph tab;
+  - contrast of the flag caption;
+  - hidden live regions no longer stretch the page (`fc4fce1`).
+- **Fixes:**
+  - Gazette margin notes that pypdf glued to the body or split across lines are now read correctly (`c984716`).
+    Correction: that commit message says 36 section titles changed; the real number is **40**.
+  - New e2e test for a signed phone capture end to end, including recovery when storage fails once after every
+    byte arrived (`510c9ef`). An earlier E7 run had left one capture in that state.
+- **E7 offline sync** (`make eval-E7`, running stack, protocol-level client with injected faults):
+  - 12/12 registered;
+  - 0 duplicates;
+  - hashes consistent;
+  - p50/p95 1095/1588 ms;
+  - 0 server-side failures.
+
+  The airplane-mode / force-stop run on a phone is still manual (`docs/evaluation/E7-offline-sync.md`).
+  `make e2e` and the uppercase eval aliases now run real targets (`a82960b`).
+
+- **Field app** (`918cf53`):
+  - A capture can be linked to one of the case's open tasks; the link needs an enrolled phone.
+  - "Mark done" is queued offline in a SQLCipher table (schema v3). It is sent only after that task's captures
+    are on the ledger. Refusals stop the retries and are shown with a Dismiss button.
+  - The theme choice is remembered.
+  - hi/kn strings are DRAFT.
+- **HTTP Range on evidence content** (`cfb5b6d`): single ranges with `If-Range`. The range is checked before any
+  key is released, so a 416 releases nothing. A sliced stream still zeroises the DEK.
+- **Viewer watermark** (`69c03f0`, `525fc78`):
+  - For Sealed and Restricted items, the API sends `x-lv-watermark` (name, username, UTC time, request id). The
+    web viewer tiles it over the preview.
+  - It attributes screenshots. It cannot stop anyone copying what they are allowed to see.
+- **Chaincode coverage** 76.1 % → **89.0 %**:
+  - fault injection: every ledger failure is returned, never swallowed;
+  - corrupt state and malformed IDs;
+  - field validation tables (`5284095`, plus the policy tests below).
+- **Audit batches (spec §11.6):**
+  - New table `AuditBatch`. A DB trigger freezes each batch's range and root, and batches are never removed.
+  - `AuditBatchService` cuts a batch every `AUDIT_BATCH_INTERVAL` (300 s), or as soon as `AUDIT_BATCH_SIZE`
+    (500) events are waiting. It holds the audit writer's lock while it cuts.
+  - Leaves are the events' `eventHash` (RFC 6962). The root goes to `RecordAuditBatch` through the outbox.
+  - When the ledger accepts the batch, its events get `batchId` (the one change the audit trigger allows).
+  - Endpoints (system admin only, refusals audited): `GET /audit/batches`, `POST /audit/batches/run`, and
+    `GET /audit/batches/{id}/verify`.
+    - The verify endpoint reports separately: the hash links, the recomputed root, and the root on the ledger.
+    - An unreachable ledger is reported as `UNAVAILABLE`, not as a mismatch.
+  - Recorded roots become `AUDIT_BATCH` leaves in public anchoring.
+  - MockLedger gained `RecordAuditBatch`/`GetAuditBatch` with the chaincode's rules.
+  - Tests in `test/audit-batch.e2e.test.ts` (8):
+    - an edited event breaks the chain;
+    - a removed event changes the root;
+    - the anchor proof folds to the root.
+  - Test environments run with `AUDIT_BATCH_INTERVAL=0` (on demand) so other suites stay deterministic.
+- **OpenTimestamps upgrade** (`ots upgrade`; `anchoring/ots.ts`):
+  - A codec written from python-opentimestamps (op tags, attestation tags, varuint, the detached-file magic).
+  - It parses a real calendar receipt from the dev DB and writes it back byte for byte.
+  - Every hour, `upgradeOtsReceipts` asks each pending calendar (`GET <uri>/timestamp/<commitment>`, https only,
+    answers size-capped and parsed) and merges the Bitcoin path. Pending attestations are kept, as the reference
+    client does.
+  - Two new `Anchor` columns: `otsBitcoinHeight` and `otsCheckedAt`. `GET /anchors` shows them.
+  - New public download `GET /public/anchors/{batchId}/ots` returns a detached `.ots` file for
+    `ots verify -d <root>`.
+  - **Limit:** LawVault reads the Bitcoin height but does not check it against a block header (no Bitcoin node).
+    `ots verify` does that. The portal does not check OTS proofs.
+- **approval_policies (spec §11.4):**
+  - New table, seeded with the values the chaincode used as constants: DISPOSITION 2, others 1, 72 h.
+  - CHECK constraints: 1–5 approvers, 1–72 h, never below the floor.
+  - Endpoints: `GET /approval-policies` (supervisor, admin) and `PATCH /approval-policies/{kind}` (system admin,
+    reason required, audited with old → new). New policy actions `approvalPolicy.view` and
+    `approvalPolicy.manage`, with matrix tests.
+  - Each new request sends `required`/`ttlHours` to the chaincode. `CreateApproval` takes
+    max(floor, requested ≤ 5) and a TTL ≤ 72 h, so a policy can only make approval stricter. Open requests keep
+    the values they were created with. Go tests and MockLedger are updated.
+  - **Needs the chaincode redeployed** (`make fabric-up`, user's OK) before Fabric applies stricter policies. The
+    deployed chaincode ignores the extra fields and keeps its floor, and the API mirrors what the ledger stored,
+    so the UI never shows a count the ledger does not enforce.
+  - Deviation: no per-policy eligible roles. The approver role is fixed as SUPERVISOR in the chaincode.
+  - Note: the spec's demo config also asks for EXTERNAL_TRANSFER = 2. Defaults were left at the current
+    behaviour; set it with the PATCH endpoint if wanted.
+- **Fix:** `services/ai/models/registry.yaml` had an unquoted `: ` in the insider model's `revision` (from
+  `6582f72`). The YAML failed to parse, so detector steps failed with a ScannerError. The value is now quoted.
+  The `ai` image needs a rebuild to pick this up.
+- **Tests:**
+  - API: 769 pass;
+  - web vitest: 74 pass;
+  - lv-crypto-ts: 38 pass;
+  - AI pytest: 81 pass;
+  - Go: `make test-cc` passes at 89.0 % coverage;
+  - forge: 5 pass;
+  - mobile: 82 pass, 1 skipped (live test);
+  - Playwright: 141 pass, at the watermark commit.
+- **Not run in this pass:**
+  - the new migrations on the live dev database;
+  - the rebuilt API and AI images on the running stack.
 
 ### 2026-12-12 — P4.4 hardening, P3.4 browser review, demo script
 
@@ -640,10 +742,10 @@ test-mobile` 74 passed, 1 skipped (pre-existing). Analyze is clean.
   `features/anchors/anchors.test.tsx`.
 
 - **Not done / limits:**
-  - OTS receipts are not upgraded to Bitcoin attestations (`ots upgrade`), and the portal cannot check them.
-  - Audit-batch roots (spec §11.6) are not yet included in anchoring.
+  - ~~OTS receipts are not upgraded~~ — upgraded hourly since 2026-12-12; the portal still cannot check them.
+  - ~~Audit-batch roots not anchored~~ — done 2026-12-12.
   - The proof-by-tx lookup on a lost reply scans only the last 9 000 blocks.
-  - Chaincode coverage is 75.8 % (spec target 85 %).
+  - Chaincode coverage was 75.8 % (89.0 % since 2026-12-12).
   - The Anchors web page was not reviewed in a browser (needs the maintainer's sign-in).
   - Amoy is a testnet: the anchor shows the batch existed when it was anchored, on a test network, and says
     nothing about whether evidence content is true.
@@ -850,7 +952,7 @@ test-mobile` 74 passed, 1 skipped (pre-existing). Analyze is clean.
 - Seed: second supervisor `rohan.supervisor` (two-person rule needs two approvers besides the requester).
   `make demo` now requests and approves the Police → FSL transfer.
 - Tests: chaincode pass; API 463 pass; web unit 50 pass. Playwright and mobile not re-run (no mobile change).
-- Not done (simplifications): approval policies are constants, not an `approval_policies` table; no `approval-expiry`
+- Not done (simplifications): ~~approval policies are constants~~ (`approval_policies` table since 2026-12-12); no `approval-expiry`
   job (EXPIRED is derived on read); watermarked previews not built (sensitivity labels exist; RESTRICTED/SEALED
   previews are not watermarked yet); create POST /approvals has no Idempotency-Key (duplicates refused with
   ALREADY_REQUESTED); Fabric network needs the chaincode redeployed (`make fabric-reset` or upgrade) to get the
