@@ -1,14 +1,15 @@
 import { defineConfig, type Plugin } from 'vite';
 
 // Content-Security-Policy for the production build (public page; no login). Its only third-party call is the
-// public Polygon Amoy RPC used to read the anchor transaction; explorer links are plain navigation.
+// public Polygon Amoy RPC used to read the anchor transaction, and two public Bitcoin explorers (Esplora API) for the
+// OpenTimestamps block header; explorer links are plain navigation.
 const CSP = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
   "font-src 'self'",
-  "connect-src 'self' https://polygon-amoy-bor-rpc.publicnode.com",
+  "connect-src 'self' https://polygon-amoy-bor-rpc.publicnode.com https://blockstream.info https://mempool.space",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

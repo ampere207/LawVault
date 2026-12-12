@@ -30,3 +30,13 @@ export {
   type ManifestCheck,
   type RegisteredDossier,
 } from './dossier.ts';
+export {
+  bitcoinAttestations,
+  checkBitcoinAttestation,
+  OtsError,
+  parseOtsFile,
+  parseOtsTimestamp,
+  pendingCalendars,
+  type BitcoinCheck,
+  type OtsTimestamp,
+} from './ots.ts';

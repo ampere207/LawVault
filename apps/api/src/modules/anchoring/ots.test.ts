@@ -1,3 +1,5 @@
+import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import {
@@ -127,5 +129,25 @@ describe('OpenTimestamps receipts', () => {
     });
     expect(calls).toBe(0);
     expect(r).toMatchObject({ changed: false, failed: [{ reason: 'NOT_HTTPS' }] });
+  });
+});
+
+describe('shared vectors (packages/contracts/test-vectors/ots.json, also read by the browser codec)', () => {
+  const V = JSON.parse(
+    readFileSync(
+      join(__dirname, '../../../../../packages/contracts/test-vectors/ots.json'),
+      'utf8',
+    ),
+  ) as {
+    digest: string;
+    cases: Array<{ receipt: string; otsFile?: string; bitcoin: Array<{ height: number }> }>;
+  };
+  const digest = Buffer.from(V.digest, 'hex');
+  it.each(V.cases.map((c, i) => [i, c] as const))('case %i parses to the same heights', (_i, c) => {
+    const t = parseTimestamp(Buffer.from(c.receipt, 'hex'), digest);
+    expect(bitcoinHeights(t)).toEqual(c.bitcoin.map((b) => b.height));
+    expect(serializeTimestamp(t).toString('hex')).toBe(c.receipt);
+    if (c.otsFile)
+      expect(otsFile(digest, Buffer.from(c.receipt, 'hex')).toString('hex')).toBe(c.otsFile);
   });
 });

@@ -1,5 +1,6 @@
 import { anchorLeaf, hashesEqual, verifyMerkleProof } from '@lawvault/lv-crypto-ts';
 import type { PublicAnchorProof } from './api';
+import { checkOts, fetchOtsFile, type OtsOutcome } from './bitcoin';
 import { h, result } from './dom';
 
 /** Public Amoy RPC used for the on-chain read; it is a different party from LawVault. */
@@ -33,6 +34,31 @@ async function rootOnChain(contract: string, batchId: number): Promise<string | 
   return /^0{64}$/.test(hex) ? null : hex;
 }
 
+function otsResult(batchId: number, o: OtsOutcome) {
+  switch (o.state) {
+    case 'bitcoin':
+      return result(
+        'ok',
+        `✓ In Bitcoin block ${o.height}`,
+        `Block time ${o.time.toISOString().replace('.000Z', 'Z')} (set by the miner; Bitcoin allows about two hours of drift). Batch ${batchId} existed by then. It shows the record existed, nothing about whether its content is true.`,
+      );
+    case 'calendar-only':
+      return result(
+        'wait',
+        'Proof valid; calendar receipt only',
+        'The OpenTimestamps calendar has not put this batch in a Bitcoin block yet, so there is nothing to check on Bitcoin. Try again in a few hours.',
+      );
+    case 'unreachable':
+      return result(
+        'off',
+        'Could not reach a Bitcoin explorer',
+        'No public Bitcoin explorer answered. The proof itself was checked on this device; try the Bitcoin check again later.',
+      );
+    case 'mismatch':
+      return result('bad', 'Bitcoin check does not match', `${o.detail} Do not rely on it.`);
+  }
+}
+
 /** One-line state for the facts list. */
 export function anchorSummary(p: PublicAnchorProof | null): string {
   if (!p) return 'Not anchored yet';
@@ -40,7 +66,7 @@ export function anchorSummary(p: PublicAnchorProof | null): string {
   if (p.status === 'FAILED')
     return `Batch ${p.batchId}: publishing failed, LawVault staff notified`;
   if (p.network === 'OTS')
-    return `Batch ${p.batchId}: OpenTimestamps calendar receipt (Bitcoin attestation pending)`;
+    return `Batch ${p.batchId}: OpenTimestamps (checked against Bitcoin on request)`;
   if (p.status === 'PENDING' || p.status === 'SUBMITTED')
     return `Batch ${p.batchId}: sent to Polygon Amoy, waiting for confirmations`;
   return `Batch ${p.batchId} on Polygon Amoy (testnet)`;
@@ -69,17 +95,86 @@ export function anchorCard(p: PublicAnchorProof | null, registeredSha256: string
         line(hashOk, 'The leaf names the registered SHA-256'),
         line(proofOk, `The Merkle proof (${p.proof.length} step(s)) leads to the batch root`),
       ];
-      if (p.network === 'OTS' || !p.contract) {
+      if (p.network === 'OTS') {
+        const proofAll = leafOk && hashOk && proofOk;
+        let file: Uint8Array | null = null;
+        try {
+          file = await fetchOtsFile(p.batchId);
+        } catch {
+          // reported below
+        }
+        if (!file) {
+          out.replaceChildren(
+            result(
+              'off',
+              'Could not fetch the timestamp receipt',
+              'The .ots receipt did not download. The proof itself was checked on this device; try again later.',
+            ),
+            h('ul', { class: 'checks' }, ...local),
+          );
+          button.disabled = false;
+          return;
+        }
+        const ots: OtsOutcome = await checkOts(file, p.merkleRoot);
+        out.replaceChildren(
+          !proofAll
+            ? result(
+                'bad',
+                'Proof does not verify',
+                'The proof disagrees with this record. Do not rely on it.',
+              )
+            : otsResult(p.batchId, ots),
+          h(
+            'ul',
+            { class: 'checks' },
+            ...local,
+            ots.state === 'bitcoin'
+              ? line(
+                  true,
+                  `The receipt leads to the Merkle root in the header of Bitcoin block ${ots.height}, read from ${ots.source}`,
+                )
+              : ots.state === 'mismatch'
+                ? line(false, ots.detail)
+                : null,
+          ),
+          ...(ots.state === 'bitcoin'
+            ? [
+                h(
+                  'dl',
+                  {},
+                  h('dt', {}, 'Batch root'),
+                  h('dd', { class: 'mono' }, p.merkleRoot),
+                  h('dt', {}, 'Bitcoin block'),
+                  h(
+                    'dd',
+                    { class: 'mono' },
+                    h(
+                      'a',
+                      {
+                        href: `https://${ots.source}/block/${ots.blockHash}`,
+                        rel: 'noopener',
+                        target: '_blank',
+                      },
+                      `${ots.height} · ${ots.blockHash}`,
+                    ),
+                  ),
+                ),
+              ]
+            : []),
+        );
+        button.disabled = false;
+        return;
+      }
+      if (!p.contract) {
         out.replaceChildren(
           result(
             leafOk && hashOk && proofOk ? 'wait' : 'bad',
-            leafOk && hashOk && proofOk
-              ? 'Proof valid; calendar receipt only'
-              : 'Proof does not verify',
-            'This batch was stamped with OpenTimestamps. Its Bitcoin attestation is pending and cannot be checked in the browser.',
+            leafOk && hashOk && proofOk ? 'Proof valid; not on chain yet' : 'Proof does not verify',
+            'The batch has no contract address yet, so the on-chain root cannot be read.',
           ),
           h('ul', { class: 'checks' }, ...local),
         );
+        button.disabled = false;
         return;
       }
       let chainRoot: string | null = null;
