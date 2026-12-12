@@ -47,9 +47,11 @@ export function EvidenceViewer({ evidence }: { evidence: EvidenceDetail }) {
         <p className="max-w-sm text-body text-text-secondary">
           {evidence.integrity === 'MISMATCH'
             ? 'Content is blocked: no stored copy matches the registered fingerprint.'
-            : evidence.sensitivity === 'SEALED'
-              ? 'Sealed — viewing needs an approved request.'
-              : 'Your role cannot view this item’s content.'}
+            : evidence.malwareScan?.blocked
+              ? 'Download blocked: the malware scanner flagged this file. A supervisor must review it first.'
+              : evidence.sensitivity === 'SEALED'
+                ? 'Sealed — viewing needs an approved request.'
+                : 'Your role cannot view this item’s content.'}
         </p>
       </Panel>
     );

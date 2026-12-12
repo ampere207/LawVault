@@ -61,6 +61,7 @@ String alertKindLabel(AlertKind k, [AppLocalizations? l10n]) {
     AlertKind.TRANSFER_NOT_ACCEPTED => t.alertKindTransfer,
     AlertKind.ANCHOR_FAILED => t.alertKindAnchor,
     AlertKind.LEDGER_DIVERGENCE => t.alertKindDivergence,
+    AlertKind.MALWARE_DETECTED => t.alertKindMalware,
   };
 }
 

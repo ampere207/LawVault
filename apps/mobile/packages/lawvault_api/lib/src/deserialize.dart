@@ -156,6 +156,9 @@ import 'package:lawvault_api/src/model/legal_suggest_request.dart';
 import 'package:lawvault_api/src/model/legal_suggestion.dart';
 import 'package:lawvault_api/src/model/login_request.dart';
 import 'package:lawvault_api/src/model/login_response.dart';
+import 'package:lawvault_api/src/model/malware_review_request.dart';
+import 'package:lawvault_api/src/model/malware_scan.dart';
+import 'package:lawvault_api/src/model/malware_scan_review.dart';
 import 'package:lawvault_api/src/model/map_conflict.dart';
 import 'package:lawvault_api/src/model/map_point.dart';
 import 'package:lawvault_api/src/model/merkle_step.dart';
@@ -708,6 +711,14 @@ ReturnType deserialize<ReturnType, BaseType>(
       return LoginRequest.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'LoginResponse':
       return LoginResponse.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'MalwareReviewRequest':
+      return MalwareReviewRequest.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'MalwareScan':
+      return MalwareScan.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'MalwareScanReview':
+      return MalwareScanReview.fromJson(value as Map<String, dynamic>)
           as ReturnType;
     case 'MapConflict':
       return MapConflict.fromJson(value as Map<String, dynamic>) as ReturnType;

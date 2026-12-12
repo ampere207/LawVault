@@ -3,15 +3,16 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:lawvault_api/src/model/sensitivity.dart';
+import 'package:lawvault_api/src/model/org_code.dart';
 import 'package:lawvault_api/src/model/evidence_detail_can.dart';
+import 'package:lawvault_api/src/model/malware_scan.dart';
 import 'package:lawvault_api/src/model/evidence_detail_metadata.dart';
 import 'package:lawvault_api/src/model/evidence_source.dart';
 import 'package:lawvault_api/src/model/person_ref.dart';
-import 'package:lawvault_api/src/model/sensitivity.dart';
 import 'package:lawvault_api/src/model/integrity_check.dart';
 import 'package:lawvault_api/src/model/integrity_state.dart';
 import 'package:lawvault_api/src/model/media_type.dart';
-import 'package:lawvault_api/src/model/org_code.dart';
 import 'package:lawvault_api/src/model/storage_copy.dart';
 import 'package:lawvault_api/src/model/evidence_status.dart';
 import 'package:lawvault_api/src/model/case_status.dart';
@@ -77,6 +78,8 @@ class EvidenceDetail {
     required this.storage,
 
     required this.recentChecks,
+
+    required this.malwareScan,
 
     required this.can,
   });
@@ -153,6 +156,10 @@ class EvidenceDetail {
   @JsonKey(name: r'recentChecks', required: true, includeIfNull: false)
   final List<IntegrityCheck> recentChecks;
 
+  /// Latest malware scan; null for items registered before scanning existed.
+  @JsonKey(name: r'malwareScan', required: true, includeIfNull: true)
+  final MalwareScan? malwareScan;
+
   @JsonKey(name: r'can', required: true, includeIfNull: false)
   final EvidenceDetailCan can;
 
@@ -184,6 +191,7 @@ class EvidenceDetail {
           other.metadata == metadata &&
           other.storage == storage &&
           other.recentChecks == recentChecks &&
+          other.malwareScan == malwareScan &&
           other.can == can;
 
   @override
@@ -212,6 +220,7 @@ class EvidenceDetail {
       metadata.hashCode +
       storage.hashCode +
       recentChecks.hashCode +
+      (malwareScan == null ? 0 : malwareScan.hashCode) +
       can.hashCode;
 
   factory EvidenceDetail.fromJson(Map<String, dynamic> json) =>

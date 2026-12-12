@@ -17,7 +17,13 @@ part 'evidence_detail_can.g.dart';
 )
 class EvidenceDetailCan {
   /// Returns a new [EvidenceDetailCan] instance.
-  EvidenceDetailCan({required this.viewContent, required this.verify});
+  EvidenceDetailCan({
+    required this.viewContent,
+
+    required this.verify,
+
+    required this.reviewMalware,
+  });
 
   @JsonKey(name: r'viewContent', required: true, includeIfNull: false)
   final bool viewContent;
@@ -25,15 +31,21 @@ class EvidenceDetailCan {
   @JsonKey(name: r'verify', required: true, includeIfNull: false)
   final bool verify;
 
+  /// May re-scan the item and decide on a detection.
+  @JsonKey(name: r'reviewMalware', required: true, includeIfNull: false)
+  final bool reviewMalware;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is EvidenceDetailCan &&
           other.viewContent == viewContent &&
-          other.verify == verify;
+          other.verify == verify &&
+          other.reviewMalware == reviewMalware;
 
   @override
-  int get hashCode => viewContent.hashCode + verify.hashCode;
+  int get hashCode =>
+      viewContent.hashCode + verify.hashCode + reviewMalware.hashCode;
 
   factory EvidenceDetailCan.fromJson(Map<String, dynamic> json) =>
       _$EvidenceDetailCanFromJson(json);

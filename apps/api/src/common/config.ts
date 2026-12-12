@@ -88,6 +88,24 @@ const Env = z.object({
   TSA_CA_CERT_PATH: z.string().optional(),
   /** Enrolment codes stay valid this long. */
   DEVICE_ENROLL_TTL_SEC: z.coerce.number().int().positive().default(900),
+  /** clamd for malware scans of uploads (step 6); empty = not configured: items are recorded as NOT_SCANNED. */
+  CLAMD_HOST: z.string().default(''),
+  /**
+   * Reverse proxies whose X-Forwarded-For / -Proto are believed (comma-separated IPs or CIDRs), e.g. the dev TLS
+   * proxy. Empty = none: the client address is the TCP peer.
+   */
+  TRUST_PROXY: z
+    .string()
+    .default('')
+    .refine(
+      (v) =>
+        v.split(',').every((p) => p.trim() === '' || /^[0-9a-fA-F:.]+(\/\d{1,3})?$/.test(p.trim())),
+      {
+        message: 'TRUST_PROXY takes IP addresses or CIDRs only',
+      },
+    ),
+  CLAMD_PORT: z.coerce.number().int().positive().default(3310),
+  CLAMD_TIMEOUT_SEC: z.coerce.number().int().positive().default(300),
   /** Google's Key Attestation revocation list; empty = not consulted (revocation shown as "not checked"). */
   ATTESTATION_STATUS_URL: z.string().default('https://android.googleapis.com/attestation/status'),
 

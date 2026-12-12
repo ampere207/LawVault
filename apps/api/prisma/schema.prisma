@@ -322,6 +322,8 @@ model Evidence {
   custodyEvents       CustodyEvent[]
   storage             StorageObject[]
   checks              IntegrityCheck[]
+  malwareScans        MalwareScan[]
+  malwareReviews      MalwareReview[]
   approvals           Approval[]
   /// Set when the content keys were destroyed after a committed DISPOSED event (crypto-shredding).
   shreddedAt          DateTime?
@@ -377,6 +379,52 @@ model StorageObject {
   checks           IntegrityCheck[]
 
   @@index([evidenceId])
+}
+
+/// CLEAN / DETECTED as the scanner reported them; NOT_SCANNED when no scan happened (never read as clean).
+enum MalwareScanResult {
+  CLEAN
+  DETECTED
+  NOT_SCANNED
+}
+
+enum MalwareDecision {
+  RELEASE
+  KEEP_BLOCKED
+}
+
+/// Append-only (trigger): every malware scan of an item's original bytes. An observed fact: engine, signature
+/// database version and what it reported. The bytes are never changed or removed because of a scan.
+model MalwareScan {
+  id          String            @id @db.Uuid
+  evidenceId  String            @db.Uuid
+  evidence    Evidence          @relation(fields: [evidenceId], references: [id])
+  result      MalwareScanResult
+  /// e.g. "ClamAV 1.4.3/27850/Fri Dec 12 09:21:34 2026" (engine / signature version / date); null if unreachable.
+  engine      String?
+  signature   String?
+  /// Why no scan happened: NOT_CONFIGURED, UNREACHABLE, TIMEOUT, TOO_LARGE, SCANNER_ERROR.
+  reason      String?
+  /// INGEST or ON_DEMAND.
+  trigger     String
+  actorUserId String?           @db.Uuid
+  scannedAt   DateTime          @default(now())
+
+  @@index([evidenceId, scannedAt])
+}
+
+/// Append-only (trigger): a supervisor's decision on a detection. Download stays blocked until a RELEASE.
+model MalwareReview {
+  id         String          @id @db.Uuid
+  evidenceId String          @db.Uuid
+  evidence   Evidence        @relation(fields: [evidenceId], references: [id])
+  scanId     String          @db.Uuid
+  decision   MalwareDecision
+  reason     String
+  reviewerId String          @db.Uuid
+  createdAt  DateTime        @default(now())
+
+  @@index([evidenceId, createdAt])
 }
 
 /// Append-only (trigger): every integrity verification ever run.

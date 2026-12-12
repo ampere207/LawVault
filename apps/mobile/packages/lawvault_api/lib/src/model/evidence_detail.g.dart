@@ -55,6 +55,8 @@ abstract class _$EvidenceDetailCWProxy {
 
   EvidenceDetail recentChecks(List<IntegrityCheck> recentChecks);
 
+  EvidenceDetail malwareScan(MalwareScan? malwareScan);
+
   EvidenceDetail can(EvidenceDetailCan can);
 
   /// This function **does support** nullification of nullable fields. All `null` values passed to `non-nullable` fields will be ignored. You can also use `EvidenceDetail(...).copyWith.fieldName(...)` to override fields one at a time with nullification support.
@@ -88,6 +90,7 @@ abstract class _$EvidenceDetailCWProxy {
     EvidenceDetailMetadata metadata,
     List<StorageCopy> storage,
     List<IntegrityCheck> recentChecks,
+    MalwareScan? malwareScan,
     EvidenceDetailCan can,
   });
 }
@@ -180,6 +183,10 @@ class _$EvidenceDetailCWProxyImpl implements _$EvidenceDetailCWProxy {
       this(recentChecks: recentChecks);
 
   @override
+  EvidenceDetail malwareScan(MalwareScan? malwareScan) =>
+      this(malwareScan: malwareScan);
+
+  @override
   EvidenceDetail can(EvidenceDetailCan can) => this(can: can);
 
   @override
@@ -214,6 +221,7 @@ class _$EvidenceDetailCWProxyImpl implements _$EvidenceDetailCWProxy {
     Object? metadata = const $CopyWithPlaceholder(),
     Object? storage = const $CopyWithPlaceholder(),
     Object? recentChecks = const $CopyWithPlaceholder(),
+    Object? malwareScan = const $CopyWithPlaceholder(),
     Object? can = const $CopyWithPlaceholder(),
   }) {
     return EvidenceDetail(
@@ -313,6 +321,10 @@ class _$EvidenceDetailCWProxyImpl implements _$EvidenceDetailCWProxy {
           ? _value.recentChecks
           // ignore: cast_nullable_to_non_nullable
           : recentChecks as List<IntegrityCheck>,
+      malwareScan: malwareScan == const $CopyWithPlaceholder()
+          ? _value.malwareScan
+          // ignore: cast_nullable_to_non_nullable
+          : malwareScan as MalwareScan?,
       can: can == const $CopyWithPlaceholder()
           ? _value.can
           // ignore: cast_nullable_to_non_nullable
@@ -361,6 +373,7 @@ EvidenceDetail _$EvidenceDetailFromJson(
       'metadata',
       'storage',
       'recentChecks',
+      'malwareScan',
       'can',
     ],
   );
@@ -429,6 +442,10 @@ EvidenceDetail _$EvidenceDetailFromJson(
           .map((e) => IntegrityCheck.fromJson(e as Map<String, dynamic>))
           .toList(),
     ),
+    malwareScan: $checkedConvert(
+      'malwareScan',
+      (v) => v == null ? null : MalwareScan.fromJson(v as Map<String, dynamic>),
+    ),
     can: $checkedConvert(
       'can',
       (v) => EvidenceDetailCan.fromJson(v as Map<String, dynamic>),
@@ -463,6 +480,7 @@ Map<String, dynamic> _$EvidenceDetailToJson(EvidenceDetail instance) =>
       'metadata': instance.metadata.toJson(),
       'storage': instance.storage.map((e) => e.toJson()).toList(),
       'recentChecks': instance.recentChecks.map((e) => e.toJson()).toList(),
+      'malwareScan': instance.malwareScan?.toJson(),
       'can': instance.can.toJson(),
     };
 

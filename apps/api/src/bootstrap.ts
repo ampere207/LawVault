@@ -1,3 +1,4 @@
+import { config } from './common/config';
 import 'reflect-metadata';
 import type { IncomingMessage } from 'node:http';
 import { NestFactory } from '@nestjs/core';
@@ -20,9 +21,18 @@ export const SECURITY_HEADERS: ReadonlyArray<readonly [string, string]> = [
   ['cross-origin-opener-policy', 'same-origin'],
 ];
 
+function trustedProxies(): string[] | false {
+  const list = config()
+    .TRUST_PROXY.split(',')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  return list.length ? list : false;
+}
+
 export async function createApp(opts: { logger?: boolean } = {}): Promise<NestFastifyApplication> {
   const adapter = new FastifyAdapter({
-    trustProxy: false,
+    // Only named proxy addresses (dev TLS proxy) may set X-Forwarded-*; never "trust everyone".
+    trustProxy: trustedProxies(),
     // Signed QR tokens travel as a path parameter (/public/verify/{token}, ~240 chars).
     maxParamLength: 1500,
     genReqId: (req: IncomingMessage) => requestId(req),

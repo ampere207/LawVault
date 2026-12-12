@@ -32,6 +32,7 @@ export const ALERT_KIND_LABEL: Record<AlertKind, string> = {
   TRANSFER_NOT_ACCEPTED: 'Transfer not accepted',
   ANCHOR_FAILED: 'Public anchor failed',
   LEDGER_DIVERGENCE: 'Ledger and database disagree',
+  MALWARE_DETECTED: 'Malware scanner flagged an upload',
 };
 
 const SEVERITY: Record<AlertSeverity, { label: string; className: string }> = {

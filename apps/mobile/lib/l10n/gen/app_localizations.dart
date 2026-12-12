@@ -1348,6 +1348,12 @@ abstract class AppLocalizations {
   /// **'Ledger and database disagree'**
   String get alertKindDivergence;
 
+  /// No description provided for @alertKindMalware.
+  ///
+  /// In en, this message translates to:
+  /// **'Malware scanner flagged an upload'**
+  String get alertKindMalware;
+
   /// No description provided for @legalSearchLabel.
   ///
   /// In en, this message translates to:

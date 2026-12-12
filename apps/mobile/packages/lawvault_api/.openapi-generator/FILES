@@ -213,6 +213,9 @@ lib/src/model/legal_suggestion.dart
 lib/src/model/location_source.dart
 lib/src/model/login_request.dart
 lib/src/model/login_response.dart
+lib/src/model/malware_review_request.dart
+lib/src/model/malware_scan.dart
+lib/src/model/malware_scan_review.dart
 lib/src/model/map_conflict.dart
 lib/src/model/map_point.dart
 lib/src/model/media_type.dart

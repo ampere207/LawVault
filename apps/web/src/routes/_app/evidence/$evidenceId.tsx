@@ -24,6 +24,7 @@ import { ExtractedPanel } from '@/features/analysis/ExtractedPanel';
 import { AnomaliesPanel } from '@/features/anomalies/AnomaliesPanel';
 import { CustodyPanel } from '@/features/custody/CustodyPanel';
 import { EvidenceViewer } from '@/features/evidence/EvidenceViewer';
+import { MalwareScanPanel } from '@/features/evidence/MalwareScanPanel';
 import { Sec63Panel } from '@/features/legal/Sec63Panel';
 import { QrDialog } from '@/features/verification/QrDialog';
 import { formatBytes, formatInstant } from '@/lib/format';
@@ -101,6 +102,7 @@ function Detail({ e }: { e: EvidenceDetail }) {
         </div>
         <aside className="flex flex-col gap-4">
           <Metadata e={e} />
+          <MalwareScanPanel e={e} />
           <Storage e={e} />
         </aside>
       </div>

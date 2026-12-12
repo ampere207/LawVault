@@ -88,6 +88,48 @@ export const IntegrityCheckSchema = z
   })
   .meta({ id: 'IntegrityCheck' });
 
+export const MalwareScanSchema = z
+  .object({
+    result: z
+      .enum(['CLEAN', 'DETECTED', 'NOT_SCANNED'])
+      .describe(
+        'As the scanner reported it. NOT_SCANNED means no scan happened; it never means clean.',
+      ),
+    engine: z
+      .string()
+      .nullable()
+      .describe('Engine / signature database version / date, as the scanner reported.'),
+    signature: z.string().nullable(),
+    reason: z
+      .string()
+      .nullable()
+      .describe(
+        'Why no scan happened: NOT_CONFIGURED, UNREACHABLE, TIMEOUT, TOO_LARGE, SCANNER_ERROR.',
+      ),
+    trigger: z.enum(['INGEST', 'ON_DEMAND']),
+    scannedAt: z.iso.datetime(),
+    review: z
+      .object({
+        decision: z.enum(['RELEASE', 'KEEP_BLOCKED']),
+        reason: z.string(),
+        reviewer: z.string(),
+        at: z.iso.datetime(),
+      })
+      .nullable()
+      .describe('The latest supervisor decision on this scan.'),
+    blocked: z
+      .boolean()
+      .describe('Downloads are blocked: a detection with no RELEASE decision yet.'),
+  })
+  .meta({ id: 'MalwareScan' });
+
+export const MalwareReviewRequest = z
+  .object({
+    decision: z.enum(['RELEASE', 'KEEP_BLOCKED']),
+    reason: z.string().trim().min(5).max(500),
+  })
+  .meta({ id: 'MalwareReviewRequest' });
+
 export const EvidenceDetailSchema = EvidenceSummarySchema.extend({
   description: z.string().nullable(),
   caseCode: z.string(),
@@ -113,7 +155,14 @@ export const EvidenceDetailSchema = EvidenceSummarySchema.extend({
   }),
   storage: z.array(StorageCopySchema),
   recentChecks: z.array(IntegrityCheckSchema),
-  can: z.object({ viewContent: z.boolean(), verify: z.boolean() }),
+  malwareScan: MalwareScanSchema.nullable().describe(
+    'Latest malware scan; null for items registered before scanning existed.',
+  ),
+  can: z.object({
+    viewContent: z.boolean(),
+    verify: z.boolean(),
+    reviewMalware: z.boolean().describe('May re-scan the item and decide on a detection.'),
+  }),
 }).meta({ id: 'EvidenceDetail' });
 
 export const EvidenceList = z
@@ -218,7 +267,35 @@ export const evidenceRoutes = {
       'STORAGE_UNAVAILABLE',
       'KEY_UNAVAILABLE',
       'RANGE_NOT_SATISFIABLE',
+      'MALWARE_REVIEW_PENDING',
     ],
+  }),
+  rescan: route({
+    operationId: 'rescanEvidence',
+    method: 'post',
+    path: '/evidence/{id}/malware-scan',
+    summary:
+      'Scan the original bytes for malware again (supervisor). Needs a policy-checked key release; the result is ' +
+      'appended, never replacing an earlier one.',
+    tags: ['evidence'],
+    auth: true,
+    params: IdParams,
+    response: { status: 200, schema: MalwareScanSchema },
+    errors: [...AUTHED, 'NOT_FOUND', 'INTEGRITY_MISMATCH', 'STORAGE_UNAVAILABLE', 'DISPOSED'],
+  }),
+  reviewMalware: route({
+    operationId: 'reviewMalware',
+    method: 'post',
+    path: '/evidence/{id}/malware-review',
+    summary:
+      'Supervisor decision on the latest detection: RELEASE unblocks downloads, KEEP_BLOCKED records that it ' +
+      'stays blocked. The item is never changed or deleted.',
+    tags: ['evidence'],
+    auth: true,
+    params: IdParams,
+    body: MalwareReviewRequest,
+    response: { status: 200, schema: MalwareScanSchema },
+    errors: [...AUTHED, 'NOT_FOUND', 'VALIDATION_FAILED', 'NOTHING_TO_REVIEW'],
   }),
   verify: route({
     operationId: 'verifyEvidence',

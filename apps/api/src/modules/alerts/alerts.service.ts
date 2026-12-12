@@ -20,7 +20,8 @@ export type AlertKind =
   | 'APPROVAL_PENDING'
   | 'TRANSFER_NOT_ACCEPTED'
   | 'ANCHOR_FAILED'
-  | 'LEDGER_DIVERGENCE';
+  | 'LEDGER_DIVERGENCE'
+  | 'MALWARE_DETECTED';
 
 export interface RaiseInput {
   severity: AlertSeverity;

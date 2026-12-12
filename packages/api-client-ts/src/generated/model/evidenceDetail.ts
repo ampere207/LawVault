@@ -12,6 +12,7 @@ import type { EvidenceSource } from './evidenceSource.ts';
 import type { EvidenceStatus } from './evidenceStatus.ts';
 import type { IntegrityCheck } from './integrityCheck.ts';
 import type { IntegrityState } from './integrityState.ts';
+import type { MalwareScan } from './malwareScan.ts';
 import type { MediaType } from './mediaType.ts';
 import type { OrgCode } from './orgCode.ts';
 import type { PersonRef } from './personRef.ts';
@@ -45,5 +46,7 @@ export interface EvidenceDetail {
   metadata: EvidenceDetailMetadata;
   storage: StorageCopy[];
   recentChecks: IntegrityCheck[];
+  /** Latest malware scan; null for items registered before scanning existed. */
+  malwareScan: MalwareScan | null;
   can: EvidenceDetailCan;
 }

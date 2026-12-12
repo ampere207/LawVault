@@ -22,6 +22,7 @@ export const AlertKindSchema = z
     'TRANSFER_NOT_ACCEPTED',
     'ANCHOR_FAILED',
     'LEDGER_DIVERGENCE',
+    'MALWARE_DETECTED',
   ])
   .meta({ id: 'AlertKind' });
 

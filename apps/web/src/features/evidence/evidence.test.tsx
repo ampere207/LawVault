@@ -163,7 +163,8 @@ async function evidence(p: Partial<EvidenceDetail> = {}): Promise<EvidenceDetail
     },
     storage: [],
     recentChecks: [],
-    can: { viewContent: true, verify: true },
+    malwareScan: null,
+    can: { viewContent: true, verify: true, reviewMalware: false },
     ...p,
   };
 }
@@ -252,7 +253,7 @@ describe('EvidenceViewer', () => {
       <EvidenceViewer
         evidence={await evidence({
           integrity: 'MISMATCH',
-          can: { viewContent: false, verify: true },
+          can: { viewContent: false, verify: true, reviewMalware: false },
         })}
       />,
     );

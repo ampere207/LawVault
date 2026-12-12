@@ -2517,7 +2517,7 @@ paths:
                 type: string
                 format: binary
         default:
-          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, APPROVAL_REQUIRED, NOT_FOUND, INTEGRITY_MISMATCH, STORAGE_UNAVAILABLE, KEY_UNAVAILABLE, RANGE_NOT_SATISFIABLE."
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, APPROVAL_REQUIRED, NOT_FOUND, INTEGRITY_MISMATCH, STORAGE_UNAVAILABLE, KEY_UNAVAILABLE, RANGE_NOT_SATISFIABLE, MALWARE_REVIEW_PENDING."
           content:
             application/problem+json:
               schema:
@@ -2532,6 +2532,7 @@ paths:
         - STORAGE_UNAVAILABLE
         - KEY_UNAVAILABLE
         - RANGE_NOT_SATISFIABLE
+        - MALWARE_REVIEW_PENDING
   /evidence/{id}/custody:
     get:
       operationId: getCustody
@@ -2874,6 +2875,79 @@ paths:
         - LEDGER_REFUSED
         - LEDGER_BUSY
         - NOT_ON_LEDGER
+  /evidence/{id}/malware-review:
+    post:
+      operationId: reviewMalware
+      summary: "Supervisor decision on the latest detection: RELEASE unblocks downloads, KEEP_BLOCKED records that it stays blocked. The item is never changed or deleted."
+      tags:
+        - evidence
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MalwareReviewRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MalwareScan"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND, VALIDATION_FAILED, NOTHING_TO_REVIEW."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+        - VALIDATION_FAILED
+        - NOTHING_TO_REVIEW
+  /evidence/{id}/malware-scan:
+    post:
+      operationId: rescanEvidence
+      summary: Scan the original bytes for malware again (supervisor). Needs a policy-checked key release; the result is appended, never replacing an earlier one.
+      tags:
+        - evidence
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MalwareScan"
+        default:
+          description: "Problem details. Possible codes: UNAUTHENTICATED, FORBIDDEN, MFA_REQUIRED, NOT_FOUND, INTEGRITY_MISMATCH, STORAGE_UNAVAILABLE, DISPOSED."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      x-error-codes:
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - MFA_REQUIRED
+        - NOT_FOUND
+        - INTEGRITY_MISMATCH
+        - STORAGE_UNAVAILABLE
+        - DISPOSED
   /evidence/{id}/qr:
     post:
       operationId: issueEvidenceQr
@@ -3616,6 +3690,7 @@ components:
         - TRANSFER_NOT_ACCEPTED
         - ANCHOR_FAILED
         - LEDGER_DIVERGENCE
+        - MALWARE_DETECTED
     AlertList:
       type: object
       properties:
@@ -6838,6 +6913,11 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/IntegrityCheck"
+        malwareScan:
+          anyOf:
+            - $ref: "#/components/schemas/MalwareScan"
+            - type: "null"
+          description: Latest malware scan; null for items registered before scanning existed.
         can:
           type: object
           properties:
@@ -6845,9 +6925,13 @@ components:
               type: boolean
             verify:
               type: boolean
+            reviewMalware:
+              type: boolean
+              description: May re-scan the item and decide on a detection.
           required:
             - viewContent
             - verify
+            - reviewMalware
       required:
         - id
         - code
@@ -6873,6 +6957,7 @@ components:
         - metadata
         - storage
         - recentChecks
+        - malwareScan
         - can
     EvidenceList:
       type: object
@@ -7633,6 +7718,88 @@ components:
       required:
         - stage
         - mfaToken
+    MalwareReviewRequest:
+      type: object
+      properties:
+        decision:
+          type: string
+          enum:
+            - RELEASE
+            - KEEP_BLOCKED
+        reason:
+          type: string
+          minLength: 5
+          maxLength: 500
+      required:
+        - decision
+        - reason
+    MalwareScan:
+      type: object
+      properties:
+        result:
+          type: string
+          enum:
+            - CLEAN
+            - DETECTED
+            - NOT_SCANNED
+          description: As the scanner reported it. NOT_SCANNED means no scan happened; it never means clean.
+        engine:
+          description: Engine / signature database version / date, as the scanner reported.
+          type:
+            - string
+            - "null"
+        signature:
+          type:
+            - string
+            - "null"
+        reason:
+          description: "Why no scan happened: NOT_CONFIGURED, UNREACHABLE, TIMEOUT, TOO_LARGE, SCANNER_ERROR."
+          type:
+            - string
+            - "null"
+        trigger:
+          type: string
+          enum:
+            - INGEST
+            - ON_DEMAND
+        scannedAt:
+          type: string
+          format: date-time
+        review:
+          anyOf:
+            - type: object
+              properties:
+                decision:
+                  type: string
+                  enum:
+                    - RELEASE
+                    - KEEP_BLOCKED
+                reason:
+                  type: string
+                reviewer:
+                  type: string
+                at:
+                  type: string
+                  format: date-time
+              required:
+                - decision
+                - reason
+                - reviewer
+                - at
+            - type: "null"
+          description: The latest supervisor decision on this scan.
+        blocked:
+          type: boolean
+          description: "Downloads are blocked: a detection with no RELEASE decision yet."
+      required:
+        - result
+        - engine
+        - signature
+        - reason
+        - trigger
+        - scannedAt
+        - review
+        - blocked
     MapConflict:
       type: object
       properties:

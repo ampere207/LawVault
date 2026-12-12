@@ -15,6 +15,7 @@ import { PrismaService } from '../../infra/prisma.service';
 import { uuidv7 } from '../../infra/ids';
 import type { Action, Actor, ResourceCtx } from '../../policy/policy';
 import { AlertsService } from '../alerts/alerts.service';
+import { ScanPort } from './scan';
 import { AuditService } from '../audit/audit.service';
 import { actorFields, CaseAccess, evidenceShared, type Meta } from '../cases/case-access.service';
 import { LedgerService, SHREDDED } from '../ledger/ledger.service';
@@ -50,6 +51,7 @@ export class EvidenceService {
     private readonly keys: KeyService,
     private readonly ledger: LedgerService,
     private readonly alerts: AlertsService,
+    private readonly scanner: ScanPort,
   ) {}
 
   private async uploaders(ids: string[]) {
@@ -197,6 +199,7 @@ export class EvidenceService {
     ctx: ResourceCtx,
   ) {
     const uploaders = await this.uploaders([ev.uploadedById]);
+    const malware = await this.malwareView(ev.id);
     return {
       ...this.summary(ev, uploaders),
       description: ev.description,
@@ -238,17 +241,139 @@ export class EvidenceService {
           lastVerifiedAt: s.lastVerifiedAt?.toISOString() ?? null,
         })),
       recentChecks: checks.map((c) => this.checkView(c)),
+      malwareScan: malware,
       can: {
         viewContent:
           ev.integrity !== 'MISMATCH' &&
           ev.status !== 'DISPOSED' &&
+          !malware?.blocked &&
           this.access.decide(actor, 'evidence.viewContent', ctx).allow,
         verify: this.access.decide(actor, 'evidence.viewMeta', ctx).allow,
+        reviewMalware: this.access.decide(actor, 'malware.review', ctx).allow,
       },
     };
   }
 
   /** Persists a round of checks and the resulting copy/evidence states. */
+  /** Latest scan with the latest decision on it; blocked = a detection nobody has released. */
+  async malwareView(evidenceId: string) {
+    const scan = await this.db.malwareScan.findFirst({
+      where: { evidenceId },
+      orderBy: { scannedAt: 'desc' },
+    });
+    if (!scan) return null;
+    const review = await this.db.malwareReview.findFirst({
+      where: { scanId: scan.id },
+      orderBy: { createdAt: 'desc' },
+    });
+    const reviewer = review
+      ? await this.db.user.findUnique({ where: { id: review.reviewerId }, select: { name: true } })
+      : null;
+    return {
+      result: scan.result,
+      engine: scan.engine,
+      signature: scan.signature,
+      reason: scan.reason,
+      trigger: scan.trigger as 'INGEST' | 'ON_DEMAND',
+      scannedAt: scan.scannedAt.toISOString(),
+      review: review
+        ? {
+            decision: review.decision,
+            reason: review.reason,
+            reviewer: reviewer?.name ?? 'unknown',
+            at: review.createdAt.toISOString(),
+          }
+        : null,
+      blocked: scan.result === 'DETECTED' && review?.decision !== 'RELEASE',
+    };
+  }
+
+  /** Supervisor: scan the original bytes again (policy-checked key release, verified copy only). */
+  async rescan(actor: Actor, id: string, meta: Meta) {
+    const { ev, ctx, target } = await this.load(actor, id);
+    await this.access.enforce(actor, 'malware.review', ctx, target, meta);
+    if (ev.status === 'DISPOSED') throw new Problem(410, 'DISPOSED', 'Evidence was disposed');
+    const dek = await this.releaseKey(actor, ev, 'MALWARE_SCAN', meta);
+    const opened = await this.vault.openVerified(ev, dek);
+    await this.record(actor, ev, opened.checks, 'ON_ACCESS');
+    const stream = opened.stream;
+    if (!stream || !opened.served)
+      throw new Problem(
+        503,
+        'STORAGE_UNAVAILABLE',
+        'Evidence storage unavailable',
+        'No stored copy verified, so nothing was scanned.',
+      );
+    const r = await this.scanner.scan(() => stream);
+    await this.db.malwareScan.create({
+      data: {
+        id: uuidv7(),
+        evidenceId: ev.id,
+        result: r.result,
+        engine: r.engine,
+        signature: r.result === 'DETECTED' ? r.signature : null,
+        reason: r.result === 'NOT_SCANNED' ? r.reason : null,
+        trigger: 'ON_DEMAND',
+        actorUserId: actor.userId,
+      },
+    });
+    await this.audit.record({
+      ...actorFields(actor),
+      action: 'malware.scan',
+      ...target,
+      result: 'ALLOW',
+      reason: r.result,
+      ...meta,
+    });
+    return this.malwareView(ev.id);
+  }
+
+  /** Supervisor decision on the latest detection. Appended; the item itself is never touched. */
+  async reviewMalware(
+    actor: Actor,
+    id: string,
+    input: { decision: 'RELEASE' | 'KEEP_BLOCKED'; reason: string },
+    meta: Meta,
+  ) {
+    const { ev, ctx, target } = await this.load(actor, id);
+    await this.access.enforce(actor, 'malware.review', ctx, target, meta);
+    const scan = await this.db.malwareScan.findFirst({
+      where: { evidenceId: ev.id },
+      orderBy: { scannedAt: 'desc' },
+    });
+    if (scan?.result !== 'DETECTED')
+      throw new Problem(
+        409,
+        'NOTHING_TO_REVIEW',
+        'No detection to review',
+        'The latest scan of this item did not flag it.',
+      );
+    await this.db.$transaction(async (tx) => {
+      await tx.malwareReview.create({
+        data: {
+          id: uuidv7(),
+          evidenceId: ev.id,
+          scanId: scan.id,
+          decision: input.decision,
+          reason: input.reason,
+          reviewerId: actor.userId,
+        },
+      });
+      await this.audit.record(
+        {
+          ...actorFields(actor),
+          action: 'malware.review',
+          ...target,
+          result: 'ALLOW',
+          reason: `${input.decision} · ${input.reason}`.slice(0, 500),
+          ...meta,
+        },
+        tx,
+      );
+    });
+    return this.malwareView(ev.id);
+  }
+
   /** Loads an evidence item and enforces content access (used for extracted content, P2.3). */
   async authorizeContent(actor: Actor, id: string, meta: Meta) {
     const { ev, ctx, target } = await this.load(actor, id);
@@ -370,6 +495,22 @@ export class EvidenceService {
     const { ev, ctx, target } = await this.load(actor, id);
     await this.access.enforce(actor, 'evidence.viewContent', ctx, target, meta);
     if (ev.status === 'DISPOSED') throw new Problem(410, 'DISPOSED', 'Evidence was disposed');
+    if ((await this.malwareView(ev.id))?.blocked) {
+      await this.audit.record({
+        ...actorFields(actor),
+        action: 'evidence.viewContent',
+        ...target,
+        result: 'DENY',
+        reason: 'MALWARE_REVIEW_PENDING',
+        ...meta,
+      });
+      throw new Problem(
+        423,
+        'MALWARE_REVIEW_PENDING',
+        'Download blocked: flagged by the malware scanner',
+        'A supervisor must review the detection before the file can be opened. The item is unchanged.',
+      );
+    }
     if (ev.integrity === 'MISMATCH')
       throw new Problem(
         409,

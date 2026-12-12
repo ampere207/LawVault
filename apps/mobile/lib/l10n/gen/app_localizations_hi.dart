@@ -722,6 +722,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get alertKindDivergence => 'लेजर और डेटाबेस में अंतर';
 
   @override
+  String get alertKindMalware => 'Malware scanner flagged an upload';
+
+  @override
   String get legalSearchLabel => 'शब्द या धारा संदर्भ (उदा. BSA 63)';
 
   @override

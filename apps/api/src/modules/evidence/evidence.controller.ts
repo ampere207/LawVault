@@ -1,4 +1,4 @@
-import { Controller, Get, HttpCode, Param, Post, Query, Req, Res } from '@nestjs/common';
+import { Controller, Get, HttpCode, Param, Post, Query, Req, Res, Body } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { Readable } from 'node:stream';
 import { parse } from '../../common/validate';
@@ -77,5 +77,29 @@ export class EvidenceController {
   verify(@Param() params: unknown, @CurrentActor() actor: Actor, @Req() req: FastifyRequest) {
     const { id } = parse(evidenceRoutes.verify.params, params);
     return this.evidence.verify(actor, id, reqMeta(req));
+  }
+
+  @Post('evidence/:id/malware-scan')
+  @HttpCode(200)
+  rescan(@Param() params: unknown, @CurrentActor() actor: Actor, @Req() req: FastifyRequest) {
+    const { id } = parse(evidenceRoutes.rescan.params, params);
+    return this.evidence.rescan(actor, id, reqMeta(req));
+  }
+
+  @Post('evidence/:id/malware-review')
+  @HttpCode(200)
+  reviewMalware(
+    @Param() params: unknown,
+    @Body() body: unknown,
+    @CurrentActor() actor: Actor,
+    @Req() req: FastifyRequest,
+  ) {
+    const { id } = parse(evidenceRoutes.reviewMalware.params, params);
+    return this.evidence.reviewMalware(
+      actor,
+      id,
+      parse(evidenceRoutes.reviewMalware.body, body),
+      reqMeta(req),
+    );
   }
 }

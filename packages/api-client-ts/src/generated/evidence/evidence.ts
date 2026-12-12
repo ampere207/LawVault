@@ -26,6 +26,8 @@ import type {
   EvidenceDetail,
   EvidenceList,
   ListCaseEvidenceParams,
+  MalwareReviewRequest,
+  MalwareScan,
   Problem,
   TsaCheck,
   UploadSession,
@@ -548,6 +550,163 @@ export function useGetEvidenceContent<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getReviewMalwareUrl = (id: string) => {
+  return `/evidence/${id}/malware-review`;
+};
+
+/**
+ * @summary Supervisor decision on the latest detection: RELEASE unblocks downloads, KEEP_BLOCKED records that it stays blocked. The item is never changed or deleted.
+ */
+export const reviewMalware = async (
+  id: string,
+  malwareReviewRequest: MalwareReviewRequest,
+  options?: Parameters<typeof lvFetch>[1],
+): Promise<MalwareScan> => {
+  return lvFetch<MalwareScan>(getReviewMalwareUrl(id), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(malwareReviewRequest),
+  });
+};
+
+export const getReviewMalwareMutationKey = () => ['reviewMalware'] as const;
+
+export const getReviewMalwareMutationOptions = <TError = Problem, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reviewMalware>>,
+    TError,
+    ReviewMalwareMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof lvFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof reviewMalware>>,
+  TError,
+  ReviewMalwareMutationVariables,
+  TContext
+> => {
+  const mutationKey = getReviewMalwareMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof reviewMalware>>,
+    ReviewMalwareMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return reviewMalware(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ReviewMalwareMutationResult = NonNullable<Awaited<ReturnType<typeof reviewMalware>>>;
+export type ReviewMalwareMutationBody = MalwareReviewRequest;
+export type ReviewMalwareMutationError = Problem;
+export type ReviewMalwareMutationVariables = { id: string; data: MalwareReviewRequest };
+
+/** @summary Supervisor decision on the latest detection: RELEASE unblocks downloads, KEEP_BLOCKED records that it stays blocked. The item is never changed or deleted. */
+export const useReviewMalware = <TError = Problem, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof reviewMalware>>,
+      TError,
+      ReviewMalwareMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof reviewMalware>>,
+  TError,
+  ReviewMalwareMutationVariables,
+  TContext
+> => {
+  return useMutation(getReviewMalwareMutationOptions(options), queryClient);
+};
+export const getRescanEvidenceUrl = (id: string) => {
+  return `/evidence/${id}/malware-scan`;
+};
+
+/**
+ * @summary Scan the original bytes for malware again (supervisor). Needs a policy-checked key release; the result is appended, never replacing an earlier one.
+ */
+export const rescanEvidence = async (
+  id: string,
+  options?: Parameters<typeof lvFetch>[1],
+): Promise<MalwareScan> => {
+  return lvFetch<MalwareScan>(getRescanEvidenceUrl(id), {
+    ...options,
+    method: 'POST',
+  });
+};
+
+export const getRescanEvidenceMutationKey = () => ['rescanEvidence'] as const;
+
+export const getRescanEvidenceMutationOptions = <TError = Problem, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof rescanEvidence>>,
+    TError,
+    RescanEvidenceMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof lvFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof rescanEvidence>>,
+  TError,
+  RescanEvidenceMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRescanEvidenceMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof rescanEvidence>>,
+    RescanEvidenceMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return rescanEvidence(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RescanEvidenceMutationResult = NonNullable<Awaited<ReturnType<typeof rescanEvidence>>>;
+
+export type RescanEvidenceMutationError = Problem;
+export type RescanEvidenceMutationVariables = { id: string };
+
+/** @summary Scan the original bytes for malware again (supervisor). Needs a policy-checked key release; the result is appended, never replacing an earlier one. */
+export const useRescanEvidence = <TError = Problem, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof rescanEvidence>>,
+      TError,
+      RescanEvidenceMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof lvFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof rescanEvidence>>,
+  TError,
+  RescanEvidenceMutationVariables,
+  TContext
+> => {
+  return useMutation(getRescanEvidenceMutationOptions(options), queryClient);
+};
 export const getCheckEvidenceTsaUrl = (id: string) => {
   return `/evidence/${id}/tsa`;
 };

@@ -9,4 +9,6 @@
 export type EvidenceDetailCan = {
   viewContent: boolean;
   verify: boolean;
+  /** May re-scan the item and decide on a detection. */
+  reviewMalware: boolean;
 };

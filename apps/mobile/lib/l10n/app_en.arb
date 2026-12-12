@@ -370,6 +370,7 @@
   "alertKindTransfer": "Transfer not accepted",
   "alertKindAnchor": "Public anchor failed",
   "alertKindDivergence": "Ledger and database disagree",
+  "alertKindMalware": "Malware scanner flagged an upload",
   "legalSearchLabel": "Words or a citation (e.g. BSA 63)",
   "legalQuoteNote": "Quoted from the stored official text. A review aid, not legal advice.",
   "legalEnglishText": "Section text is shown in English, as stored.",

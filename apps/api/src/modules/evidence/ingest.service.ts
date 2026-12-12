@@ -13,6 +13,8 @@ import { StoreUnavailable } from '../storage/ports';
 import { TsaPort, type TsaStamp } from '../capture/tsa';
 import type { CaptureManifest } from '../../contracts';
 import { Quarantine, QuarantineKeyLost } from './quarantine';
+import { ScanPort } from './scan';
+import { AlertsService } from '../alerts/alerts.service';
 import { detectType, SNIFF_BYTES } from './sniff';
 
 export function mediaTypeOf(mime: string) {
@@ -59,6 +61,8 @@ export class IngestService implements OnApplicationBootstrap {
     private readonly ledger: LedgerService,
     private readonly tsa: TsaPort,
     private readonly analysis: AnalysisQueue,
+    private readonly scanner: ScanPort,
+    private readonly alerts: AlertsService,
   ) {}
 
   /** Resume uploads that were finalizing when the process stopped. */
@@ -145,6 +149,10 @@ export class IngestService implements OnApplicationBootstrap {
       const detectedMimeType = detectType(Buffer.concat(heads));
       if (seen !== size) throw new IngestFailure('SIZE_MISMATCH');
       if (h.digest('hex') !== up.declaredSha256) throw new IngestFailure('HASH_MISMATCH');
+      // Malware scan of the verified bytes (step 6). It only reads: a detection flags the item and blocks
+      // downloads until a supervisor decides; the evidence is still registered unchanged. A scanner that is down
+      // gives NOT_SCANNED, never clean.
+      const scan = await this.scanner.scan(plaintext);
 
       const sealed = await this.vault.seal({
         caseId: up.caseId,
@@ -264,6 +272,19 @@ export class IngestService implements OnApplicationBootstrap {
               verified: stamp.verified,
             },
           });
+        await tx.malwareScan.create({
+          data: {
+            id: uuidv7(),
+            evidenceId,
+            result: scan.result,
+            engine: scan.engine,
+            signature: scan.result === 'DETECTED' ? scan.signature : null,
+            reason: scan.result === 'NOT_SCANNED' ? scan.reason : null,
+            trigger: 'INGEST',
+            actorUserId: actor.userId,
+            scannedAt: now,
+          },
+        });
         if (capture)
           await tx.captureRecord.update({ where: { id: capture.id }, data: { evidenceId } });
         await tx.upload.update({
@@ -316,8 +337,23 @@ export class IngestService implements OnApplicationBootstrap {
       });
       await this.quarantine.remove(uploadId);
       void this.ledger.drain();
+      if (scan.result === 'DETECTED')
+        await this.alerts
+          .raise({
+            severity: 'HIGH',
+            kind: 'MALWARE_DETECTED',
+            message: `Malware scanner flagged an upload; downloads blocked until a supervisor reviews it.`,
+            dedupeKey: `malware:${evidenceId}`,
+            caseId: up.caseId,
+            evidenceId,
+            notifyCaseLead: true,
+          })
+          .catch((e: unknown) =>
+            this.log.warn(`malware alert not raised: ${(e as Error).message}`),
+          );
       // Content intelligence (P2.3): runs off the request path; a queue failure never affects the evidence.
-      if (this.analysis.enabled)
+      // A flagged item is not handed to the analysis tools.
+      if (this.analysis.enabled && scan.result !== 'DETECTED')
         await this.analysis
           .enqueue({ id: evidenceId, caseId: up.caseId }, actor.userId)
           .catch((e: unknown) => this.log.warn(`analysis not queued: ${(e as Error).message}`));

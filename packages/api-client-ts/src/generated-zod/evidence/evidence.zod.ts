@@ -239,9 +239,49 @@ export const GetEvidenceResponse = zod.object({
       checkedAt: zod.iso.datetime({ offset: true }),
     }),
   ),
+  malwareScan: zod
+    .union([
+      zod.object({
+        result: zod
+          .enum(['CLEAN', 'DETECTED', 'NOT_SCANNED'])
+          .describe(
+            'As the scanner reported it. NOT_SCANNED means no scan happened; it never means clean.',
+          ),
+        engine: zod
+          .string()
+          .nullable()
+          .describe('Engine / signature database version / date, as the scanner reported.'),
+        signature: zod.string().nullable(),
+        reason: zod
+          .string()
+          .nullable()
+          .describe(
+            'Why no scan happened: NOT_CONFIGURED, UNREACHABLE, TIMEOUT, TOO_LARGE, SCANNER_ERROR.',
+          ),
+        trigger: zod.enum(['INGEST', 'ON_DEMAND']),
+        scannedAt: zod.iso.datetime({ offset: true }),
+        review: zod
+          .union([
+            zod.object({
+              decision: zod.enum(['RELEASE', 'KEEP_BLOCKED']),
+              reason: zod.string(),
+              reviewer: zod.string(),
+              at: zod.iso.datetime({ offset: true }),
+            }),
+            zod.null(),
+          ])
+          .describe('The latest supervisor decision on this scan.'),
+        blocked: zod
+          .boolean()
+          .describe('Downloads are blocked: a detection with no RELEASE decision yet.'),
+      }),
+      zod.null(),
+    ])
+    .describe('Latest malware scan; null for items registered before scanning existed.'),
   can: zod.object({
     viewContent: zod.boolean(),
     verify: zod.boolean(),
+    reviewMalware: zod.boolean().describe('May re-scan the item and decide on a detection.'),
   }),
 });
 
@@ -253,6 +293,98 @@ export const GetEvidenceContentParams = zod.object({
 });
 
 export const GetEvidenceContentResponse = zod.unknown();
+
+/**
+ * @summary Supervisor decision on the latest detection: RELEASE unblocks downloads, KEEP_BLOCKED records that it stays blocked. The item is never changed or deleted.
+ */
+export const ReviewMalwareParams = zod.object({
+  id: zod.uuid(),
+});
+
+export const reviewMalwareBodyReasonMin = 5;
+export const reviewMalwareBodyReasonMax = 500;
+
+export const ReviewMalwareBody = zod.object({
+  decision: zod.enum(['RELEASE', 'KEEP_BLOCKED']),
+  reason: zod.string().min(reviewMalwareBodyReasonMin).max(reviewMalwareBodyReasonMax),
+});
+
+export const ReviewMalwareResponse = zod.object({
+  result: zod
+    .enum(['CLEAN', 'DETECTED', 'NOT_SCANNED'])
+    .describe(
+      'As the scanner reported it. NOT_SCANNED means no scan happened; it never means clean.',
+    ),
+  engine: zod
+    .string()
+    .nullable()
+    .describe('Engine / signature database version / date, as the scanner reported.'),
+  signature: zod.string().nullable(),
+  reason: zod
+    .string()
+    .nullable()
+    .describe(
+      'Why no scan happened: NOT_CONFIGURED, UNREACHABLE, TIMEOUT, TOO_LARGE, SCANNER_ERROR.',
+    ),
+  trigger: zod.enum(['INGEST', 'ON_DEMAND']),
+  scannedAt: zod.iso.datetime({ offset: true }),
+  review: zod
+    .union([
+      zod.object({
+        decision: zod.enum(['RELEASE', 'KEEP_BLOCKED']),
+        reason: zod.string(),
+        reviewer: zod.string(),
+        at: zod.iso.datetime({ offset: true }),
+      }),
+      zod.null(),
+    ])
+    .describe('The latest supervisor decision on this scan.'),
+  blocked: zod
+    .boolean()
+    .describe('Downloads are blocked: a detection with no RELEASE decision yet.'),
+});
+
+/**
+ * @summary Scan the original bytes for malware again (supervisor). Needs a policy-checked key release; the result is appended, never replacing an earlier one.
+ */
+export const RescanEvidenceParams = zod.object({
+  id: zod.uuid(),
+});
+
+export const RescanEvidenceResponse = zod.object({
+  result: zod
+    .enum(['CLEAN', 'DETECTED', 'NOT_SCANNED'])
+    .describe(
+      'As the scanner reported it. NOT_SCANNED means no scan happened; it never means clean.',
+    ),
+  engine: zod
+    .string()
+    .nullable()
+    .describe('Engine / signature database version / date, as the scanner reported.'),
+  signature: zod.string().nullable(),
+  reason: zod
+    .string()
+    .nullable()
+    .describe(
+      'Why no scan happened: NOT_CONFIGURED, UNREACHABLE, TIMEOUT, TOO_LARGE, SCANNER_ERROR.',
+    ),
+  trigger: zod.enum(['INGEST', 'ON_DEMAND']),
+  scannedAt: zod.iso.datetime({ offset: true }),
+  review: zod
+    .union([
+      zod.object({
+        decision: zod.enum(['RELEASE', 'KEEP_BLOCKED']),
+        reason: zod.string(),
+        reviewer: zod.string(),
+        at: zod.iso.datetime({ offset: true }),
+      }),
+      zod.null(),
+    ])
+    .describe('The latest supervisor decision on this scan.'),
+  blocked: zod
+    .boolean()
+    .describe('Downloads are blocked: a detection with no RELEASE decision yet.'),
+});
 
 /**
  * @summary Re-verify the RFC 3161 timestamp token stored for an item.

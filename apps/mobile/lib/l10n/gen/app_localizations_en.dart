@@ -722,6 +722,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alertKindDivergence => 'Ledger and database disagree';
 
   @override
+  String get alertKindMalware => 'Malware scanner flagged an upload';
+
+  @override
   String get legalSearchLabel => 'Words or a citation (e.g. BSA 63)';
 
   @override

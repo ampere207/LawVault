@@ -80,7 +80,17 @@ const EV_DETAIL = {
   },
   storage: [],
   recentChecks: [],
-  can: { viewContent: true, verify: true },
+  malwareScan: {
+    result: 'CLEAN',
+    engine: 'ClamAV 1.4.7/28203/Sun Dec  6 06:28:47 2026',
+    signature: null,
+    reason: null,
+    trigger: 'INGEST',
+    scannedAt: '2026-12-04T10:00:05Z',
+    review: null,
+    blocked: false,
+  },
+  can: { viewContent: true, verify: true, reviewMalware: false },
 };
 
 const ref = (citation: string, act: string, section: string, title: string | null) => ({

@@ -55,6 +55,7 @@ export const ACTIONS = [
   'insider.review',
   'approvalPolicy.view',
   'approvalPolicy.manage',
+  'malware.review',
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -350,6 +351,11 @@ function decideForRole(role: Role, action: Action, actor: Actor, c: ResourceCtx)
     // Insider-threat flags are reviewed by a supervisor, never by the person flagged (spec §13.7: human review).
     case 'approvalPolicy.view':
       return role === 'SUPERVISOR' ? allow() : null;
+
+    // Re-scan an item or decide on a detection: a supervisor on the case (the same people who may see the item).
+    case 'malware.review':
+      if (role !== 'SUPERVISOR') return null;
+      return c.isCaseMember ? allow() : deny('NOT_CASE_MEMBER');
     case 'approvalPolicy.manage':
       return null;
 

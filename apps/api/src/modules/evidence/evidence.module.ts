@@ -8,6 +8,7 @@ import { EvidenceController } from './evidence.controller';
 import { EvidenceService } from './evidence.service';
 import { IngestService } from './ingest.service';
 import { Quarantine } from './quarantine';
+import { ClamdScanner, ScanPort } from './scan';
 import { UploadsController } from './uploads.controller';
 import { UploadsService } from './uploads.service';
 
@@ -23,6 +24,7 @@ import { UploadsService } from './uploads.service';
     Quarantine,
     AnalysisQueue,
     { provide: TsaPort, useClass: Rfc3161Tsa },
+    { provide: ScanPort, useClass: ClamdScanner },
   ],
   exports: [CaseAccess, EvidenceService, UploadsService, TsaPort, AnalysisQueue],
 })

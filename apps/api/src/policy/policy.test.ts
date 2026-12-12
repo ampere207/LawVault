@@ -238,6 +238,11 @@ const MATRIX: Record<Action, Row[]> = {
   'insider.run': [['any', {}, ['D', 'D', 'D', 'A', 'D', 'A']]],
   'approvalPolicy.view': [['any', {}, ['D', 'D', 'D', 'A', 'D', 'A']]],
   'approvalPolicy.manage': [['any', {}, ['D', 'D', 'D', 'D', 'D', 'A']]],
+  'malware.review': [
+    ['case member', { isCaseMember: true }, ['D', 'D', 'D', 'A', 'D', 'D']],
+    ['own org case, not member', { caseInActorOrg: true }, ['D', 'D', 'D', 'D', 'D', 'D']],
+    ['other org, not member', {}, ['D', 'D', 'D', 'D', 'D', 'D']],
+  ],
   'insider.review': [
     ['another user', { subjectUserId: OTHER }, ['D', 'D', 'D', 'A', 'D', 'D']],
     ['self', { subjectUserId: ME }, ['D', 'D', 'D', 'D', 'D', 'D']],
