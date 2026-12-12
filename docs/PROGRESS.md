@@ -180,6 +180,30 @@ correlation-train` once per machine before `make ai-worker`.
 
 ## Session log
 
+### 2026-12-12 — Field app: remaining screens translated, errors localised, language remembered
+
+- **Translated (hi and kn still DRAFT, needing native-speaker review):**
+  - Tasks and custody transfers (accept and reject);
+  - Map, with ICU plurals;
+  - the Copilot sheet;
+  - Alerts, including severity and kind labels;
+  - Legal quick reference;
+  - the "This phone" enrolment tile.
+  - About 175 new keys in each ARB.
+- **Errors:** AuthFailure, CaptureFailure and queued sync errors are translated at display time from their
+  stable code (`core/failure_text.dart`), including the queue's stored `lastErrorCode`. An unknown code keeps
+  the data layer's English text instead of a guessed translation.
+- **Kept in English, and the UI says so in hi and kn:**
+  - copilot answers and its example questions, because its intent rules and retrieval read English;
+  - server-written alert messages;
+  - stored legal section text.
+- **Language persistence:** the choice is saved (`lv.locale`, keystore-backed storage) and restored at
+  start-up. The app starts in English, then switches once the saved value loads.
+- **Tests:** `failure_text_test`, `app_locale_test`, and two assertions updated for the new wording. `make
+test-mobile` 74 passed, 1 skipped (pre-existing). Analyze is clean.
+- **Not checked:** hi and kn layouts on a phone (text length and wrapping). That belongs to the pending phone
+  check.
+
 ### 2026-12-12 — Remaining §11.7 alert rules
 
 - **New rules** in `AlertRulesService`, scheduled every 300 s, plus `POST /admin/alerts/run` for supervisors and
