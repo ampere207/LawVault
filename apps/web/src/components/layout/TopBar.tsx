@@ -60,10 +60,12 @@ export function LedgerPulse() {
       <button
         type="button"
         aria-label={`${label}. ${tip}`}
-        className="hidden cursor-help items-center gap-2 rounded-full border border-line-subtle px-3 py-1.5 text-caption text-text-secondary lg:inline-flex"
+        className="hidden min-w-0 cursor-help items-center gap-2 whitespace-nowrap rounded-full border border-line-subtle px-3 py-1.5 text-caption text-text-secondary lg:inline-flex"
       >
-        <span aria-hidden className={`size-2 rounded-full ${dot}`} />
-        {label}
+        <span aria-hidden className={`size-2 shrink-0 rounded-full ${dot}`} />
+        <span aria-hidden className="max-w-24 truncate xl:max-w-none">
+          {label}
+        </span>
       </button>
     </Tooltip>
   );
@@ -152,7 +154,7 @@ export function TopBar() {
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            className="flex h-10 items-center gap-2.5 rounded-input border border-line-subtle px-3 text-left hover:border-line-strong"
+            className="flex h-10 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-input border border-line-subtle px-3 text-left hover:border-line-strong"
           >
             <FolderOpen aria-hidden className="size-4 text-text-secondary" />
             <span className="flex flex-col leading-none">
@@ -170,11 +172,15 @@ export function TopBar() {
 
       <button
         type="button"
-        className="flex h-10 flex-1 items-center gap-2 rounded-input border border-line-subtle bg-bg-sunken px-3 text-body-s text-text-secondary hover:border-line-strong lg:max-w-md"
+        className="flex h-10 min-w-40 flex-1 items-center gap-2 rounded-input border border-line-subtle bg-bg-sunken px-3 text-body-s text-text-secondary hover:border-line-strong lg:max-w-md"
       >
-        <Search aria-hidden className="size-4" />
-        <span className="flex-1 text-left">Search cases, evidence IDs, hashes…</span>
-        <Kbd>Ctrl K</Kbd>
+        <Search aria-hidden className="size-4 shrink-0" />
+        <span className="min-w-0 flex-1 truncate text-left">
+          Search cases, evidence IDs, hashes…
+        </span>
+        <span className="hidden xl:inline">
+          <Kbd>Ctrl K</Kbd>
+        </span>
       </button>
 
       <div className="ml-auto flex items-center gap-2">

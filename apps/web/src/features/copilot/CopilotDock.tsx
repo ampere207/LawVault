@@ -53,7 +53,10 @@ export function CopilotToggle() {
         aria-pressed={open}
         onClick={toggle}
       >
-        <Sparkles aria-hidden /> Copilot <Kbd>Ctrl J</Kbd>
+        <Sparkles aria-hidden /> Copilot{' '}
+        <span className="hidden xl:inline">
+          <Kbd>Ctrl J</Kbd>
+        </span>
       </Button>
     </Tooltip>
   );

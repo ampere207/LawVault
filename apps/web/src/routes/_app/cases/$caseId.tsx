@@ -51,7 +51,7 @@ function Page() {
 }
 
 const tab =
-  'border-b-2 border-transparent px-1 pb-2 text-body text-text-secondary data-[state=active]:border-brand-brass data-[state=active]:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-brass/40 rounded-t-input';
+  'shrink-0 whitespace-nowrap border-b-2 border-transparent px-1 pb-2 text-body text-text-secondary data-[state=active]:border-brand-brass data-[state=active]:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-brass/40 rounded-t-input';
 
 function Workspace({ c }: { c: CaseDetail }) {
   return (
@@ -80,7 +80,10 @@ function Workspace({ c }: { c: CaseDetail }) {
         </dl>
       </div>
       <Tabs.Root defaultValue="evidence" className="flex flex-col gap-4">
-        <Tabs.List aria-label="Case sections" className="flex gap-6 border-b border-line-subtle">
+        <Tabs.List
+          aria-label="Case sections"
+          className="flex gap-6 overflow-x-auto border-b border-line-subtle [scrollbar-width:thin]"
+        >
           <Tabs.Trigger value="evidence" className={tab}>
             Evidence ({c.evidenceCount})
           </Tabs.Trigger>
