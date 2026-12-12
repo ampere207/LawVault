@@ -44,7 +44,7 @@ jobs:
       - run: pnpm --filter @lawvault/web build
       - run: pnpm --filter @lawvault/web exec playwright install --with-deps chromium
       - run: pnpm --filter @lawvault/web test:e2e
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with: { name: playwright-report, path: apps/web/playwright-report }
 
@@ -86,7 +86,7 @@ jobs:
       - run: flutter pub get
       - run: dart run build_runner build --delete-conflicting-outputs
       - run: flutter test --tags golden
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with: { name: golden-failures, path: apps/mobile/test/**/failures }
 
