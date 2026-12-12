@@ -41,7 +41,7 @@ x-couch: &couch
 
 services:
   orderer:
-    image: hyperledger/fabric-orderer:2.5.16@sha256:e322c57331d37e0a35ffae3cb3d3265a0e852211c0f801f2514cc15b964ffc93
+    image: hyperledger/fabric-orderer:3.1.5@sha256:dcb4c042237993a6f537b2f54e701e749f8e108f25c0cbe0c6742c205fccc3d5
     restart: unless-stopped
     hostname: orderer.orderer.lawvault.local
     networks:
