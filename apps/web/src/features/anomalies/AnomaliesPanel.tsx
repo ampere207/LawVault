@@ -185,7 +185,7 @@ function AnomalyCard({
           </dl>
         </details>
       )}
-      <p className="text-caption text-text-tertiary">
+      <p className="text-caption text-text-secondary">
         Flagged for review by {a.engine} ({a.rule}, {a.modelVersion}). Limits: {a.limitations}
       </p>
 

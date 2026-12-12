@@ -299,9 +299,9 @@ function Details({ selected, graph }: { selected: Selected; graph: CaseGraph }) 
     const n = selected.node;
     return (
       <aside className="raised flex flex-col gap-2 rounded-card border border-line-subtle p-4 text-body-s">
-        <h3 className="text-body font-medium">
+        <h2 className="text-body font-medium">
           {NODE_LABEL[n.type]}: {n.label}
-        </h3>
+        </h2>
         {n.type === 'EVIDENCE' && n.props['kind'] !== 'DERIVATIVE' && (
           <Link
             to="/evidence/$evidenceId"
@@ -321,9 +321,9 @@ function Details({ selected, graph }: { selected: Selected; graph: CaseGraph }) 
   const reasons = Array.isArray(e.props['reasons']) ? (e.props['reasons'] as string[]) : [];
   return (
     <aside className="raised flex flex-col gap-2 rounded-card border border-line-subtle p-4 text-body-s">
-      <h3 className="text-body font-medium">
+      <h2 className="text-body font-medium">
         {name(e.source)} — {EDGE_LABEL[e.type] ?? e.type} — {name(e.target)}
-      </h3>
+      </h2>
       <TruthTag level={p.level} label={p.text} />
       {reasons.length > 0 && (
         <ul className="flex flex-col gap-1">
@@ -383,7 +383,7 @@ function Chains({ chains }: { chains: EventChain[] }) {
     );
   return (
     <section aria-label="Candidate event chains" className="flex flex-col gap-3">
-      <h3 className="text-body font-medium">Candidate event chains</h3>
+      <h2 className="text-body font-medium">Candidate event chains</h2>
       <p className="text-body-s text-text-secondary">
         Suggested reconstructions from linked evidence, ordered by time claims — check each step
         before relying on it.

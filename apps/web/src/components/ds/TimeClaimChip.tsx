@@ -93,7 +93,7 @@ export function TimeClaimChip({ claim, compact = false, className }: TimeClaimCh
         type="button"
         className={cn(
           base,
-          'cursor-help border-line-strong bg-bg-sunken text-text-primary hover:border-text-tertiary',
+          'relative cursor-help border-line-strong bg-bg-sunken text-text-primary hover:border-text-tertiary',
           className,
         )}
       >

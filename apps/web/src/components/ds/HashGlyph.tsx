@@ -76,7 +76,8 @@ export function HashGlyph({
 
   const Wrapper = copyable ? 'button' : 'span';
   return (
-    <span className={cn('inline-flex flex-col gap-1', className)}>
+    // relative: anchors the visually hidden live region, so it cannot stretch a scrolling page.
+    <span className={cn('relative inline-flex flex-col gap-1', className)}>
       <Wrapper
         type={copyable ? 'button' : undefined}
         onClick={copyable ? copy : undefined}
