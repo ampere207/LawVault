@@ -1,12 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger, type OnApplicationBootstrap } from '@nestjs/common';
 import canonicalize from 'canonicalize';
-import {
-  createHash,
-  createPublicKey,
-  randomBytes,
-  verify as verifySig,
-  X509Certificate,
-} from 'node:crypto';
+import { createHash, createPublicKey, randomBytes, verify as verifySig } from 'node:crypto';
 import type { z } from 'zod';
 import { config } from '../../common/config';
 import { Problem, problems } from '../../common/problem';
@@ -23,6 +17,8 @@ import { AuditService } from '../audit/audit.service';
 import { actorFields, CaseAccess, evidenceShared, type Meta } from '../cases/case-access.service';
 import { uploadView, UploadsService } from '../evidence/uploads.service';
 import { LedgerService } from '../ledger/ledger.service';
+import { checkAttestation, loadGoogleRoots, type PinnedRoot } from './attestation/attestation';
+import { AttestationStatusList } from './attestation/status-list';
 import { TsaPort } from './tsa';
 
 // Unambiguous alphabet for codes read off a screen (no 0/O, 1/I/L).
@@ -39,54 +35,16 @@ export const deviceView = (d: Device, userName = '') => ({
   securityLevel: d.securityLevel,
   status: d.status,
   attestationNote: d.attestationNote,
+  attestationState: d.attestationState,
   registeredTxId: d.registeredTxId,
   revokedAt: d.revokedAt?.toISOString() ?? null,
   revokedReason: d.revokedReason,
   createdAt: d.createdAt.toISOString(),
 });
 
-/** Checks the attestation chain as far as possible without vendor roots (spec §12.1: roots are [VERIFY]). */
-function attestationNote(publicKeyPem: string, chain: string[]): string {
-  if (chain.length === 0)
-    return 'No attestation chain was sent; the key is trusted on enrolment only.';
-  let certs: X509Certificate[];
-  try {
-    certs = chain.map((pem) => new X509Certificate(pem));
-  } catch {
-    throw new Problem(
-      422,
-      'KEY_INVALID',
-      'Attestation chain is not valid',
-      'A certificate could not be read.',
-    );
-  }
-  const leaf = certs[0];
-  const want = createPublicKey(publicKeyPem).export({ type: 'spki', format: 'der' });
-  if (!leaf?.publicKey.export({ type: 'spki', format: 'der' }).equals(want))
-    throw new Problem(
-      422,
-      'KEY_INVALID',
-      'Attestation does not match the key',
-      'The first attestation certificate is for a different key.',
-    );
-  for (let i = 0; i + 1 < certs.length; i++) {
-    const [c, parent] = [certs[i], certs[i + 1]];
-    if (!c || !parent || !c.verify(parent.publicKey))
-      throw new Problem(
-        422,
-        'KEY_INVALID',
-        'Attestation chain is broken',
-        `Certificate ${i} is not signed by ${i + 1}.`,
-      );
-  }
-  return (
-    `Chain of ${certs.length} certificates is internally consistent and certifies this key. ` +
-    'Its root was not checked against vendor roots (not configured).'
-  );
-}
-
 @Injectable()
-export class CaptureService {
+export class CaptureService implements OnApplicationBootstrap {
+  private readonly log = new Logger(CaptureService.name);
   constructor(
     private readonly db: PrismaService,
     private readonly audit: AuditService,
@@ -94,7 +52,58 @@ export class CaptureService {
     private readonly uploads: UploadsService,
     private readonly ledger: LedgerService,
     private readonly tsa: TsaPort,
+    private readonly attestationStatus: AttestationStatusList,
   ) {}
+
+  onApplicationBootstrap() {
+    // Not fatal: e.g. on `make up` the API starts before migrations run; the next start re-checks.
+    setTimeout(
+      () =>
+        void this.recheckAttestations().catch((e: Error) =>
+          this.log.warn(`attestation re-check skipped: ${e.message.split('\n')[0]}`),
+        ),
+      5_000,
+    ).unref();
+  }
+
+  /**
+   * Devices enrolled before the Google roots were pinned have no attestation state. Judge their stored chains once.
+   * A chain refused now (broken, revoked, expired) is left unjudged and logged for a supervisor to look at: the
+   * device is not revoked automatically, and it is never marked verified.
+   */
+  async recheckAttestations() {
+    const rows = await this.db.device.findMany({ where: { attestationState: null } });
+    if (rows.length === 0) return { checked: 0, refused: 0 };
+    const status = await this.attestationStatus.get();
+    let refused = 0;
+    for (const d of rows) {
+      try {
+        const r = checkAttestation(
+          d.publicKeyPem,
+          d.attestationChain,
+          this.attestationRoots(),
+          status,
+        );
+        await this.db.device.update({
+          where: { id: d.id },
+          data: { attestationState: r.state, attestationNote: r.note },
+        });
+      } catch (e) {
+        refused++;
+        this.log.warn(
+          `device ${d.id}: stored attestation chain refused on re-check: ${(e as Problem).detail ?? 'error'}`,
+        );
+      }
+    }
+    this.log.log(`attestation re-check: ${rows.length - refused} judged, ${refused} refused`);
+    return { checked: rows.length, refused };
+  }
+
+  private roots: PinnedRoot[] | null = null;
+  /** Test seam: the pinned Google roots unless replaced. */
+  attestationRoots(): PinnedRoot[] {
+    return (this.roots ??= loadGoogleRoots());
+  }
 
   // ---- devices -----------------------------------------------------------------------------------------------------
 
@@ -198,7 +207,29 @@ export class CaptureService {
         'Hardware key required',
         'Software keys are accepted in development only.',
       );
-    const note = attestationNote(spki, input.attestationChain);
+    let att;
+    try {
+      att = checkAttestation(
+        spki,
+        input.attestationChain,
+        this.attestationRoots(),
+        input.attestationChain.length ? await this.attestationStatus.get() : null,
+      );
+    } catch (e) {
+      if (e instanceof Problem) throw await deny(e.code, e.message, e.detail ?? '');
+      throw e;
+    }
+    if (
+      input.platform === 'ANDROID' &&
+      att.state !== 'ROOT_VERIFIED' &&
+      config().NODE_ENV === 'production'
+    )
+      throw await deny(
+        'KEY_INVALID',
+        'Attestation not verified',
+        'An Android device must send an attestation chain that ends in a Google attestation root.',
+      );
+    const note = att.note;
 
     const id = uuidv7();
     const outboxId = await this.db.$transaction(async (tx) => {
@@ -223,6 +254,7 @@ export class CaptureService {
           publicKeyPem: spki,
           attestationChain: input.attestationChain,
           attestationNote: note,
+          attestationState: att.state,
           securityLevel: input.securityLevel,
         },
       });

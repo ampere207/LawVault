@@ -56,6 +56,8 @@ export async function startEnv(): Promise<TestEnv> {
     UPLOAD_DIR: uploadDir,
     // Audit batches only on demand, so other suites' counts stay deterministic (audit-batch.e2e drives them).
     AUDIT_BATCH_INTERVAL: '0',
+    // No calls to Google from tests; the status list is exercised with a fake in attestation.test.ts.
+    ATTESTATION_STATUS_URL: '',
   });
   delete process.env['JWT_PRIVATE_KEY_PATH'];
   resetConfig();

@@ -503,9 +503,11 @@ model Device {
   platform         String
   model            String
   publicKeyPem     String
-  /// PEM certificates as sent by the device (leaf first). Not verified against vendor roots until those are configured.
+  /// PEM certificates as sent by the device (leaf first), checked against Google's pinned attestation roots.
   attestationChain String[]
   attestationNote  String
+  /// Result of the chain check; null = enrolled before the roots were pinned and not re-checked yet.
+  attestationState AttestationState?
   keyAlgo          String           @default("ECDSA_P256_SHA256")
   securityLevel    KeySecurityLevel
   status           DeviceStatus     @default(PENDING_LEDGER)
@@ -516,6 +518,14 @@ model Device {
   captures         CaptureRecord[]
 
   @@index([userId])
+}
+
+/// ROOT_VERIFIED: the chain certifies the key and ends in a pinned Google root. UNKNOWN_ROOT: consistent, but not a
+/// Google root. NO_CHAIN: no attestation sent (dev keys).
+enum AttestationState {
+  ROOT_VERIFIED
+  UNKNOWN_ROOT
+  NO_CHAIN
 }
 
 /// One-time enrolment code a supervisor issues to an officer (stored hashed).

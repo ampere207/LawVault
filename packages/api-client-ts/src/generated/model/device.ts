@@ -5,6 +5,7 @@
  * Generated from apps/api/src/contracts by `make api-client`. Do not edit by hand. Errors are RFC 9457 problem details with a stable `code`. Web clients send `X-CSRF-Token` on refresh; mobile clients send `X-Client: mobile` to receive the refresh token in the body.
  * OpenAPI spec version: 0.1.0
  */
+import type { DeviceAttestationState } from './deviceAttestationState.ts';
 import type { DevicePlatform } from './devicePlatform.ts';
 import type { DeviceStatus } from './deviceStatus.ts';
 import type { KeySecurityLevel } from './keySecurityLevel.ts';
@@ -19,6 +20,8 @@ export interface Device {
   status: DeviceStatus;
   /** What was checked about the key attestation, in plain words. */
   attestationNote: string;
+  /** ROOT_VERIFIED: the chain ends in a pinned Google attestation root. UNKNOWN_ROOT: consistent but not a Google root. NO_CHAIN: none sent. null: enrolled before the roots were pinned, not re-checked. */
+  attestationState: DeviceAttestationState;
   /** @nullable */
   registeredTxId: string | null;
   revokedAt: string | null;

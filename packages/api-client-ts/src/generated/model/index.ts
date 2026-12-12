@@ -150,6 +150,7 @@ export * from './decideApprovalRequest.ts';
 export * from './decideApprovalRequestDecision.ts';
 export * from './derivative.ts';
 export * from './device.ts';
+export * from './deviceAttestationState.ts';
 export * from './deviceList.ts';
 export * from './devicePlatform.ts';
 export * from './deviceStatus.ts';

@@ -27,6 +27,11 @@ export const ListDevicesResponse = zod.object({
       attestationNote: zod
         .string()
         .describe('What was checked about the key attestation, in plain words.'),
+      attestationState: zod
+        .union([zod.enum(['ROOT_VERIFIED', 'UNKNOWN_ROOT', 'NO_CHAIN']), zod.null()])
+        .describe(
+          'ROOT_VERIFIED: the chain ends in a pinned Google attestation root. UNKNOWN_ROOT: consistent but not a Google root. NO_CHAIN: none sent. null: enrolled before the roots were pinned, not re-checked.',
+        ),
       registeredTxId: zod.string().nullable(),
       revokedAt: zod.union([zod.iso.datetime({ offset: true }), zod.null()]),
       revokedReason: zod.string().nullable(),
@@ -64,6 +69,11 @@ export const RevokeDeviceResponse = zod.object({
   attestationNote: zod
     .string()
     .describe('What was checked about the key attestation, in plain words.'),
+  attestationState: zod
+    .union([zod.enum(['ROOT_VERIFIED', 'UNKNOWN_ROOT', 'NO_CHAIN']), zod.null()])
+    .describe(
+      'ROOT_VERIFIED: the chain ends in a pinned Google attestation root. UNKNOWN_ROOT: consistent but not a Google root. NO_CHAIN: none sent. null: enrolled before the roots were pinned, not re-checked.',
+    ),
   registeredTxId: zod.string().nullable(),
   revokedAt: zod.union([zod.iso.datetime({ offset: true }), zod.null()]),
   revokedReason: zod.string().nullable(),
@@ -144,6 +154,11 @@ export const RegisterDeviceResponse = zod.object({
   attestationNote: zod
     .string()
     .describe('What was checked about the key attestation, in plain words.'),
+  attestationState: zod
+    .union([zod.enum(['ROOT_VERIFIED', 'UNKNOWN_ROOT', 'NO_CHAIN']), zod.null()])
+    .describe(
+      'ROOT_VERIFIED: the chain ends in a pinned Google attestation root. UNKNOWN_ROOT: consistent but not a Google root. NO_CHAIN: none sent. null: enrolled before the roots were pinned, not re-checked.',
+    ),
   registeredTxId: zod.string().nullable(),
   revokedAt: zod.union([zod.iso.datetime({ offset: true }), zod.null()]),
   revokedReason: zod.string().nullable(),

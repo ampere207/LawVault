@@ -1,8 +1,11 @@
 // Signed phone captures (P2.1/P2.2): enrolment, a device-signed manifest, idempotent re-declares, tamper rejection,
 // and recovery after the server fails an upload for a retryable reason (the phone's sync queue retries it).
 import canonicalize from 'canonicalize';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   createHash,
+  createPublicKey,
   generateKeyPairSync,
   randomBytes,
   randomUUID,
@@ -10,6 +13,7 @@ import {
   type KeyObject,
 } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { CaptureService } from '../src/modules/capture/capture.service';
 import { IngestService } from '../src/modules/evidence/ingest.service';
 import { LedgerService } from '../src/modules/ledger/ledger.service';
 import type { MemoryStore } from '../src/modules/storage/memory';
@@ -227,5 +231,84 @@ describe('signed phone captures', () => {
     const r = await call('meera.investigator', 'POST', '/captures', captureBody(jpeg(10)));
     expect(r.statusCode).toBe(403);
     expect(r.json().code).toBe('DEVICE_NOT_TRUSTED');
+  });
+});
+
+describe('Android Key Attestation at enrolment', () => {
+  // A real chain from Google's keyattestation test data (factory key, Google RSA root): see fixtures README.
+  const pems = (f: string) =>
+    readFileSync(join(__dirname, 'fixtures/attestation', f), 'utf8').match(
+      /-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/g,
+    ) ?? [];
+  const real = pems('akita_sdk34_TEE_EC_NONE.pem');
+  const leafKey = createPublicKey(real[0] as string)
+    .export({ type: 'spki', format: 'pem' })
+    .toString();
+  const enrol = async (chain: string[]) => {
+    const code = await call('kavya.supervisor', 'POST', '/devices/enroll-code', {
+      userId: meeraId,
+    });
+    expect(code.statusCode, code.body).toBe(201);
+    return call('meera.investigator', 'POST', '/devices/register', {
+      enrollCode: code.json().code,
+      platform: 'ANDROID',
+      model: 'attestation test',
+      publicKeyPem: leafKey,
+      attestationChain: chain,
+      securityLevel: 'TEE',
+    });
+  };
+
+  it('records a chain that ends in Google’s root as ROOT_VERIFIED, on the device and on the ledger', async () => {
+    const r = await enrol(real);
+    expect(r.statusCode, r.body).toBe(201);
+    expect(r.json()).toMatchObject({ attestationState: 'ROOT_VERIFIED' });
+    expect(r.json().attestationNote).toContain('Google RSA root');
+    // Revocation is not consulted in tests (no network): said so, never "not revoked".
+    expect(r.json().attestationNote).toContain('revocation was not checked');
+    await settle();
+    const out = await env.db.ledgerOutbox.findFirstOrThrow({
+      where: { fn: 'RegisterDevice', payload: { path: ['id'], equals: r.json().id } },
+    });
+    expect((out.payload as { attestationSummary: string }).attestationSummary).toMatch(
+      /^ANDROID TEE: .*Google RSA root/,
+    );
+  });
+
+  it('refuses a forged chain and audits the refusal', async () => {
+    const other = pems('frankel_sdk37_TEE_EC_2026.pem');
+    const before = await env.db.auditEvent.count({
+      where: { action: 'device.register', result: 'DENY' },
+    });
+    const r = await enrol([real[0] as string, ...other.slice(1)]);
+    expect(r.statusCode).toBe(422);
+    expect(r.json()).toMatchObject({ code: 'KEY_INVALID', title: 'Attestation chain is broken' });
+    expect(
+      await env.db.auditEvent.count({ where: { action: 'device.register', result: 'DENY' } }),
+    ).toBe(before + 1);
+  });
+
+  it('judges devices enrolled before the roots were pinned, once', async () => {
+    const r = await enrol(real);
+    expect(r.statusCode, r.body).toBe(201);
+    await env.db.device.update({
+      where: { id: r.json().id },
+      data: { attestationState: null, attestationNote: 'old note' },
+    });
+    const svc = env.app.get(CaptureService);
+    const first = await svc.recheckAttestations();
+    expect(first.checked).toBeGreaterThanOrEqual(1);
+    expect(first.refused).toBe(0);
+    expect(await env.db.device.findUniqueOrThrow({ where: { id: r.json().id } })).toMatchObject({
+      attestationState: 'ROOT_VERIFIED',
+    });
+    expect(await svc.recheckAttestations()).toEqual({ checked: 0, refused: 0 });
+  });
+
+  it('a consistent chain without a Google root is kept as UNKNOWN_ROOT outside production', async () => {
+    const r = await enrol(real.slice(0, -2));
+    // Without its last two certificates the chain still links but no pinned root signed its top.
+    expect(r.statusCode, r.body).toBe(201);
+    expect(r.json().attestationState).toBe('UNKNOWN_ROOT');
   });
 });

@@ -29,6 +29,13 @@ export const DeviceSchema = z
     attestationNote: z
       .string()
       .describe('What was checked about the key attestation, in plain words.'),
+    attestationState: z
+      .enum(['ROOT_VERIFIED', 'UNKNOWN_ROOT', 'NO_CHAIN'])
+      .nullable()
+      .describe(
+        'ROOT_VERIFIED: the chain ends in a pinned Google attestation root. UNKNOWN_ROOT: consistent but not ' +
+          'a Google root. NO_CHAIN: none sent. null: enrolled before the roots were pinned, not re-checked.',
+      ),
     registeredTxId: z.string().nullable(),
     revokedAt: z.iso.datetime().nullable(),
     revokedReason: z.string().nullable(),

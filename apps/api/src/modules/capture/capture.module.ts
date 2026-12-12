@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AttestationStatusList } from './attestation/status-list';
 import { EvidenceModule } from '../evidence/evidence.module';
 import { CaptureController } from './capture.controller';
 import { CaptureService } from './capture.service';
@@ -7,6 +8,6 @@ import { CaptureService } from './capture.service';
 @Module({
   imports: [EvidenceModule],
   controllers: [CaptureController],
-  providers: [CaptureService],
+  providers: [AttestationStatusList, CaptureService],
 })
 export class CaptureModule {}

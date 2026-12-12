@@ -23,6 +23,8 @@ abstract class _$DeviceCWProxy {
 
   Device attestationNote(String attestationNote);
 
+  Device attestationState(DeviceAttestationStateEnum? attestationState);
+
   Device registeredTxId(String? registeredTxId);
 
   Device revokedAt(DateTime? revokedAt);
@@ -46,6 +48,7 @@ abstract class _$DeviceCWProxy {
     KeySecurityLevel securityLevel,
     DeviceStatus status,
     String attestationNote,
+    DeviceAttestationStateEnum? attestationState,
     String? registeredTxId,
     DateTime? revokedAt,
     String? revokedReason,
@@ -86,6 +89,10 @@ class _$DeviceCWProxyImpl implements _$DeviceCWProxy {
       this(attestationNote: attestationNote);
 
   @override
+  Device attestationState(DeviceAttestationStateEnum? attestationState) =>
+      this(attestationState: attestationState);
+
+  @override
   Device registeredTxId(String? registeredTxId) =>
       this(registeredTxId: registeredTxId);
 
@@ -115,6 +122,7 @@ class _$DeviceCWProxyImpl implements _$DeviceCWProxy {
     Object? securityLevel = const $CopyWithPlaceholder(),
     Object? status = const $CopyWithPlaceholder(),
     Object? attestationNote = const $CopyWithPlaceholder(),
+    Object? attestationState = const $CopyWithPlaceholder(),
     Object? registeredTxId = const $CopyWithPlaceholder(),
     Object? revokedAt = const $CopyWithPlaceholder(),
     Object? revokedReason = const $CopyWithPlaceholder(),
@@ -153,6 +161,10 @@ class _$DeviceCWProxyImpl implements _$DeviceCWProxy {
           ? _value.attestationNote
           // ignore: cast_nullable_to_non_nullable
           : attestationNote as String,
+      attestationState: attestationState == const $CopyWithPlaceholder()
+          ? _value.attestationState
+          // ignore: cast_nullable_to_non_nullable
+          : attestationState as DeviceAttestationStateEnum?,
       registeredTxId: registeredTxId == const $CopyWithPlaceholder()
           ? _value.registeredTxId
           // ignore: cast_nullable_to_non_nullable
@@ -196,6 +208,7 @@ Device _$DeviceFromJson(Map<String, dynamic> json) =>
           'securityLevel',
           'status',
           'attestationNote',
+          'attestationState',
           'registeredTxId',
           'revokedAt',
           'revokedReason',
@@ -220,6 +233,10 @@ Device _$DeviceFromJson(Map<String, dynamic> json) =>
           (v) => $enumDecode(_$DeviceStatusEnumMap, v),
         ),
         attestationNote: $checkedConvert('attestationNote', (v) => v as String),
+        attestationState: $checkedConvert(
+          'attestationState',
+          (v) => $enumDecodeNullable(_$DeviceAttestationStateEnumEnumMap, v),
+        ),
         registeredTxId: $checkedConvert('registeredTxId', (v) => v as String?),
         revokedAt: $checkedConvert(
           'revokedAt',
@@ -243,6 +260,8 @@ Map<String, dynamic> _$DeviceToJson(Device instance) => <String, dynamic>{
   'securityLevel': _$KeySecurityLevelEnumMap[instance.securityLevel]!,
   'status': _$DeviceStatusEnumMap[instance.status]!,
   'attestationNote': instance.attestationNote,
+  'attestationState':
+      _$DeviceAttestationStateEnumEnumMap[instance.attestationState],
   'registeredTxId': instance.registeredTxId,
   'revokedAt': instance.revokedAt?.toIso8601String(),
   'revokedReason': instance.revokedReason,
@@ -266,4 +285,10 @@ const _$DeviceStatusEnumMap = {
   DeviceStatus.PENDING_LEDGER: 'PENDING_LEDGER',
   DeviceStatus.ACTIVE: 'ACTIVE',
   DeviceStatus.REVOKED: 'REVOKED',
+};
+
+const _$DeviceAttestationStateEnumEnumMap = {
+  DeviceAttestationStateEnum.ROOT_VERIFIED: 'ROOT_VERIFIED',
+  DeviceAttestationStateEnum.UNKNOWN_ROOT: 'UNKNOWN_ROOT',
+  DeviceAttestationStateEnum.NO_CHAIN: 'NO_CHAIN',
 };

@@ -36,6 +36,8 @@ class Device {
 
     required this.attestationNote,
 
+    required this.attestationState,
+
     required this.registeredTxId,
 
     required this.revokedAt,
@@ -70,6 +72,10 @@ class Device {
   @JsonKey(name: r'attestationNote', required: true, includeIfNull: false)
   final String attestationNote;
 
+  /// ROOT_VERIFIED: the chain ends in a pinned Google attestation root. UNKNOWN_ROOT: consistent but not a Google root. NO_CHAIN: none sent. null: enrolled before the roots were pinned, not re-checked.
+  @JsonKey(name: r'attestationState', required: true, includeIfNull: true)
+  final DeviceAttestationStateEnum? attestationState;
+
   @JsonKey(name: r'registeredTxId', required: true, includeIfNull: true)
   final String? registeredTxId;
 
@@ -94,6 +100,7 @@ class Device {
           other.securityLevel == securityLevel &&
           other.status == status &&
           other.attestationNote == attestationNote &&
+          other.attestationState == attestationState &&
           other.registeredTxId == registeredTxId &&
           other.revokedAt == revokedAt &&
           other.revokedReason == revokedReason &&
@@ -109,6 +116,7 @@ class Device {
       securityLevel.hashCode +
       status.hashCode +
       attestationNote.hashCode +
+      (attestationState == null ? 0 : attestationState.hashCode) +
       (registeredTxId == null ? 0 : registeredTxId.hashCode) +
       (revokedAt == null ? 0 : revokedAt.hashCode) +
       (revokedReason == null ? 0 : revokedReason.hashCode) +
@@ -133,6 +141,23 @@ enum DevicePlatformEnum {
   DEV(r'DEV');
 
   const DevicePlatformEnum(this.value);
+
+  final String value;
+
+  @override
+  String toString() => value;
+}
+
+/// ROOT_VERIFIED: the chain ends in a pinned Google attestation root. UNKNOWN_ROOT: consistent but not a Google root. NO_CHAIN: none sent. null: enrolled before the roots were pinned, not re-checked.
+enum DeviceAttestationStateEnum {
+  @JsonValue(r'ROOT_VERIFIED')
+  ROOT_VERIFIED(r'ROOT_VERIFIED'),
+  @JsonValue(r'UNKNOWN_ROOT')
+  UNKNOWN_ROOT(r'UNKNOWN_ROOT'),
+  @JsonValue(r'NO_CHAIN')
+  NO_CHAIN(r'NO_CHAIN');
+
+  const DeviceAttestationStateEnum(this.value);
 
   final String value;
 

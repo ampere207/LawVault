@@ -6250,6 +6250,15 @@ components:
         attestationNote:
           type: string
           description: What was checked about the key attestation, in plain words.
+        attestationState:
+          anyOf:
+            - type: string
+              enum:
+                - ROOT_VERIFIED
+                - UNKNOWN_ROOT
+                - NO_CHAIN
+            - type: "null"
+          description: "ROOT_VERIFIED: the chain ends in a pinned Google attestation root. UNKNOWN_ROOT: consistent but not a Google root. NO_CHAIN: none sent. null: enrolled before the roots were pinned, not re-checked."
         registeredTxId:
           type:
             - string
@@ -6275,6 +6284,7 @@ components:
         - securityLevel
         - status
         - attestationNote
+        - attestationState
         - registeredTxId
         - revokedAt
         - revokedReason

@@ -88,6 +88,8 @@ const Env = z.object({
   TSA_CA_CERT_PATH: z.string().optional(),
   /** Enrolment codes stay valid this long. */
   DEVICE_ENROLL_TTL_SEC: z.coerce.number().int().positive().default(900),
+  /** Google's Key Attestation revocation list; empty = not consulted (revocation shown as "not checked"). */
+  ATTESTATION_STATUS_URL: z.string().default('https://android.googleapis.com/attestation/status'),
 
   /** Public anchoring (spec §9.8). noop: roots stay local (dev); amoy: Polygon Amoy; ots: OpenTimestamps. */
   ANCHOR_MODE: z.enum(['noop', 'amoy', 'ots']).default('noop'),
