@@ -169,6 +169,31 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
+/** Declared type vs the file's first bytes, checked at ingest: an observed fact, never acted on. */
+function ContentTypeCheck({
+  declared,
+  check,
+}: {
+  declared: string;
+  check: EvidenceDetail['metadata']['contentType'];
+}) {
+  if (check.agrees === null)
+    return (
+      <span className="text-text-secondary">
+        {check.detected === null
+          ? 'No known file signature to compare with (common for text).'
+          : 'Not checked.'}
+      </span>
+    );
+  if (check.agrees) return <span>Bytes match the declared type</span>;
+  return (
+    <span role="note" className="text-state-mismatch">
+      Declared {declared}, but the bytes look like {check.detected}. The file is kept exactly as
+      received; check how it was exported.
+    </span>
+  );
+}
+
 function Metadata({ e }: { e: EvidenceDetail }) {
   const md = e.metadata;
   return (
@@ -182,6 +207,9 @@ function Metadata({ e }: { e: EvidenceDetail }) {
         <Row label="File">
           <span className="font-mono">{e.originalFilename}</span> · {formatBytes(e.sizeBytes)} ·{' '}
           {e.mimeType}
+        </Row>
+        <Row label="Content type">
+          <ContentTypeCheck declared={e.mimeType} check={md.contentType} />
         </Row>
         <Row label="Received">
           <TimeClaimChip claim={{ value: md.receivedAt.value, source: md.receivedAt.source }} />

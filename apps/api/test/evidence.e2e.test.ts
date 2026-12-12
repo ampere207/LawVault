@@ -911,3 +911,34 @@ describe('approvals, legal hold and disposition (P3.1)', () => {
 function randomUuid() {
   return '01890000-0000-7000-8000-000000000000';
 }
+
+describe('content-type check at ingest (security checklist)', () => {
+  it('records whether the bytes match the declared type, and keeps a mislabelled file as received', async () => {
+    const c = await createCase();
+    const jpeg = Buffer.concat([
+      Buffer.from([0xff, 0xd8, 0xff, 0xe0]),
+      Buffer.from('jpeg body for the check'),
+    ]);
+    const ok = await upload('meera.investigator', c.id, jpeg);
+    expect(ok.state).toBe('DONE');
+    const a = (await call('meera.investigator', 'GET', `/evidence/${ok.evidenceId}`)).json();
+    expect(a.metadata.contentType).toEqual({ detected: 'image/jpeg', agrees: true });
+
+    // PNG bytes declared as image/jpeg: still evidence (sealed, registered, original kept), flagged as a mismatch.
+    const png = Buffer.concat([
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      Buffer.from('png body for the check'),
+    ]);
+    const bad = await upload('meera.investigator', c.id, png);
+    expect(bad.state).toBe('DONE');
+    const b = (await call('meera.investigator', 'GET', `/evidence/${bad.evidenceId}`)).json();
+    expect(b.mimeType).toBe('image/jpeg');
+    expect(b.sha256).toBe(sha(png));
+    expect(b.metadata.contentType).toEqual({ detected: 'image/png', agrees: false });
+
+    // Plain text has no signature: unknown, not a mismatch.
+    const txt = await upload('meera.investigator', c.id, Buffer.from('just some words'));
+    const t = (await call('meera.investigator', 'GET', `/evidence/${txt.evidenceId}`)).json();
+    expect(t.metadata.contentType).toEqual({ detected: null, agrees: null });
+  });
+});

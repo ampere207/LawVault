@@ -17,6 +17,10 @@ abstract class _$EvidenceDetailMetadataCWProxy {
 
   EvidenceDetailMetadata userNotes(String? userNotes);
 
+  EvidenceDetailMetadata contentType(
+    EvidenceDetailMetadataContentType contentType,
+  );
+
   /// This function **does support** nullification of nullable fields. All `null` values passed to `non-nullable` fields will be ignored. You can also use `EvidenceDetailMetadata(...).copyWith.fieldName(...)` to override fields one at a time with nullification support.
   ///
   /// Usage
@@ -29,6 +33,7 @@ abstract class _$EvidenceDetailMetadataCWProxy {
     EvidenceDetailMetadataLocation? location,
     List<String> missingFields,
     String? userNotes,
+    EvidenceDetailMetadataContentType contentType,
   });
 }
 
@@ -60,6 +65,11 @@ class _$EvidenceDetailMetadataCWProxyImpl
       this(userNotes: userNotes);
 
   @override
+  EvidenceDetailMetadata contentType(
+    EvidenceDetailMetadataContentType contentType,
+  ) => this(contentType: contentType);
+
+  @override
   /// This function **does support** nullification of nullable fields. All `null` values passed to `non-nullable` fields will be ignored. You can also use `EvidenceDetailMetadata(...).copyWith.fieldName(...)` to override fields one at a time with nullification support.
   ///
   /// Usage
@@ -72,6 +82,7 @@ class _$EvidenceDetailMetadataCWProxyImpl
     Object? location = const $CopyWithPlaceholder(),
     Object? missingFields = const $CopyWithPlaceholder(),
     Object? userNotes = const $CopyWithPlaceholder(),
+    Object? contentType = const $CopyWithPlaceholder(),
   }) {
     return EvidenceDetailMetadata(
       capturedAt: capturedAt == const $CopyWithPlaceholder()
@@ -94,6 +105,10 @@ class _$EvidenceDetailMetadataCWProxyImpl
           ? _value.userNotes
           // ignore: cast_nullable_to_non_nullable
           : userNotes as String?,
+      contentType: contentType == const $CopyWithPlaceholder()
+          ? _value.contentType
+          // ignore: cast_nullable_to_non_nullable
+          : contentType as EvidenceDetailMetadataContentType,
     );
   }
 }
@@ -120,6 +135,7 @@ EvidenceDetailMetadata _$EvidenceDetailMetadataFromJson(
       'location',
       'missingFields',
       'userNotes',
+      'contentType',
     ],
   );
   final val = EvidenceDetailMetadata(
@@ -142,6 +158,11 @@ EvidenceDetailMetadata _$EvidenceDetailMetadataFromJson(
       (v) => (v as List<dynamic>).map((e) => e as String).toList(),
     ),
     userNotes: $checkedConvert('userNotes', (v) => v as String?),
+    contentType: $checkedConvert(
+      'contentType',
+      (v) =>
+          EvidenceDetailMetadataContentType.fromJson(v as Map<String, dynamic>),
+    ),
   );
   return val;
 });
@@ -154,4 +175,5 @@ Map<String, dynamic> _$EvidenceDetailMetadataToJson(
   'location': instance.location?.toJson(),
   'missingFields': instance.missingFields,
   'userNotes': instance.userNotes,
+  'contentType': instance.contentType.toJson(),
 };

@@ -76,6 +76,7 @@ const EV_DETAIL = {
     location: null,
     missingFields: ['capturedAt', 'location'],
     userNotes: null,
+    contentType: { detected: 'image/jpeg', agrees: true },
   },
   storage: [],
   recentChecks: [],

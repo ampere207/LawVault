@@ -84,6 +84,7 @@ const EV_DETAIL = {
     location: null,
     missingFields: ['capturedAt', 'location'],
     userNotes: null,
+    contentType: { detected: 'image/jpeg', agrees: true },
   },
   storage: [
     {
@@ -211,6 +212,24 @@ test('evidence detail says honestly that it is not yet on the ledger', async ({ 
   await expect(page.getByText('Not yet on ledger')).toBeVisible();
   await expect(page.getByText('Primary · private IPFS')).toBeVisible();
   await expect(page.getByRole('button', { name: /View and verify/ })).toBeVisible();
+});
+
+test('a declared type that does not match the bytes is shown as an observed mismatch', async ({
+  page,
+}) => {
+  await signedIn(page);
+  await page.route(`**/api/v1/evidence/${EV_ID}`, (r) =>
+    r.fulfill({
+      json: {
+        ...EV_DETAIL,
+        metadata: { ...EV_DETAIL.metadata, contentType: { detected: 'image/png', agrees: false } },
+      },
+    }),
+  );
+  await page.goto(`${APP}/evidence/${EV_ID}`);
+  await expect(
+    page.getByRole('note').filter({ hasText: 'bytes look like image/png' }),
+  ).toContainText('kept exactly as received');
 });
 
 test('custody chain shows ledger events, the pending transfer and a ledger receipt', async ({

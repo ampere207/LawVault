@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:lawvault_api/src/model/evidence_detail_metadata_content_type.dart';
 import 'package:lawvault_api/src/model/evidence_detail_metadata_location.dart';
 import 'package:lawvault_api/src/model/time_claim.dart';
 import 'package:copy_with_extension/copy_with_extension.dart';
@@ -29,6 +30,8 @@ class EvidenceDetailMetadata {
     required this.missingFields,
 
     required this.userNotes,
+
+    required this.contentType,
   });
 
   @JsonKey(name: r'capturedAt', required: true, includeIfNull: true)
@@ -46,6 +49,9 @@ class EvidenceDetailMetadata {
   @JsonKey(name: r'userNotes', required: true, includeIfNull: true)
   final String? userNotes;
 
+  @JsonKey(name: r'contentType', required: true, includeIfNull: false)
+  final EvidenceDetailMetadataContentType contentType;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -54,7 +60,8 @@ class EvidenceDetailMetadata {
           other.receivedAt == receivedAt &&
           other.location == location &&
           other.missingFields == missingFields &&
-          other.userNotes == userNotes;
+          other.userNotes == userNotes &&
+          other.contentType == contentType;
 
   @override
   int get hashCode =>
@@ -62,7 +69,8 @@ class EvidenceDetailMetadata {
       receivedAt.hashCode +
       (location == null ? 0 : location.hashCode) +
       missingFields.hashCode +
-      (userNotes == null ? 0 : userNotes.hashCode);
+      (userNotes == null ? 0 : userNotes.hashCode) +
+      contentType.hashCode;
 
   factory EvidenceDetailMetadata.fromJson(Map<String, dynamic> json) =>
       _$EvidenceDetailMetadataFromJson(json);

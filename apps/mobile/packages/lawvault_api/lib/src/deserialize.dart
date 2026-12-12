@@ -117,6 +117,7 @@ import 'package:lawvault_api/src/model/evidence_analysis.dart';
 import 'package:lawvault_api/src/model/evidence_detail.dart';
 import 'package:lawvault_api/src/model/evidence_detail_can.dart';
 import 'package:lawvault_api/src/model/evidence_detail_metadata.dart';
+import 'package:lawvault_api/src/model/evidence_detail_metadata_content_type.dart';
 import 'package:lawvault_api/src/model/evidence_detail_metadata_location.dart';
 import 'package:lawvault_api/src/model/evidence_list.dart';
 import 'package:lawvault_api/src/model/evidence_summary.dart';
@@ -581,6 +582,11 @@ ReturnType deserialize<ReturnType, BaseType>(
           as ReturnType;
     case 'EvidenceDetailMetadata':
       return EvidenceDetailMetadata.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'EvidenceDetailMetadataContentType':
+      return EvidenceDetailMetadataContentType.fromJson(
+            value as Map<String, dynamic>,
+          )
           as ReturnType;
     case 'EvidenceDetailMetadataLocation':
       return EvidenceDetailMetadataLocation.fromJson(

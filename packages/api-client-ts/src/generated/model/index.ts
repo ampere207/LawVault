@@ -163,6 +163,7 @@ export * from './evidenceAnalysis.ts';
 export * from './evidenceDetail.ts';
 export * from './evidenceDetailCan.ts';
 export * from './evidenceDetailMetadata.ts';
+export * from './evidenceDetailMetadataContentType.ts';
 export * from './evidenceDetailMetadataLocation.ts';
 export * from './evidenceDetailMetadataLocationSource.ts';
 export * from './evidenceList.ts';

@@ -346,6 +346,8 @@ model EvidenceMetadata {
   deviceClockOffsetSec     Int?
   userNotes                String?
   missingFields            String[]
+  /// Type detected from the file's first bytes at ingest (null: no known signature). Observed fact, never acted on.
+  detectedMimeType         String?
 }
 
 model StorageObject {

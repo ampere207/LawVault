@@ -105,6 +105,11 @@ export const EvidenceDetailSchema = EvidenceSummarySchema.extend({
       .nullable(),
     missingFields: z.array(z.string()),
     userNotes: z.string().nullable(),
+    /**
+     * Declared type vs the file's first bytes (checked at ingest). `agrees` is null when the bytes match no known
+     * signature, or for items registered before the check existed.
+     */
+    contentType: z.object({ detected: z.string().nullable(), agrees: z.boolean().nullable() }),
   }),
   storage: z.array(StorageCopySchema),
   recentChecks: z.array(IntegrityCheckSchema),

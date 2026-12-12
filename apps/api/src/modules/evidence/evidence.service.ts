@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { typeAgrees } from './sniff';
 import type { z } from 'zod';
 import { Problem, problems } from '../../common/problem';
 import type { EvidenceListQuery } from '../../contracts';
@@ -220,6 +221,10 @@ export class EvidenceService {
             : null,
         missingFields: md?.missingFields ?? [],
         userNotes: md?.userNotes ?? null,
+        contentType: {
+          detected: md?.detectedMimeType ?? null,
+          agrees: typeAgrees(ev.mimeType, md?.detectedMimeType ?? null),
+        },
       },
       storage: [...storage]
         .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary))

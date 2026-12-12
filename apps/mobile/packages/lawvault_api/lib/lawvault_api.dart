@@ -170,6 +170,7 @@ export 'package:lawvault_api/src/model/evidence_analysis.dart';
 export 'package:lawvault_api/src/model/evidence_detail.dart';
 export 'package:lawvault_api/src/model/evidence_detail_can.dart';
 export 'package:lawvault_api/src/model/evidence_detail_metadata.dart';
+export 'package:lawvault_api/src/model/evidence_detail_metadata_content_type.dart';
 export 'package:lawvault_api/src/model/evidence_detail_metadata_location.dart';
 export 'package:lawvault_api/src/model/evidence_list.dart';
 export 'package:lawvault_api/src/model/evidence_source.dart';

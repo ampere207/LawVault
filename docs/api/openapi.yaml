@@ -6416,12 +6416,27 @@ components:
               type:
                 - string
                 - "null"
+            contentType:
+              type: object
+              properties:
+                detected:
+                  type:
+                    - string
+                    - "null"
+                agrees:
+                  type:
+                    - boolean
+                    - "null"
+              required:
+                - detected
+                - agrees
           required:
             - capturedAt
             - receivedAt
             - location
             - missingFields
             - userNotes
+            - contentType
         storage:
           type: array
           items:

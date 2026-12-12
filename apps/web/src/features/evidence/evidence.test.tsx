@@ -159,6 +159,7 @@ async function evidence(p: Partial<EvidenceDetail> = {}): Promise<EvidenceDetail
       location: null,
       missingFields: ['capturedAt', 'location'],
       userNotes: null,
+      contentType: { detected: 'image/jpeg', agrees: true },
     },
     storage: [],
     recentChecks: [],

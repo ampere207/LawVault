@@ -13,6 +13,7 @@ import { StoreUnavailable } from '../storage/ports';
 import { TsaPort, type TsaStamp } from '../capture/tsa';
 import type { CaptureManifest } from '../../contracts';
 import { Quarantine, QuarantineKeyLost } from './quarantine';
+import { detectType, SNIFF_BYTES } from './sniff';
 
 export function mediaTypeOf(mime: string) {
   const m = mime.toLowerCase();
@@ -135,10 +136,13 @@ export class IngestService implements OnApplicationBootstrap {
       const plaintext = await this.quarantine.read(uploadId, size);
       const h = createHash('sha256');
       let seen = 0;
+      const heads: Buffer[] = [];
       for await (const chunk of plaintext()) {
         h.update(chunk);
+        if (seen < SNIFF_BYTES) heads.push(Buffer.from(chunk).subarray(0, SNIFF_BYTES - seen));
         seen += chunk.length;
       }
+      const detectedMimeType = detectType(Buffer.concat(heads));
       if (seen !== size) throw new IngestFailure('SIZE_MISMATCH');
       if (h.digest('hex') !== up.declaredSha256) throw new IngestFailure('HASH_MISMATCH');
 
@@ -212,6 +216,7 @@ export class IngestService implements OnApplicationBootstrap {
             locationSource: loc?.source ?? 'NONE',
             userNotes: manifest?.notes ?? null,
             missingFields: missing,
+            detectedMimeType,
           },
         });
         for (const o of sealed.objects)

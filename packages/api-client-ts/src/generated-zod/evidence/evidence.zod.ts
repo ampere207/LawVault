@@ -212,6 +212,10 @@ export const GetEvidenceResponse = zod.object({
     ]),
     missingFields: zod.array(zod.string()),
     userNotes: zod.string().nullable(),
+    contentType: zod.object({
+      detected: zod.string().nullable(),
+      agrees: zod.boolean().nullable(),
+    }),
   }),
   storage: zod.array(
     zod.object({

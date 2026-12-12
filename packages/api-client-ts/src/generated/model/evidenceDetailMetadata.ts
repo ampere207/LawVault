@@ -5,6 +5,7 @@
  * Generated from apps/api/src/contracts by `make api-client`. Do not edit by hand. Errors are RFC 9457 problem details with a stable `code`. Web clients send `X-CSRF-Token` on refresh; mobile clients send `X-Client: mobile` to receive the refresh token in the body.
  * OpenAPI spec version: 0.1.0
  */
+import type { EvidenceDetailMetadataContentType } from './evidenceDetailMetadataContentType.ts';
 import type { EvidenceDetailMetadataLocation } from './evidenceDetailMetadataLocation.ts';
 import type { TimeClaim } from './timeClaim.ts';
 
@@ -15,4 +16,5 @@ export type EvidenceDetailMetadata = {
   missingFields: string[];
   /** @nullable */
   userNotes: string | null;
+  contentType: EvidenceDetailMetadataContentType;
 };

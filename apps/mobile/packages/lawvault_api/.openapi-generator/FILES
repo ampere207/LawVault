@@ -167,6 +167,7 @@ lib/src/model/evidence_analysis.dart
 lib/src/model/evidence_detail.dart
 lib/src/model/evidence_detail_can.dart
 lib/src/model/evidence_detail_metadata.dart
+lib/src/model/evidence_detail_metadata_content_type.dart
 lib/src/model/evidence_detail_metadata_location.dart
 lib/src/model/evidence_list.dart
 lib/src/model/evidence_source.dart
