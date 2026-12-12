@@ -7,11 +7,13 @@
 
 - **Phase:** 4 — Copilot & validation (started 2026-12-08)
 - **Milestone:** P3.1, P3.2 done 2026-12-07; P3.3: all six Acts and NCRB old→new tables loaded 2026-12-08; only
-  E8 (gold questions need legal input) left. P3.4 done 2026-12-08 (browser review of the two new screens
-  pending). P3.5 Dossier, P3.6 Public anchoring and P3.7 Resilience monitor done 2026-12-08. Phase 3
+  E8 (gold questions need legal input) left. P3.4 done 2026-12-08 (browser review done
+  2026-12-12). P3.5 Dossier, P3.6 Public anchoring and P3.7 Resilience monitor done 2026-12-08. Phase 3
   milestones done apart from E8. **Phase 4** started 2026-12-08: P4.1 Copilot done (E9: 0 isolation failures with
   both the extractive engine and local qwen2.5:3b). P4.2 Insider-threat alerts done 2026-12-12 (`make
-sim-insider`). P4.3: E4, E5 and E6 done 2026-12-12. Next: E7 (on-phone timing) and E8 (gold questions), which need the user.
+sim-insider`). P4.3: E4, E5 and E6 done 2026-12-12. P4.4 hardening, review, demo script and `make demo` done 2026-12-12; P4.4 acceptance waits on the
+  Android run of the §3.4 journeys. Next: E7 (on-phone timing), E8 (gold questions) and that phone run, which
+  need the user.
 - **Process (2026-12-03, maintainer request):** speed first — only this file is kept current; full test suites run at the end of each phase, typecheck before each commit.
 - **Branch:** `main` (no feature branches)
 - **Handoff:** see `docs/HANDOFF.md` for the detailed done/left list and known issues.
@@ -179,6 +181,34 @@ correlation-train` once per machine before `make ai-worker`.
   (`PG_HOST_PORT`, `REDIS_HOST_PORT`).
 
 ## Session log
+
+### 2026-12-12 — P4.4 hardening, P3.4 browser review, demo script
+
+- **Security pass:** the results are in `docs/security/checklist.md`, against spec §20.2.
+  - pnpm: transitive `ws` and `effect` pinned to patched versions; the audit is now clean.
+  - pip-audit: clean.
+  - Go chaincode: `x/net` bumped. The remaining standard-library findings need the chaincode rebuilt with a patched
+    Go toolchain. That was not redeployed in this session.
+  - API: every response now sends nosniff, frame-deny, CSP, no-referrer, no-store and COOP (`bootstrap.ts`,
+    tested).
+  - Web and portal production builds carry a CSP meta tag. No violations on sign-in, the portal or the P3.4
+    screens.
+  - Still open: TLS in dev, image digests, Dependabot, watermarking, retention and crypto-shredding, ClamAV.
+- **P3.4 browser review (closes that item):** `apps/web/tests/e2e/compliance.spec.ts` renders the Compliance tab
+  and the s.63 panel at 1024, 1440 and 1920 px, dark and light, with the API mocked. axe finds no violations, and
+  nothing overflows sideways.
+  - The screenshots showed the case tabs clipped at 1024 px ("Screening flags" and "Members" cut off) and the top
+    bar wrapping onto 2–3 lines.
+  - Fixed: the tab row scrolls sideways, and top-bar items stay on one line.
+  - Below 1280 px the search box drops its shortcut hint, the copilot button drops its hint, and the ledger chip
+    truncates (its full text stays in the accessible name).
+  - Shell and case baselines were updated to match.
+- **Demo video script:** `docs/demo-video-script.md` covers the seven §3.4 journeys, with commands, honest narration,
+  fallbacks and claims to avoid.
+- **`make demo`** (checked first: it deletes nothing; it creates a demo case and tampers only that case's own item):
+  passed end to end on the live stack and real Fabric in 6.9 s (case LV-CASE-2026-0057: register, approval, Police → FSL transfer, retrieve and verify, 403/401 denials, QR portal match and mismatch, tamper detected with custody history intact).
+- **P4.4 is not ticked.** Its acceptance needs the full §3.4 journeys run on an Android phone, which is still
+  pending.
 
 ### 2026-12-12 — Field app: remaining screens translated, errors localised, language remembered
 
