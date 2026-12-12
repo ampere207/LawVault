@@ -49,6 +49,8 @@ tokens: ## Regenerate design tokens (CSS, Tailwind theme, Dart, fonts)
 up: ## Start the core stack, wait until every service is healthy, apply DB migrations
 	@./scripts/bootstrap-env.sh
 	@bash scripts/ollama-up.sh
+	@# Bind-mount sources must exist before Docker would create them as root (dev TLS proxy, step 6).
+	@mkdir -p apps/web/dist infra/.data/caddy
 	$(COMPOSE) up -d --build --wait --wait-timeout 300
 	@$(MAKE) --no-print-directory migrate
 	@$(COMPOSE) ps --format 'table {{.Service}}\t{{.Status}}'
@@ -58,6 +60,10 @@ HOST_ENV = set -a && . ./infra/.env && set +a && \
   export DATABASE_URL="$${DATABASE_URL/@postgres:5432/@127.0.0.1:$${PG_HOST_PORT:-5432}}" \
          REDIS_URL="$${REDIS_URL/redis:6379/127.0.0.1:$${REDIS_HOST_PORT:-6379}}" \
          JWT_PRIVATE_KEY_PATH="$(CURDIR)/infra/.data/keys/jwt-ed25519.pem"
+
+.PHONY: tls-ca
+tls-ca: ## Dev TLS: export the local CA root, check https://localhost:8443, print the trust steps (dev only)
+	@bash scripts/tls-ca.sh
 
 .PHONY: migrate
 migrate: ## Apply committed Prisma migrations to the dev database (prisma migrate deploy)

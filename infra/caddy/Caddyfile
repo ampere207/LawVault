@@ -1,0 +1,45 @@
+# Dev TLS in front of the API and the built web workspace (open work plan step 6). DEV ONLY.
+#
+# Caddy's own local CA issues short-lived certificates for the names below. Nothing is trusted until you trust the
+# CA root yourself: `make tls-ca` copies it to infra/.data/tls/ and prints its fingerprint and the trust steps.
+# No HTTP→HTTPS redirect and no HSTS here, so a dev browser is never pinned to HTTPS for localhost.
+{
+	admin off
+	persist_config off
+	# Unprivileged port inside the container (it runs as the host user, with no capabilities).
+	https_port 8443
+	local_certs
+	skip_install_trust
+	auto_https disable_redirects
+	# The phone connects by IP and sends no SNI: answer with the hotspot address's certificate.
+	default_sni {$LV_TLS_IP:192.168.137.1}
+	servers {
+		protocols h1 h2
+	}
+}
+
+https://localhost, https://lawvault.localhost, https://{$LV_TLS_IP:192.168.137.1} {
+	encode zstd gzip
+
+	# The API sets its own security headers. Caddy adds X-Forwarded-For/-Proto/-Host; the API believes them only
+	# from this proxy's fixed address (TRUST_PROXY).
+	handle /api/* {
+		# api-tls resolves only on the tlsproxy network, so the API sees this proxy's fixed address.
+		reverse_proxy api-tls:3000
+	}
+
+	# The built web workspace (`pnpm --filter @lawvault/web build`). Its CSP is a <meta> tag; frame-ancestors can
+	# only come from a header, so it is added here.
+	handle {
+		header {
+			-Server
+			X-Content-Type-Options nosniff
+			X-Frame-Options DENY
+			Referrer-Policy no-referrer
+			Content-Security-Policy "frame-ancestors 'none'"
+		}
+		root * /srv/web
+		try_files {path} /index.html
+		file_server
+	}
+}

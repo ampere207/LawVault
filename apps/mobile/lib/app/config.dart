@@ -3,7 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 enum Flavor { dev, prod }
 
 class AppConfig {
-  const AppConfig({required this.flavor, required this.apiBaseUrl});
+  const AppConfig({
+    required this.flavor,
+    required this.apiBaseUrl,
+    this.devRootCa = '',
+  });
 
   final Flavor flavor;
 
@@ -11,6 +15,9 @@ class AppConfig {
   /// `make mobile-run` forwards to the dev stack with `adb reverse`. Override with
   /// `--dart-define=API_BASE_URL=...`.
   final String apiBaseUrl;
+
+  /// Dev only: the dev stack's local CA (base64 PEM) for HTTPS over the hotspot; empty in release builds.
+  final String devRootCa;
 
   /// The `/dev/gallery` design-system route exists only in dev builds.
   bool get devRoutes => flavor == Flavor.dev;

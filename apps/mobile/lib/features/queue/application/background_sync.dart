@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
 import 'package:lawvault_api/lawvault_api.dart';
+import 'package:lawvault_mobile/app/dev_tls.dart';
 import 'package:lawvault_mobile/features/auth/data/auth_repository.dart';
 import 'package:lawvault_mobile/features/auth/data/token_store.dart';
 import 'package:lawvault_mobile/features/capture/data/capture_repository.dart';
@@ -14,7 +15,10 @@ import 'package:workmanager/workmanager.dart';
 const backgroundSyncTask = 'lawvault.queue.sync';
 
 /// Registers periodic background sync (Android WorkManager / iOS BGTaskScheduler), needing a network.
-Future<void> registerBackgroundSync(String apiBaseUrl) async {
+Future<void> registerBackgroundSync(
+  String apiBaseUrl, {
+  String devRootCa = '',
+}) async {
   if (!(Platform.isAndroid || Platform.isIOS)) return;
   await Workmanager().initialize(callbackDispatcher);
   await Workmanager().registerPeriodicTask(
@@ -23,7 +27,11 @@ Future<void> registerBackgroundSync(String apiBaseUrl) async {
     frequency: const Duration(minutes: 15),
     constraints: Constraints(networkType: NetworkType.connected),
     existingWorkPolicy: ExistingPeriodicWorkPolicy.update,
-    inputData: {'apiBaseUrl': apiBaseUrl},
+    inputData: {
+      'apiBaseUrl': apiBaseUrl,
+      // Dev builds only (see dev_tls.dart): the background isolate needs the dev CA too.
+      if (devRootCa.isNotEmpty) 'devRootCa': devRootCa,
+    },
   );
 }
 
@@ -33,6 +41,7 @@ void callbackDispatcher() {
     WidgetsFlutterBinding.ensureInitialized();
     final base = input?['apiBaseUrl'] as String?;
     if (base == null) return true;
+    trustDevCa(input?['devRootCa'] as String? ?? '');
     try {
       await runBackgroundSync(base);
     } on Object {

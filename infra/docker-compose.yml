@@ -13,6 +13,11 @@ networks:
   edge: {} # services the host / clients may reach
   internal:
     internal: true # no outbound internet; AI service and data stores
+  # Dev TLS proxy → API only. A fixed subnet so the API can trust X-Forwarded-* from exactly one address.
+  tlsproxy:
+    internal: true
+    ipam:
+      config: [{ subnet: 172.31.250.0/29 }]
 
 volumes:
   pgdata: {}
@@ -26,6 +31,7 @@ volumes:
   apiuploads: {}
   aidossierpki: {}
   vaultdata: {}
+  clamdb: {}
 
 services:
   postgres:
@@ -208,6 +214,51 @@ services:
           'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8318/healthz")',
         ]
 
+  # Malware scanner for uploads (open work plan step 6). The API streams verified upload bytes to clamd over the
+  # internal network; freshclam needs the edge network to fetch signature updates. The image ships a signature
+  # database, so scanning works before the first update. One database copy in memory (no concurrent reload).
+  clamav:
+    profiles: [core]
+    image: clamav/clamav:1.4
+    environment:
+      CLAMD_CONF_ConcurrentDatabaseReload: 'no'
+      CLAMD_CONF_StreamMaxLength: 1024M
+      CLAMD_CONF_MaxFileSize: 1024M
+      CLAMD_CONF_MaxScanSize: 1024M
+      FRESHCLAM_CHECKS: '2'
+    volumes: ['clamdb:/var/lib/clamav']
+    networks: [internal, edge]
+    mem_limit: 1536m
+    healthcheck:
+      <<: *hc
+      start_period: 180s
+      test: ['CMD', 'clamdcheck.sh']
+
+  # Dev TLS (step 6): HTTPS for the API and the built web app with a local CA (`make tls-ca` prints the trust
+  # steps). Host port 8443; for the phone on the hotspot, forward 192.168.137.1:8443 like port 3000.
+  tls:
+    profiles: [core]
+    image: caddy:2.10-alpine
+    environment:
+      LV_TLS_IP: ${LV_TLS_IP:-192.168.137.1}
+    volumes:
+      - './caddy/Caddyfile:/etc/caddy/Caddyfile:ro'
+      - '../apps/web/dist:/srv/web:ro'
+      # Caddy's local CA and certificates (root key stays here; never committed: infra/.data is ignored).
+      - './.data/caddy:/data'
+    ports: ['127.0.0.1:${TLS_PORT:-8443}:8443']
+    networks:
+      edge: {}
+      tlsproxy: { ipv4_address: 172.31.250.2 }
+    # Runs as the host user (uid 1000, as for the API's key mounts) so its CA files stay readable by that user only.
+    user: '1000:1000'
+    cap_drop: [ALL]
+    # The image's caddy binary carries this file capability; without it in the bounding set exec is refused.
+    cap_add: [NET_BIND_SERVICE]
+    read_only: true
+    tmpfs: ['/config', '/tmp']
+    mem_limit: 64m
+
   api:
     profiles: [core]
     build:
@@ -245,6 +296,8 @@ services:
       SCOPE_TOKEN_KEY_PATH: /run/lawvault/keys/scope-ed25519.pem
       TSA_URL: http://tsa:8318/
       TSA_CA_CERT_PATH: /run/lawvault/tsa/ca.pem
+      # clamd (step 6). Not a start dependency: while it is down, uploads are registered as NOT_SCANNED.
+      CLAMD_HOST: ${CLAMD_HOST:-clamav}
       VERIFY_BASE_URL: ${VERIFY_BASE_URL:-http://localhost:4174}
       # Public anchoring (P3.6). The API reaches the Amoy RPC / OTS calendar over the edge network.
       ANCHOR_MODE: ${ANCHOR_MODE:-noop}
@@ -256,6 +309,8 @@ services:
       ANCHOR_FALLBACK: ${ANCHOR_FALLBACK:-ots}
       # Dev runs over http://localhost; production keeps the default (Secure cookies).
       COOKIE_SECURE: 'false'
+      # Only the dev TLS proxy (fixed address) may set X-Forwarded-For / -Proto.
+      TRUST_PROXY: 172.31.250.2
     # Keys created by scripts/bootstrap-env.sh (owned by the host user; the image runs as uid 1000 `node`).
     volumes:
       - './.data/keys:/run/lawvault/keys:ro'
@@ -266,7 +321,11 @@ services:
       # Upload quarantine (encrypted at rest) survives container restarts so uploads can resume.
       - 'apiuploads:/var/lib/lawvault/uploads'
     ports: ['127.0.0.1:${API_PORT:-3000}:3000']
-    networks: [internal, edge]
+    networks:
+      internal: {}
+      edge: {}
+      # Reached by the TLS proxy only under this alias, which resolves on the tlsproxy network alone.
+      tlsproxy: { aliases: [api-tls] }
     mem_limit: 384m
     healthcheck:
       <<: *hc

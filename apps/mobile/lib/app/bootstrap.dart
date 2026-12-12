@@ -10,7 +10,10 @@ void bootstrap(AppConfig config) {
   WidgetsFlutterBinding.ensureInitialized();
   // Background sync of the offline queue (P2.2); a failure here must not stop the app.
   unawaited(
-    registerBackgroundSync(config.apiBaseUrl).catchError((Object _) {}),
+    registerBackgroundSync(
+      config.apiBaseUrl,
+      devRootCa: config.devRootCa,
+    ).catchError((Object _) {}),
   );
   runApp(
     ProviderScope(
