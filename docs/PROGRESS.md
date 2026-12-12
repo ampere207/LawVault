@@ -30,7 +30,7 @@ day. Each step ends with its tests, PROGRESS entry and commit; full suites befor
 - Retention period for the S3 object lock: a legal decision. Today it is a dev value of 7 days.
 - E8 gold answers: the drafted set needs review by someone with legal knowledge before it counts as gold.
 
-**Step 1: live stack (S)**
+**Step 1: live stack (S)** — done 2026-12-13 (see session log)
 
 1. Redeploy the chaincode with `make fabric-up` (lifecycle upgrade to the next sequence; ledgers and demo data
    stay). First check which Go version the peer's builder uses. The standard-library fixes only land if it is
@@ -284,6 +284,37 @@ correlation-train` once per machine before `make ai-worker`.
   (`PG_HOST_PORT`, `REDIS_HOST_PORT`).
 
 ## Session log
+
+### 2026-12-13 — Open work plan step 1: chaincode redeploy and live checks
+
+- **Chaincode redeployed** with `make fabric-up`, as a lifecycle upgrade to the next sequence. All three orgs
+  approved it on `evidence-channel`, and the ledgers and demo data were kept.
+  - Before deploying, the binary was built with the current `golang:1.26-alpine` (go1.26.12) and scanned with
+    `govulncheck -mode=binary`: no vulnerabilities. That closes the standard-library findings.
+  - The builder is now pinned by digest. `docs/security/checklist.md` is updated (the Go row, image pinning, and
+    the watermark row, which was still marked open).
+  - Real Fabric now enforces stricter approval policies.
+- **`make audit-check`** (new, `src/scripts/audit-check.ts`) passes on the live stack with real Fabric and Amoy.
+  It signs in as the seeded personas; credentials are read internally and never printed.
+  - Investigator and supervisor are refused the batch list.
+  - 13/13 audit batches are RECORDED and verify (hash links, recomputed root, root on Fabric), with 0 events
+    waiting.
+  - All 13 audit roots are leaves of Amoy anchor batches 7 and 8. Each public proof folds to its batch root, and
+    the root read from Amoy directly (not through LawVault) matches.
+  - OpenTimestamps batch 3 was upgraded by the API with the Bitcoin path: block **979325**, read from the receipt,
+    which grew from 207 to 1,174 bytes. The public `.ots` download works.
+  - With the TRANSFER policy at 2 approvers / 24 h, the ledger stored `required: 2` and a 24.00 h expiry, and one
+    approval kept the request PENDING. The request was then cancelled and the policy put back to 1 / 72 h. The
+    check left one cancelled approval in a new case (LV-CASE-2026-0062/0063, one per run).
+- **Fixes found by the live run:**
+  - The OpenTimestamps check only ran on an hourly timer, so an API restarted more often than hourly never
+    checked. It now also runs one minute after start.
+  - The upgrade result used to report an unreachable calendar as "still pending". It now separates `notYet`
+    (HTTP 404) from `failed` (UNREACHABLE / HTTP_n / BAD_ANSWER / NOT_HTTPS), per §4 "availability ≠
+    integrity", and the API logs failures. The confusion showed up because Node on the WSL host tries IPv6,
+    which has no route here, while the API container reaches the calendar.
+- **Limit (unchanged):** LawVault reads the Bitcoin block height from the receipt and does not check it against
+  the block header. Step 4 (portal) adds that check.
 
 ### 2026-12-12 — Open items closed: security quick wins, browser review, features, audit batches, OTS upgrade, approval policies
 
