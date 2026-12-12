@@ -10,6 +10,16 @@ import { REQUEST_ID_HEADER, requestId } from './common/logger';
 
 export const API_PREFIX = 'api/v1';
 
+// Case data must not sit in shared or browser caches; responses are never framed or sniffed.
+export const SECURITY_HEADERS: ReadonlyArray<readonly [string, string]> = [
+  ['x-content-type-options', 'nosniff'],
+  ['x-frame-options', 'DENY'],
+  ['content-security-policy', "default-src 'none'; frame-ancestors 'none'"],
+  ['referrer-policy', 'no-referrer'],
+  ['cache-control', 'no-store'],
+  ['cross-origin-opener-policy', 'same-origin'],
+];
+
 export async function createApp(opts: { logger?: boolean } = {}): Promise<NestFastifyApplication> {
   const adapter = new FastifyAdapter({
     trustProxy: false,
@@ -22,6 +32,14 @@ export async function createApp(opts: { logger?: boolean } = {}): Promise<NestFa
     (req.raw as typeof req.raw & { id?: string }).id = req.id;
     void reply.header(REQUEST_ID_HEADER, req.id);
     done();
+  });
+  // Baseline security headers on every API response (security checklist, spec §11.1). Routes that set their own
+  // value (evidence and dossier downloads) keep it. The API serves JSON and files only, never pages to frame.
+  adapter.getInstance().addHook('onSend', (_req, reply, payload, done) => {
+    for (const [name, value] of SECURITY_HEADERS) {
+      if (!reply.hasHeader(name)) void reply.header(name, value);
+    }
+    done(null, payload);
   });
   // tus PATCH bodies are raw byte streams: hand the stream to the upload handler unparsed (it enforces limits).
   adapter

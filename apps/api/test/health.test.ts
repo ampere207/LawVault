@@ -32,6 +32,18 @@ describe('GET /api/v1/health', () => {
     expect(bad.headers['x-request-id']).toMatch(/^[0-9a-f-]{36}$/);
   });
 
+  it('sends the baseline security headers, including on errors', async () => {
+    for (const path of ['/api/v1/health', '/api/v1/nope']) {
+      const res = await request(app.getHttpServer()).get(path);
+      expect(res.headers['x-content-type-options']).toBe('nosniff');
+      expect(res.headers['x-frame-options']).toBe('DENY');
+      expect(res.headers['content-security-policy']).toContain("frame-ancestors 'none'");
+      expect(res.headers['referrer-policy']).toBe('no-referrer');
+      expect(res.headers['cache-control']).toContain('no-store');
+      expect(res.headers['access-control-allow-origin']).toBeUndefined();
+    }
+  });
+
   it('returns RFC 9457 problem details for unknown routes', async () => {
     const res = await request(app.getHttpServer()).get('/api/v1/nope').expect(404);
     expect(res.headers['content-type']).toContain('application/problem+json');
