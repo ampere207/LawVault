@@ -25,6 +25,17 @@ export const LEVEL_LABEL: Record<Device['securityLevel'], string> = {
   SOFTWARE: 'Software (dev only)',
 };
 
+/** How the key's attestation chain was judged. Only ROOT_VERIFIED ends in a pinned Google root. */
+export const ATTESTATION: Record<
+  NonNullable<Device['attestationState']> | 'UNCHECKED',
+  { label: string; dot: string }
+> = {
+  ROOT_VERIFIED: { label: 'Google root verified', dot: 'bg-state-verified' },
+  UNKNOWN_ROOT: { label: 'Root not recognised', dot: 'bg-state-mismatch' },
+  NO_CHAIN: { label: 'No attestation', dot: 'bg-state-pending' },
+  UNCHECKED: { label: 'Not checked yet', dot: 'bg-state-pending' },
+};
+
 const STATUS: Record<Device['status'], { label: string; dot: string }> = {
   ACTIVE: { label: 'Active', dot: 'bg-state-verified' },
   PENDING_LEDGER: { label: 'Waiting for ledger', dot: 'bg-state-pending' },
@@ -247,7 +258,22 @@ export function DevicesTable({ devices }: { devices: Device[] }) {
                 </span>
               </td>
               <td className="px-4 py-3">
-                <span title={d.attestationNote}>{LEVEL_LABEL[d.securityLevel]}</span>
+                <span className="flex flex-col">
+                  <span>{LEVEL_LABEL[d.securityLevel]}</span>
+                  <span
+                    title={d.attestationNote}
+                    className="inline-flex items-center gap-1.5 text-caption text-text-secondary"
+                  >
+                    <span
+                      aria-hidden
+                      className={cn(
+                        'size-1.5 rounded-full',
+                        ATTESTATION[d.attestationState ?? 'UNCHECKED'].dot,
+                      )}
+                    />
+                    {ATTESTATION[d.attestationState ?? 'UNCHECKED'].label}
+                  </span>
+                </span>
               </td>
               <td className="px-4 py-3">
                 <span className="inline-flex items-center gap-2">
