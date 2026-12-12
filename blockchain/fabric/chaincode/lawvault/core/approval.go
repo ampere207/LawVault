@@ -14,6 +14,7 @@ const (
 	ApDisposition   = "DISPOSITION"
 	ApSealedAccess  = "SEALED_ACCESS"
 	approvalTTL     = 72 * time.Hour
+	maxApprovers    = 5
 	approverRole    = "SUPERVISOR"
 	statusPending   = "PENDING"
 	statusApproved  = "APPROVED"
@@ -67,6 +68,10 @@ type ApprovalRequest struct {
 	ApprovalID     string `json:"approvalId,omitempty"`
 	Decision       string `json:"decision,omitempty"`
 	Note           string `json:"note,omitempty"`
+	// Policy from the API (approval_policies): may raise the approver count above the floor (max 5) and shorten
+	// the validity (1..72 h). It can never lower either: requiredApprovers and approvalTTL are the floor here.
+	Required int `json:"required,omitempty"`
+	TTLHours int `json:"ttlHours,omitempty"`
 }
 
 // ApprovalReceipt is what approval writes return.
@@ -189,15 +194,29 @@ func CreateApproval(l Ledger, raw string) (string, error) {
 		} else if prev != nil {
 			return nil, fail("ALREADY_EXISTS", "approval %s already exists", r.ID)
 		}
+		required := requiredApprovers(r.Kind)
+		if r.Required < 0 || r.Required > maxApprovers {
+			return nil, fail("INVALID", "required must be 0..%d", maxApprovers)
+		}
+		if r.Required > required {
+			required = r.Required
+		}
+		ttl := approvalTTL
+		if r.TTLHours != 0 {
+			if r.TTLHours < 1 || time.Duration(r.TTLHours)*time.Hour > approvalTTL {
+				return nil, fail("INVALID", "ttlHours must be 1..%d", int(approvalTTL.Hours()))
+			}
+			ttl = time.Duration(r.TTLHours) * time.Hour
+		}
 		now, err := l.TxTime()
 		if err != nil {
 			return nil, err
 		}
 		a := &Approval{
 			DocType: "approval", ID: r.ID, Kind: r.Kind, EvidenceID: e.ID, RequesterID: r.Actor.UserID,
-			RequesterOrg: org, ToOrg: r.ToOrg, Reason: r.Reason, Required: requiredApprovers(r.Kind),
+			RequesterOrg: org, ToOrg: r.ToOrg, Reason: r.Reason, Required: required,
 			Decisions: []ApprovalDecision{}, Status: statusPending,
-			CreatedAt: now.UTC().Format(time.RFC3339Nano), ExpiresAt: now.UTC().Add(approvalTTL).Format(time.RFC3339Nano),
+			CreatedAt: now.UTC().Format(time.RFC3339Nano), ExpiresAt: now.UTC().Add(ttl).Format(time.RFC3339Nano),
 		}
 		return saveApproval(l, k, a)
 	})

@@ -3,6 +3,7 @@ package core
 import (
 	"encoding/json"
 	"testing"
+	"time"
 )
 
 const (
@@ -136,4 +137,47 @@ func TestLegalHoldBlocksDispositionAndTwoPersonRule(t *testing.T) {
 		t.Fatalf("want DISPOSED, got %+v", d.Evidence)
 	}
 	do(t, InitiateTransfer, l.As("PoliceMSP"), CustodyRequest{IdempotencyKey: "t9", Actor: sup, EvidenceID: evID, ToOrg: OrgFSL, Reason: "x"}, "BAD_STATE")
+}
+
+func TestPolicyCanRaiseButNeverLowerTheRules(t *testing.T) {
+	l := NewMemLedger()
+	register(t, l, evID, "reg")
+	inv := Actor{UserID: meera, Role: "INVESTIGATOR"}
+	sup := Actor{UserID: kavya, Role: "SUPERVISOR"}
+	sup2 := Actor{UserID: rohan, Role: "SUPERVISOR"}
+	base := ApprovalRequest{Actor: inv, Kind: ApTransfer, EvidenceID: evID, ToOrg: OrgFSL, Reason: "Lab"}
+	with := func(key, id string, required, ttl int) ApprovalRequest {
+		r := base
+		r.IdempotencyKey, r.ID, r.Required, r.TTLHours = key, id, required, ttl
+		return r
+	}
+	// Raised to two approvers and 24 h.
+	a := ap(t, CreateApproval, l.As("PoliceMSP"), with("c1", ap1, 2, 24), "")
+	if a.Required != 2 || a.ExpiresAt != l.now.UTC().Add(24*time.Hour).Format(time.RFC3339Nano) {
+		t.Fatalf("policy not applied: %+v", a)
+	}
+	a = ap(t, DecideApproval, l.As("PoliceMSP"), ApprovalRequest{IdempotencyKey: "d1", Actor: sup, ApprovalID: ap1, Decision: "APPROVE"}, "")
+	if a.Status != statusPending {
+		t.Fatalf("one of two approvals must stay pending, got %s", a.Status)
+	}
+	a = ap(t, DecideApproval, l.As("PoliceMSP"), ApprovalRequest{IdempotencyKey: "d2", Actor: sup2, ApprovalID: ap1, Decision: "APPROVE"}, "")
+	if a.Status != statusApproved {
+		t.Fatalf("two approvals approve, got %s", a.Status)
+	}
+	// A lower count than the floor is ignored: disposition stays at two.
+	d := base
+	d.IdempotencyKey, d.ID, d.Kind, d.ToOrg, d.Required = "c2", ap2, ApDisposition, "", 1
+	if a = ap(t, CreateApproval, l.As("PoliceMSP"), d, ""); a.Required != 2 {
+		t.Fatalf("floor must hold, got %d", a.Required)
+	}
+	// Out of range: too many approvers, negative, longer than the chaincode TTL, negative TTL.
+	ap(t, CreateApproval, l.As("PoliceMSP"), with("c3", ap3, maxApprovers+1, 0), "INVALID")
+	ap(t, CreateApproval, l.As("PoliceMSP"), with("c4", ap3, -1, 0), "INVALID")
+	ap(t, CreateApproval, l.As("PoliceMSP"), with("c5", ap3, 0, 73), "INVALID")
+	ap(t, CreateApproval, l.As("PoliceMSP"), with("c6", ap3, 0, -2), "INVALID")
+	// Defaults when the API sends nothing.
+	if a = ap(t, CreateApproval, l.As("PoliceMSP"), with("c7", ap4, 0, 0), ""); a.Required != 1 ||
+		a.ExpiresAt != l.now.UTC().Add(approvalTTL).Format(time.RFC3339Nano) {
+		t.Fatalf("defaults changed: %+v", a)
+	}
 }
