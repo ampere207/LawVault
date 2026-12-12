@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeGazette } from './gazette';
+import { normalizeGazette, unglue } from './gazette';
 import { parseAct, PLAIN_PAGE } from './parse';
 
 // SYNTHETIC TEST TEXT — NOT LAW. Mimics pypdf layout output of a Gazette of India print.
@@ -73,5 +73,67 @@ describe('normalizeGazette (synthetic, not law)', () => {
       'A rule which is unclear is void and a rule that is clear is enforced.',
     );
     expect(by('5')).toEqual([]);
+  });
+});
+
+describe('glued and split margin notes (synthetic, not law)', () => {
+  // Right-margin page where pypdf closed the gap before some note words, as in the Gazette prints.
+  const page = [
+    pad('', '6.     A tester may record every result of a test run in a register', 'Record of'),
+    pad('', 'kept for the purpose, and shall keep the register open to the'),
+    pad('', 'inspection of any tester who asks for itresults'),
+    pad('', 'of a test run.', 'register.'),
+    pad('', '7. A register shall be kept in the record room and the record', 'Audio-'),
+    pad('', 'room shall be kept locked, and a tester shall,video'),
+    pad('', 'keep the room locked.', 'register room.'),
+    // Words used elsewhere in the Act, so the vocabulary knows them.
+    pad('', 'It results in a video of it, and the results are kept.'),
+  ].join('\n');
+  const single = pad('', '8. (1) A test may be held in any', 'Holding.') + '\n' + pad('', 'room—');
+  const g = normalizeGazette([page, single].join('\n\f'));
+  const r = parseAct(g.text);
+  const title = (n: string) => r.sections.find((s) => s.section === n)?.title;
+  const text = (n: string) =>
+    r.sections
+      .filter((s) => s.section === n)
+      .map((s) => s.text)
+      .join(' ')
+      .replace(/\s+/g, ' ');
+
+  it('splits a lowercase glued note word only into two words found elsewhere in the Act', () => {
+    expect(title('6')).toBe('Record of results register');
+    expect(text('6')).toContain('who asks for it of a test run.');
+    expect(text('6')).not.toMatch(/itresults|results/);
+  });
+
+  it('splits at punctuation, joins a hyphenated compound, and ignores the gap after a section number', () => {
+    expect(title('7')).toBe('Audio-video register room');
+    expect(text('7')).toContain('a tester shall, keep the room locked.');
+  });
+
+  it('reads the note on a page with a single note beside a section start', () => {
+    expect(title('8')).toBe('Holding');
+    expect(text('8')).toBe('(1) A test may be held in any room—');
+  });
+});
+
+describe('unglue', () => {
+  const vocab = new Map([
+    ['the', 9],
+    ['signature', 3],
+    ['there', 2],
+    ['whereas', 1],
+    ['where', 4],
+    ['as', 6],
+    ['ture', 1],
+  ]);
+  it('splits when exactly one split yields two words of the Act', () => {
+    expect(unglue('thesignature.', vocab)).toEqual(['the', 'signature.']);
+    expect(unglue('proved,admissibility', vocab)).toEqual(['proved,', 'admissibility']);
+  });
+  it('leaves real words, unknown halves and short tokens alone', () => {
+    expect(unglue('whereas', new Map([...vocab, ['whereas', 3]]))).toBeNull();
+    expect(unglue('thexyz', vocab)).toBeNull();
+    expect(unglue('then', vocab)).toBeNull();
   });
 });
