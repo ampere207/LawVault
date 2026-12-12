@@ -274,8 +274,8 @@ legal-ingest: ## P3.3: load the statutes in docs/legal/sources.yaml (refuses fil
 	@$(HOST_ENV) && pnpm --filter @lawvault/api build >/dev/null && LAWVAULT_ROOT=$(CURDIR) node apps/api/dist/scripts/legal-ingest.js $(if $(REPARSE),--reparse,)
 
 .PHONY: eval-e8
-eval-e8: ## E8 legal retrieval (Recall@k, MRR, citation validity) on the ingested corpus -> eval/results/e8_legal.json
-	@$(HOST_ENV) && pnpm --filter @lawvault/api build >/dev/null && LAWVAULT_ROOT=$(CURDIR) node apps/api/dist/scripts/eval-e8.js
+eval-e8: ## E8 legal retrieval (Recall@k, MRR, citation validity) on the ingested corpus -> eval/results/e8_legal.json (E8_SET=draft: the unreviewed draft set)
+	@$(HOST_ENV) && pnpm --filter @lawvault/api build >/dev/null && LAWVAULT_ROOT=$(CURDIR) E8_SET=$(E8_SET) node apps/api/dist/scripts/eval-e8.js
 
 .PHONY: tamper-check eval-e3-tamper
 tamper-check: ## P2.6 acceptance on the running stack: injected metadata inconsistencies flagged for review (needs make ai-worker)

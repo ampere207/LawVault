@@ -1,0 +1,968 @@
+{
+  "experiment": "E8 (DRAFT question set, not legally reviewed)",
+  "set": "DRAFT",
+  "goldSectionsMissingFromCorpus": [],
+  "runAt": "2026-12-12T19:46:26.602Z",
+  "retrieval": "citation lookup + Postgres full text + title trigram, reciprocal rank fusion (k=60)",
+  "corpus": [
+    {
+      "key": "bns-2023",
+      "act": "BNS",
+      "sha256": "ff92dcc72778944011807644b6033b1140ddbe6d7e9f82ac32fd419dae03aa86",
+      "version": "India Code consolidated text as on 6 Oct 2025"
+    },
+    {
+      "key": "bsa-2023",
+      "act": "BSA",
+      "sha256": "31ee68ea57b5303bf6697b5d8cb2004b9eb9180d7e9cbcbbdbf5bccab7cda5c1",
+      "version": "As enacted, Gazette of India 25 Dec 2023 (no later amendments)"
+    },
+    {
+      "key": "bnss-2023",
+      "act": "BNSS",
+      "sha256": "5e60e2afe30d0fe7eca4f8126301146b76c86a444e690581f81eb564843517fe",
+      "version": "As enacted, Gazette of India 25 Dec 2023 (no later amendments)"
+    },
+    {
+      "key": "ncrb-ipc-bns",
+      "act": "MAPPING",
+      "sha256": "16d042717a7163f8cffaa6011a59e810d01fe54e66278e63ca59133112c7c853",
+      "version": "NCRB (MHA) Sankalan portal correspondence table, as published on 8 Dec 2026"
+    },
+    {
+      "key": "ncrb-crpc-bnss",
+      "act": "MAPPING",
+      "sha256": "1572f399c778ba034da4679008f7a8b1018094c47c41af802eca7b7f54bef2f8",
+      "version": "NCRB (MHA) Sankalan portal correspondence table, as published on 8 Dec 2026"
+    },
+    {
+      "key": "ncrb-iea-bsa",
+      "act": "MAPPING",
+      "sha256": "245aa9bdeb3031c47a88bc7c64e859217cc3c1da5599f418debf7122b055729d",
+      "version": "NCRB (MHA) Sankalan portal correspondence table, as published on 8 Dec 2026"
+    },
+    {
+      "key": "ipc-1860",
+      "act": "IPC",
+      "sha256": "1f81d285b4bc912b335596ffbba44280d49169a56c0d21572c8bf3f6b6fedd4e",
+      "version": "India Code print via WIPO Lex, amended up to Act 34 of 2019 (repealed by BNS from 1 Jul 2024)"
+    },
+    {
+      "key": "crpc-1973",
+      "act": "CRPC",
+      "sha256": "2a2f5f11908b73864aee39767422909c62465b89b92e4135c4bc5a46dc03f08b",
+      "version": "India Code print via WIPO Lex, amended up to Act 34 of 2019 (repealed by BNSS from 1 Jul 2024)"
+    },
+    {
+      "key": "iea-1872",
+      "act": "IEA",
+      "sha256": "8e5a2b2734a40f6b0d00651dda1cb48769d845359d85fdb4618c5d34d07a55f5",
+      "version": "India Code print last updated 13-3-2020, via WIPO Lex (repealed by BSA from 1 Jul 2024)"
+    }
+  ],
+  "questions": 60,
+  "recallAt5": 0.6833333333333333,
+  "recallAt10": 0.7666666666666667,
+  "mrr": 0.5704629629629631,
+  "citationValidity": 1,
+  "perQuestion": [
+    {
+      "id": "d001",
+      "basis": "title",
+      "gold": [
+        "BNS §303"
+      ],
+      "top": [
+        "BNS §345",
+        "IPC §22",
+        "BNS §303",
+        "IPC §24",
+        "IPC §378"
+      ],
+      "firstGoldRank": 3
+    },
+    {
+      "id": "d002",
+      "basis": "title",
+      "gold": [
+        "BNS §304"
+      ],
+      "top": [
+        "IPC §11",
+        "BNSS §359",
+        "IPC §40",
+        "CRPC §320",
+        "IPC §10"
+      ],
+      "firstGoldRank": null
+    },
+    {
+      "id": "d003",
+      "basis": "title",
+      "gold": [
+        "BNS §305"
+      ],
+      "top": [
+        "BNS §303",
+        "IPC §378",
+        "BNS §330",
+        "IPC §445",
+        "IPC §50"
+      ],
+      "firstGoldRank": null
+    },
+    {
+      "id": "d004",
+      "basis": "title",
+      "gold": [
+        "BNS §306"
+      ],
+      "top": [
+        "BNS §303",
+        "IPC §378",
+        "BNS §345",
+        "BNSS §243",
+        "IPC §50"
+      ],
+      "firstGoldRank": null
+    },
+    {
+      "id": "d005",
+      "basis": "title",
+      "gold": [
+        "BNS §308"
+      ],
+      "top": [
+        "IPC §11",
+        "BNSS §359",
+        "IPC §40",
+        "CRPC §320",
+        "IPC §12"
+      ],
+      "firstGoldRank": null
+    },
+    {
+      "id": "d006",
+      "basis": "title",
+      "gold": [
+        "BNS §309"
+      ],
+      "top": [
+        "IPC §390",
+        "IPC §108",
+        "BNS §309",
+        "BNS §46",
+        "IPC §116"
+      ],
+      "firstGoldRank": 3
+    },
+    {
+      "id": "d007",
+      "basis": "title",
+      "gold": [
+        "BNS §318"
+      ],
+      "top": [
+        "BNS §318",
+        "IPC §415",
+        "BNSS §243",
+        "CRPC §154",
+        "BNSS §173"
+      ],
+      "firstGoldRank": 1
+    },
+    {
+      "id": "d008",
+      "basis": "title",
+      "gold": [
+        "BNS §319"
+      ],
+      "top": [
+        "IPC §415",
+        "BNS §318",
+        "CRPC §154",
+        "BNSS §243",
+        "BNSS §173"
+      ],
+      "firstGoldRank": null
+    },
+    {
+      "id": "d009",
+      "basis": "title",
+      "gold": [
+        "BNS §316"
+      ],
+      "top": [
+        "BNS §314",
+        "IPC §403",
+        "IPC §11",
+        "BNSS §359",
+        "IPC §40"
+      ],
+      "firstGoldRank": 8
+    },
+    {
+      "id": "d010",
+      "basis": "title",
+      "gold": [
+        "BNS §317"
+      ],
+      "top": [
+        "BNS §317",
+        "IPC §410",
+        "BNSS §243",
+        "CRPC §154",
+        "BNSS §173"
+      ],
+      "firstGoldRank": 1
+    },
+    {
+      "id": "d011",
+      "basis": "title",
+      "gold": [
+        "BNS §314"
+      ],
+      "top": [
+        "BNS §314",
+        "IPC §403",
+        "IPC §24",
+        "IPC §50",
+        "BNSS §243"
+      ],
+      "firstGoldRank": 1
+    },
+    {
+      "id": "d012",
+      "basis": "title",
+      "gold": [
+        "BNS §335"
+      ],
+      "top": [
+        "BNS §335",
+        "IPC §464",
+        "IPC §29",
+        "BNSS §243",
+        "IPC §50"
+      ],
+      "firstGoldRank": 1
+    },
+    {
+      "id": "d013",
+      "basis": "title",
+      "gold": [
+        "BNS §340"
+      ],
+      "top": [
+        "IPC §471",
+        "BNS §340",
+        "IPC §29",
+        "BNS §336",
+        "BNS §335"
+      ],
+      "firstGoldRank": 2
+    },
+    {
+      "id": "d014",
+      "basis": "title",
+      "gold": [
+        "BNS §241"
+      ],
+      "top": [
+        "BNS §241",
+        "IPC §204",
+        "IPC §29A",
+        "BNSS §243",
+        "IPC §50"
+      ],
+      "firstGoldRank": 1
+    },
+    {
+      "id": "d015",
+      "basis": "title",
+      "gold": [
+        "BNS §238"
+      ],
+      "top": [
+        "IPC §40",
+        "BNSS §243",
+        "IPC §50",
+        "CRPC §220",
+        "CRPC §320"
+      ],
+      "firstGoldRank": null
+    },
+    {
+      "id": "d016",
+      "basis": "title",
+      "gold": [
+        "BNS §240"
+      ],
+      "top": [
+        "BNS §212",
+        "BNS §240",
+        "IPC §177",
+        "IPC §40",
+        "BNSS §243"
+      ],
+      "firstGoldRank": 2
+    },
+    {
+      "id": "d017",
+      "basis": "title",
+      "gold": [
+        "BNS §232"
+      ],
+      "top": [
+        "BNS §232",
+        "IPC §50",
+        "IPC §499",
+        "IPC §11",
+        "CRPC §437"
+      ],
+      "firstGoldRank": 1
+    },
+    {
+      "id": "d018",
+      "basis": "title",
+      "gold": [
+        "BNS §324"
+      ],
+      "top": [
+        "BNS §324",
+        "IPC §425",
+        "BNS §46",
+        "IPC §108",
+        "CRPC §320"
+      ],
+      "firstGoldRank": 1
+    },
+    {
+      "id": "d019",
+      "basis": "title",
+      "gold": [
+        "BNS §330"
+      ],
+      "top": [
+        "IPC §445",
+        "BNS §330",
+        "BNS §329",
+        "BNSS §243",
+        "IPC §50"
+      ],
+      "firstGoldRank": 2
+    },
+    {
+      "id": "d020",
+      "basis": "title",
+      "gold": [
+        "BNS §111"
+      ],
+      "top": [
+        "BNS §111",
+        "BNS §303",
+        "IPC §378",
+        "BNS §112",
+        "BNSS §243"
+      ],
+      "firstGoldRank": 1
+    },
+    {
+      "id": "d021",
+      "basis": "title",
+      "gold": [
+        "BNSS §173"
+      ],
+      "top": [
+        "IPC §40",
+        "BNSS §173",
+        "IPC §50",
+        "CRPC §154",
+        "BNSS §221"
+      ],
+      "firstGoldRank": 2
+    },
+    {
+      "id": "d022",
+      "basis": "title",
+      "gold": [
+        "BNSS §105"
+      ],
+      "top": [
+        "IPC §50",
+        "BNSS §243",
+        "CRPC §154",
+        "BNSS §452",
+        "BNSS §173"
+      ],
+      "firstGoldRank": null
+    },
+    {
+      "id": "d023",
+      "basis": "title",
+      "gold": [
+        "BNSS §106"
+      ],
+      "top": [
+        "BNSS §106",
+        "CRPC §102",
+        "IPC §40",
+        "BNSS §243",
+        "IPC §50"
+      ],
+      "firstGoldRank": 1
+    },
+    {
+      "id": "d024",
+      "basis": "title",
+      "gold": [
+        "BNSS §503"
+      ],
+      "top": [
+        "CRPC §457",
+        "BNSS §503",
+        "BNSS §117",
+        "CRPC §105E",
+        "CRPC §126"
+      ],
+      "firstGoldRank": 2
+    },
+    {
+      "id": "d025",
+      "basis": "title",
+      "gold": [
+        "BNSS §180"
+      ],
+      "top": [
+        "BNSS §180",
+        "CRPC §161",
+        "BSA §142",
+        "CRPC §154",
+        "IPC §50"
+      ],
+      "firstGoldRank": 1
+    },
+    {
+      "id": "d026",
+      "basis": "title",
+      "gold": [
+        "BNSS §183"
+      ],
+      "top": [
+        "BNSS §183",
+        "CRPC §164",
+        "IPC §50",
+        "CRPC §167"
+      ],
+      "firstGoldRank": 1
+    },
+    {
+      "id": "d027",
+      "basis": "title",
+      "gold": [
+        "BNSS §185"
+      ],
+      "top": [
+        "CRPC §165",
+        "BNSS §185",
+        "IPC §50",
+        "BNSS §243",
+        "BNS §330"
+      ],
+      "firstGoldRank": 2
+    },
+    {
+      "id": "d028",
+      "basis": "title",
+      "gold": [
+        "BNSS §187"
+      ],
+      "top": [
+        "BNSS §145",
+        "BNSS §243",
+        "IPC §50",
+        "CRPC §154",
+        "CRPC §126"
+      ],
+      "firstGoldRank": null
+    },
+    {
+      "id": "d029",
+      "basis": "title",
+      "gold": [
+        "BNSS §192"
+      ],
+      "top": [
+        "BNSS §192",
+        "CRPC §172",
+        "IPC §50",
+        "BNSS §243",
+        "CRPC §154"
+      ],
+      "firstGoldRank": 1
+    },
+    {
+      "id": "d030",
+      "basis": "title",
+      "gold": [
+        "BNSS §193"
+      ],
+      "top": [
+        "IPC §50",
+        "CRPC §154",
+        "BNSS §173",
+        "CRPC §167",
+        "BNSS §243"
+      ],
+      "firstGoldRank": 8
+    },
+    {
+      "id": "d031",
+      "basis": "title",
+      "gold": [
+        "BNSS §35"
+      ],
+      "top": [
+        "BNSS §35",
+        "CRPC §41",
+        "BNSS §2",
+        "CRPC §2"
+      ],
+      "firstGoldRank": 1
+    },
+    {
+      "id": "d032",
+      "basis": "title",
+      "gold": [
+        "BNSS §47"
+      ],
+      "top": [
+        "BNSS §49",
+        "CRPC §51",
+        "IPC §11",
+        "IPC §499",
+        "IPC §50"
+      ],
+      "firstGoldRank": null
+    },
+    {
+      "id": "d033",
+      "basis": "title",
+      "gold": [
+        "BNSS §48"
+      ],
+      "top": [
+        "BNSS §49",
+        "CRPC §51",
+        "IPC §11",
+        "CRPC §41",
+        "BNSS §35"
+      ],
+      "firstGoldRank": 6
+    },
+    {
+      "id": "d034",
+      "basis": "title",
+      "gold": [
+        "BNSS §51"
+      ],
+      "top": [
+        "CRPC §53",
+        "BNSS §51",
+        "CRPC §313",
+        "BNSS §351",
+        "CRPC §281"
+      ],
+      "firstGoldRank": 2
+    },
+    {
+      "id": "d035",
+      "basis": "title",
+      "gold": [
+        "BNSS §58"
+      ],
+      "top": [
+        "BNSS §49",
+        "CRPC §51",
+        "IPC §11",
+        "CRPC §167",
+        "BNSS §359"
+      ],
+      "firstGoldRank": null
+    },
+    {
+      "id": "d036",
+      "basis": "title",
+      "gold": [
+        "BNSS §94"
+      ],
+      "top": [
+        "BNSS §94",
+        "CRPC §91",
+        "IPC §29",
+        "BNSS §243",
+        "IPC §50"
+      ],
+      "firstGoldRank": 1
+    },
+    {
+      "id": "d037",
+      "basis": "title",
+      "gold": [
+        "BNSS §97"
+      ],
+      "top": [
+        "IPC §50",
+        "BNSS §243",
+        "IPC §470",
+        "IPC §499",
+        "IPC §29"
+      ],
+      "firstGoldRank": null
+    },
+    {
+      "id": "d038",
+      "basis": "title",
+      "gold": [
+        "BNSS §329"
+      ],
+      "top": [
+        "BNSS §329",
+        "CRPC §293",
+        "BNSS §243",
+        "IPC §17",
+        "CRPC §154"
+      ],
+      "firstGoldRank": 1
+    },
+    {
+      "id": "d039",
+      "basis": "title",
+      "gold": [
+        "BNSS §349"
+      ],
+      "top": [
+        "IPC §50",
+        "CRPC §167",
+        "BNSS §243",
+        "CRPC §154",
+        "BNSS §173"
+      ],
+      "firstGoldRank": 6
+    },
+    {
+      "id": "d040",
+      "basis": "title",
+      "gold": [
+        "BNSS §398"
+      ],
+      "top": [
+        "BNSS §398",
+        "BNSS §243",
+        "IPC §50",
+        "CRPC §154",
+        "BNSS §173"
+      ],
+      "firstGoldRank": 1
+    },
+    {
+      "id": "d041",
+      "basis": "title",
+      "gold": [
+        "BSA §63"
+      ],
+      "top": [
+        "BSA §63",
+        "IEA §65B",
+        "BNSS §173",
+        "BNSS §243",
+        "CRPC §154"
+      ],
+      "firstGoldRank": 1
+    },
+    {
+      "id": "d042",
+      "basis": "title",
+      "gold": [
+        "BSA §62"
+      ],
+      "top": [
+        "BSA §62",
+        "IEA §65A",
+        "IPC §50",
+        "BNSS §173",
+        "IPC §29A"
+      ],
+      "firstGoldRank": 1
+    },
+    {
+      "id": "d043",
+      "basis": "title",
+      "gold": [
+        "BSA §61"
+      ],
+      "top": [
+        "BSA §61",
+        "IPC §29",
+        "BNS §335",
+        "IPC §50",
+        "IPC §464"
+      ],
+      "firstGoldRank": 1
+    },
+    {
+      "id": "d044",
+      "basis": "title",
+      "gold": [
+        "BSA §23"
+      ],
+      "top": [
+        "BSA §23",
+        "IPC §50",
+        "CRPC §167",
+        "CRPC §154",
+        "IEA §25"
+      ],
+      "firstGoldRank": 1
+    },
+    {
+      "id": "d045",
+      "basis": "title",
+      "gold": [
+        "BSA §22"
+      ],
+      "top": [
+        "IEA §24",
+        "IPC §50",
+        "BNSS §243",
+        "BNS §101",
+        "BSA §22"
+      ],
+      "firstGoldRank": 5
+    },
+    {
+      "id": "d046",
+      "basis": "title",
+      "gold": [
+        "BSA §39"
+      ],
+      "top": [
+        "BSA §39",
+        "IEA §45",
+        "BNSS §243",
+        "CRPC §154",
+        "IPC §50"
+      ],
+      "firstGoldRank": 1
+    },
+    {
+      "id": "d047",
+      "basis": "title",
+      "gold": [
+        "BSA §41"
+      ],
+      "top": [
+        "BSA §41",
+        "IPC §50",
+        "BNSS §243",
+        "IEA §8",
+        "BSA §6"
+      ],
+      "firstGoldRank": 1
+    },
+    {
+      "id": "d048",
+      "basis": "title",
+      "gold": [
+        "BSA §57"
+      ],
+      "top": [
+        "BSA §57",
+        "IEA §62",
+        "BNSS §243",
+        "IPC §50",
+        "CRPC §154"
+      ],
+      "firstGoldRank": 1
+    },
+    {
+      "id": "d049",
+      "basis": "title",
+      "gold": [
+        "BSA §58"
+      ],
+      "top": [
+        "BSA §58",
+        "IEA §63",
+        "BSA §57",
+        "BNSS §243",
+        "IPC §50"
+      ],
+      "firstGoldRank": 1
+    },
+    {
+      "id": "d050",
+      "basis": "title",
+      "gold": [
+        "BSA §60"
+      ],
+      "top": [
+        "BSA §58",
+        "IEA §65",
+        "BSA §60",
+        "IEA §63",
+        "BSA §57"
+      ],
+      "firstGoldRank": 3
+    },
+    {
+      "id": "d051",
+      "basis": "title",
+      "gold": [
+        "BSA §66"
+      ],
+      "top": [
+        "BSA §66",
+        "IEA §67A",
+        "IPC §50",
+        "BNS §335",
+        "BNSS §243"
+      ],
+      "firstGoldRank": 1
+    },
+    {
+      "id": "d052",
+      "basis": "title",
+      "gold": [
+        "BSA §90"
+      ],
+      "top": [
+        "IEA §88A",
+        "BSA §90",
+        "IPC §50",
+        "BNSS §243",
+        "BNSS §173"
+      ],
+      "firstGoldRank": 2
+    },
+    {
+      "id": "d053",
+      "basis": "title",
+      "gold": [
+        "BSA §93"
+      ],
+      "top": [
+        "IPC §29A",
+        "BNSS §243",
+        "IPC §50",
+        "BNSS §173",
+        "BSA §61"
+      ],
+      "firstGoldRank": null
+    },
+    {
+      "id": "d054",
+      "basis": "title",
+      "gold": [
+        "BSA §125"
+      ],
+      "top": [
+        "BSA §125",
+        "IEA §119",
+        "BNSS §243",
+        "IPC §50",
+        "BNSS §173"
+      ],
+      "firstGoldRank": 1
+    },
+    {
+      "id": "d055",
+      "basis": "title",
+      "gold": [
+        "BSA §158"
+      ],
+      "top": [
+        "IPC §50",
+        "BNSS §243",
+        "CRPC §154",
+        "BNSS §173",
+        "CRPC §220"
+      ],
+      "firstGoldRank": 9
+    },
+    {
+      "id": "d056",
+      "basis": "mapping",
+      "gold": [
+        "BNS §303"
+      ],
+      "top": [
+        "BNS §303",
+        "IPC §378",
+        "BNSS §243",
+        "CRPC §154",
+        "IPC §50"
+      ],
+      "firstGoldRank": 1
+    },
+    {
+      "id": "d057",
+      "basis": "mapping",
+      "gold": [
+        "BNS §318"
+      ],
+      "top": [
+        "BNS §318",
+        "IPC §415",
+        "BNSS §243",
+        "CRPC §154",
+        "BNSS §173"
+      ],
+      "firstGoldRank": 1
+    },
+    {
+      "id": "d058",
+      "basis": "mapping",
+      "gold": [
+        "BSA §63"
+      ],
+      "top": [
+        "IPC §50",
+        "BNSS §243",
+        "IPC §18",
+        "CRPC §220",
+        "CRPC §154"
+      ],
+      "firstGoldRank": null
+    },
+    {
+      "id": "d059",
+      "basis": "mapping",
+      "gold": [
+        "BNSS §173"
+      ],
+      "top": [
+        "IPC §50",
+        "BNSS §243",
+        "BNSS §173",
+        "CRPC §154",
+        "CRPC §164"
+      ],
+      "firstGoldRank": 3
+    },
+    {
+      "id": "d060",
+      "basis": "mapping",
+      "gold": [
+        "BNSS §180"
+      ],
+      "top": [
+        "IPC §50",
+        "CRPC §164",
+        "BNSS §183",
+        "BNSS §452",
+        "BNSS §243"
+      ],
+      "firstGoldRank": null
+    }
+  ]
+}

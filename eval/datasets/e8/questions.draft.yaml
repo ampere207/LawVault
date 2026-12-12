@@ -1,0 +1,262 @@
+# E8 legal retrieval — DRAFT question set. NOT a gold set.
+#
+# How it was made (2026-12-13), so a reviewer can check it:
+# - Every gold section is one that exists in the ingested corpus (LegalSection, current = true). No section
+#   number, title or meaning came from memory.
+# - basis: title — the question paraphrases that section's stored title as facts an investigator might describe.
+#   The gold is that one section; a reviewer may find other sections that also answer it and should add them.
+# - basis: mapping — the gold comes from the NCRB correspondence table as ingested (SectionMapping, sources
+#   ncrb-ipc-bns / ncrb-crpc-bnss / ncrb-iea-bsa, as published on 8 Dec 2026).
+# - Because the questions paraphrase titles, scores on this draft overstate real-world retrieval.
+#
+# Before it counts as gold (spec §22: prepared with faculty / legal input), someone qualified must read each
+# question against the official text, fix or drop it, add missing gold sections, set checkedBy, and copy the
+# accepted entries into questions.yaml. `make eval-E8 E8_SET=draft` runs this file and labels the result DRAFT.
+
+status: DRAFT
+reviewedBy: null
+questions:
+  # --- BNS (offences) ---------------------------------------------------------------------------------------------
+  - id: d001
+    basis: title
+    question: A phone was taken from a parked car without the owner's consent. Which offence covers taking movable property dishonestly?
+    gold: ['BNS §303']
+  - id: d002
+    basis: title
+    question: A man on a motorbike grabbed a chain from a woman's neck and rode off. Which offence covers suddenly seizing property from a person?
+    gold: ['BNS §304']
+  - id: d003
+    basis: title
+    question: Jewellery was stolen from inside a house while the family slept. Which section covers theft in a dwelling house?
+    gold: ['BNS §305']
+  - id: d004
+    basis: title
+    question: A domestic worker took cash belonging to the employer from the employer's cupboard. Which section covers theft by a servant of the master's property?
+    gold: ['BNS §306']
+  - id: d005
+    basis: title
+    question: The accused threatened to publish photos unless the victim paid money. Which offence covers putting a person in fear to obtain property?
+    gold: ['BNS §308']
+  - id: d006
+    basis: title
+    question: Three people stopped a cyclist at knifepoint and took his wallet. Which offence covers robbery?
+    gold: ['BNS §309']
+  - id: d007
+    basis: title
+    question: A buyer paid for a car through a fake online listing and never received it. Which section deals with cheating?
+    gold: ['BNS §318']
+  - id: d008
+    basis: title
+    question: The accused pretended to be a bank officer on a call to get OTPs. Which section covers cheating by pretending to be someone else?
+    gold: ['BNS §319']
+  - id: d009
+    basis: title
+    question: A trustee of society funds spent the money on himself. Which offence covers dishonest misuse of property entrusted to a person?
+    gold: ['BNS §316']
+  - id: d010
+    basis: title
+    question: A shopkeeper bought mobile phones he knew had been stolen. Which section defines stolen property?
+    gold: ['BNS §317']
+  - id: d011
+    basis: title
+    question: Someone found a lost wallet and kept the money for himself. Which section covers dishonestly misappropriating property?
+    gold: ['BNS §314']
+  - id: d012
+    basis: title
+    question: The accused made a fake sale deed with a forged signature. Which section covers making a false document?
+    gold: ['BNS §335']
+  - id: d013
+    basis: title
+    question: An edited PDF of a bank statement was submitted as if it were genuine. Which section covers using a forged document or electronic record as genuine?
+    gold: ['BNS §340']
+  - id: d014
+    basis: title
+    question: After the incident, the accused deleted the CCTV footage so it could not be produced in court. Which section covers destroying an electronic record to prevent its production as evidence?
+    gold: ['BNS §241']
+  - id: d015
+    basis: title
+    question: A relative hid the weapon used in the crime to protect the accused. Which section covers causing evidence of an offence to disappear?
+    gold: ['BNS §238']
+  - id: d016
+    basis: title
+    question: A person gave the police false information about who committed the offence. Which section covers giving false information about an offence?
+    gold: ['BNS §240']
+  - id: d017
+    basis: title
+    question: A witness was threatened so that he would give false evidence in court. Which section covers threatening a person to give false evidence?
+    gold: ['BNS §232']
+  - id: d018
+    basis: title
+    question: Someone broke a window and damaged the shop's equipment out of anger. Which offence covers mischief?
+    gold: ['BNS §324']
+  - id: d019
+    basis: title
+    question: The accused entered a house at night by breaking the lock. Which section covers house-trespass and house-breaking?
+    gold: ['BNS §330']
+  - id: d020
+    basis: title
+    question: A gang runs a continuing racket of extortion and vehicle theft. Which section deals with organised crime?
+    gold: ['BNS §111']
+  # --- BNSS (procedure) -------------------------------------------------------------------------------------------
+  - id: d021
+    basis: title
+    question: A complainant walks into the police station to report a cognizable offence. Which section deals with recording that information?
+    gold: ['BNSS §173']
+  - id: d022
+    basis: title
+    question: The team searched a godown and seized goods. Which section requires the search and seizure to be recorded on audio-video?
+    gold: ['BNSS §105']
+  - id: d023
+    basis: title
+    question: During an investigation the officer seized a laptop suspected to be connected to the offence. Which section gives police the power to seize property?
+    gold: ['BNSS §106']
+  - id: d024
+    basis: title
+    question: After seizing property, what procedure must the police follow? Which section covers police procedure upon seizure of property?
+    gold: ['BNSS §503']
+  - id: d025
+    basis: title
+    question: The investigating officer wants to question witnesses who know the facts of the case. Which section covers examination of witnesses by the police?
+    gold: ['BNSS §180']
+  - id: d026
+    basis: title
+    question: The accused wants to make a confession before a Magistrate. Which section covers recording confessions and statements?
+    gold: ['BNSS §183']
+  - id: d027
+    basis: title
+    question: The officer in charge believes something needed for the investigation is in a house and searches it himself. Which section covers search by a police officer?
+    gold: ['BNSS §185']
+  - id: d028
+    basis: title
+    question: The investigation will not finish within twenty-four hours of arrest. Which section sets the procedure?
+    gold: ['BNSS §187']
+  - id: d029
+    basis: title
+    question: Which section requires the investigating officer to keep a diary of the proceedings in the investigation?
+    gold: ['BNSS §192']
+  - id: d030
+    basis: title
+    question: The investigation is complete and the officer must send a report to the Magistrate. Which section covers this final report?
+    gold: ['BNSS §193']
+  - id: d031
+    basis: title
+    question: In which situations may the police arrest someone without a warrant?
+    gold: ['BNSS §35']
+  - id: d032
+    basis: title
+    question: An arrested person must be told why they were arrested and whether they can get bail. Which section says so?
+    gold: ['BNSS §47']
+  - id: d033
+    basis: title
+    question: Who must the arresting officer inform about the arrest, such as a relative or friend of the arrested person?
+    gold: ['BNSS §48']
+  - id: d034
+    basis: title
+    question: The police want a doctor to examine the accused for evidence of the offence. Which section allows a medical examination of the accused at police request?
+    gold: ['BNSS §51']
+  - id: d035
+    basis: title
+    question: How long may an arrested person be held before being produced before a Magistrate?
+    gold: ['BNSS §58']
+  - id: d036
+    basis: title
+    question: The court needs a phone's records produced by the service provider. Which section covers a summons to produce a document or other thing?
+    gold: ['BNSS §94']
+  - id: d037
+    basis: title
+    question: Stolen goods and forged documents are believed to be kept at a shop. Which section covers searching a place suspected to contain them?
+    gold: ['BNSS §97']
+  - id: d038
+    basis: title
+    question: The FSL's scientific expert report is to be used at trial without calling the expert. Which section covers reports of certain Government scientific experts?
+    gold: ['BNSS §329']
+  - id: d039
+    basis: title
+    question: The Magistrate wants the accused to give specimen signatures and handwriting for comparison. Which section allows this?
+    gold: ['BNSS §349']
+  - id: d040
+    basis: title
+    question: Which section provides a witness protection scheme?
+    gold: ['BNSS §398']
+  # --- BSA (evidence) ---------------------------------------------------------------------------------------------
+  - id: d041
+    basis: title
+    question: A WhatsApp chat exported from a phone is to be produced in court. Which section deals with the admissibility of electronic records?
+    gold: ['BSA §63']
+  - id: d042
+    basis: title
+    question: Which section has special provisions on evidence relating to electronic records?
+    gold: ['BSA §62']
+  - id: d043
+    basis: title
+    question: Is a file on a pen drive treated as a document? Which section deals with electronic or digital records?
+    gold: ['BSA §61']
+  - id: d044
+    basis: title
+    question: The accused confessed to the investigating officer. Which section deals with confessions to a police officer?
+    gold: ['BSA §23']
+  - id: d045
+    basis: title
+    question: The accused says he confessed only because he was promised he would be released. Which section makes a confession caused by inducement or threat irrelevant?
+    gold: ['BSA §22']
+  - id: d046
+    basis: title
+    question: A forensic examiner's opinion on a seized hard disk is to be relied on. Which section covers opinions of experts?
+    gold: ['BSA §39']
+  - id: d047
+    basis: title
+    question: A handwriting expert compares a disputed signature. Which section makes opinions on handwriting and signature relevant?
+    gold: ['BSA §41']
+  - id: d048
+    basis: title
+    question: The original register is produced in court. Which section defines primary evidence?
+    gold: ['BSA §57']
+  - id: d049
+    basis: title
+    question: Only a photocopy of the agreement is available. Which section defines secondary evidence?
+    gold: ['BSA §58']
+  - id: d050
+    basis: title
+    question: In which cases can secondary evidence of a document be given instead of the original?
+    gold: ['BSA §60']
+  - id: d051
+    basis: title
+    question: A digitally signed contract is disputed. Which section covers proof of an electronic signature?
+    gold: ['BSA §66']
+  - id: d052
+    basis: title
+    question: What may a court presume about an email received in the ordinary course? Which section covers presumptions about electronic messages?
+    gold: ['BSA §90']
+  - id: d053
+    basis: title
+    question: An electronic record has been in proper custody for more than five years. Which section allows a presumption about it?
+    gold: ['BSA §93']
+  - id: d054
+    basis: title
+    question: A witness cannot speak but can write and use signs. Which section covers a witness unable to communicate verbally?
+    gold: ['BSA §125']
+  - id: d055
+    basis: title
+    question: Which section says how a witness's credit may be impeached?
+    gold: ['BSA §158']
+  # --- old → new mapping (NCRB correspondence table as ingested) -------------------------------------------------
+  - id: d056
+    basis: mapping
+    question: An older chargesheet cites IPC section 379 for theft. Which BNS section corresponds to it?
+    gold: ['BNS §303']
+  - id: d057
+    basis: mapping
+    question: The FIR draft refers to IPC section 420 for cheating. Which BNS section corresponds to it?
+    gold: ['BNS §318']
+  - id: d058
+    basis: mapping
+    question: A certificate was prepared under section 65B of the Indian Evidence Act. Which BSA section corresponds to it?
+    gold: ['BSA §63']
+  - id: d059
+    basis: mapping
+    question: The old manual refers to CrPC section 154 for recording an FIR. Which BNSS section corresponds to it?
+    gold: ['BNSS §173']
+  - id: d060
+    basis: mapping
+    question: Witness statements used to be recorded under CrPC section 161. Which BNSS section corresponds to it?
+    gold: ['BNSS §180']
