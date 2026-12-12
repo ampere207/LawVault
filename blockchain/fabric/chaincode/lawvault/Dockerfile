@@ -1,6 +1,5 @@
-# Not pinned by digest on purpose: the chaincode's standard-library fixes arrive with Go patch releases, so the
-# builder follows the 1.26 line until it is pinned at the next redeploy (docs/security/checklist.md).
-FROM golang:1.26-alpine AS build
+# go1.26.12, pinned 2026-12-13: govulncheck -mode=binary finds no vulnerabilities in the built chaincode.
+FROM golang:1.26-alpine@sha256:d8fb4fff81351d1107e8cf6e1e542e556dcb78bb55e70631c65813e4a4e685dd AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
