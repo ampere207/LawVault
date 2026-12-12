@@ -426,6 +426,7 @@ export class EvidenceService {
     return {
       stream: asked ? sliceStream(opened.stream, asked) : opened.stream,
       range: asked,
+      watermark: ev.sensitivity === 'NORMAL' ? null : await this.watermark(actor, meta),
       mimeType: ev.mimeType,
       size,
       etag,
@@ -433,6 +434,24 @@ export class EvidenceService {
       servedFrom: opened.served.backend,
       filename: ev.originalFilename,
     };
+  }
+
+  /**
+   * Viewer watermark for RESTRICTED/SEALED previews (spec §11.5): name, username, the server's access time and the
+   * request reference that ties it to the audit record. Shown over the preview by the clients; it attributes a
+   * screenshot, it cannot stop someone copying bytes they were allowed to receive.
+   */
+  private async watermark(actor: Actor, meta: Meta) {
+    const u = await this.db.user.findUnique({
+      where: { id: actor.userId },
+      select: { name: true, username: true },
+    });
+    const at = new Date().toISOString().slice(0, 16).replace('T', ' ');
+    return [
+      u ? `${u.name} (${u.username})` : actor.userId,
+      `${at} UTC`,
+      `ref ${meta.requestId ?? '-'}`,
+    ].join(' · ');
   }
 
   /**

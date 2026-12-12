@@ -49,6 +49,8 @@ export class EvidenceController {
       header: header('range'),
       ifRange: header('if-range'),
     });
+    // Percent-encoded: header values are ASCII, names need not be.
+    if (c.watermark) void reply.header('x-lv-watermark', encodeURIComponent(c.watermark));
     if (c.range)
       void reply
         .status(206)

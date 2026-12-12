@@ -944,9 +944,30 @@ describe('approvals, legal hold and disposition (P3.1)', () => {
     expect(blocked.statusCode).toBe(403);
     expect(blocked.json()).toMatchObject({ code: 'APPROVAL_REQUIRED' });
     await approved('meera.investigator', id, 'SEALED_ACCESS');
-    expect((await call('meera.investigator', 'GET', `/evidence/${id}/content`)).statusCode).toBe(
-      200,
+    const opened = await call('meera.investigator', 'GET', `/evidence/${id}/content`);
+    expect(opened.statusCode).toBe(200);
+    // Sealed previews carry the viewer's watermark (server time); the bytes themselves stay exact.
+    expect(sha(opened.rawPayload)).toBe(sha(bytes));
+    const mark = decodeURIComponent(String(opened.headers['x-lv-watermark']));
+    const viewer = await env.db.user.findUniqueOrThrow({
+      where: { username: 'meera.investigator' },
+    });
+    expect(mark).toContain(viewer.name);
+    expect(mark).toContain('meera.investigator');
+    expect(mark).toMatch(/\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC/);
+    expect(mark).toContain(String(opened.headers['x-request-id']));
+  });
+
+  it('normal items carry no watermark', async () => {
+    const c = await createCase();
+    const done = await upload('meera.investigator', c.id, randomBytes(100));
+    const r = await call(
+      'meera.investigator',
+      'GET',
+      `/evidence/${required(done.evidenceId, 'id')}/content`,
     );
+    expect(r.statusCode).toBe(200);
+    expect(r.headers['x-lv-watermark']).toBeUndefined();
   });
 });
 

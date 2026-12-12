@@ -425,7 +425,7 @@ export const getGetEvidenceContentUrl = (id: string) => {
 };
 
 /**
- * @summary Decrypted original bytes. Served only after the stored copy fully verifies (primary, else replica); X-Evidence-Sha256 carries the registered fingerprint for client-side re-hashing (of the whole file). A single `Range: bytes=…` is answered with 206 and Content-Range after the same full verification (If-Range with the ETag is honoured; other range forms get the whole file); a start past the end is 416.
+ * @summary Decrypted original bytes. Served only after the stored copy fully verifies (primary, else replica); X-Evidence-Sha256 carries the registered fingerprint for client-side re-hashing (of the whole file). A single `Range: bytes=…` is answered with 206 and Content-Range after the same full verification (If-Range with the ETag is honoured; other range forms get the whole file); a start past the end is 416. RESTRICTED/SEALED items carry X-LV-Watermark (percent-encoded viewer name, username, server time and request reference) for the client to show over the preview.
  */
 export const getEvidenceContent = async (
   id: string,
@@ -473,7 +473,7 @@ export type GetEvidenceContentQueryResult = NonNullable<
 >;
 export type GetEvidenceContentQueryError = Problem;
 
-/** @summary Decrypted original bytes. Served only after the stored copy fully verifies (primary, else replica); X-Evidence-Sha256 carries the registered fingerprint for client-side re-hashing (of the whole file). A single `Range: bytes=…` is answered with 206 and Content-Range after the same full verification (If-Range with the ETag is honoured; other range forms get the whole file); a start past the end is 416. */
+/** @summary Decrypted original bytes. Served only after the stored copy fully verifies (primary, else replica); X-Evidence-Sha256 carries the registered fingerprint for client-side re-hashing (of the whole file). A single `Range: bytes=…` is answered with 206 and Content-Range after the same full verification (If-Range with the ETag is honoured; other range forms get the whole file); a start past the end is 416. RESTRICTED/SEALED items carry X-LV-Watermark (percent-encoded viewer name, username, server time and request reference) for the client to show over the preview. */
 export function useGetEvidenceContent<
   TData = Awaited<ReturnType<typeof getEvidenceContent>>,
   TError = Problem,
@@ -493,7 +493,7 @@ export function useGetEvidenceContent<
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Decrypted original bytes. Served only after the stored copy fully verifies (primary, else replica); X-Evidence-Sha256 carries the registered fingerprint for client-side re-hashing (of the whole file). A single `Range: bytes=…` is answered with 206 and Content-Range after the same full verification (If-Range with the ETag is honoured; other range forms get the whole file); a start past the end is 416. */
+/** @summary Decrypted original bytes. Served only after the stored copy fully verifies (primary, else replica); X-Evidence-Sha256 carries the registered fingerprint for client-side re-hashing (of the whole file). A single `Range: bytes=…` is answered with 206 and Content-Range after the same full verification (If-Range with the ETag is honoured; other range forms get the whole file); a start past the end is 416. RESTRICTED/SEALED items carry X-LV-Watermark (percent-encoded viewer name, username, server time and request reference) for the client to show over the preview. */
 export function useGetEvidenceContent<
   TData = Awaited<ReturnType<typeof getEvidenceContent>>,
   TError = Problem,
@@ -515,7 +515,7 @@ export function useGetEvidenceContent<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Decrypted original bytes. Served only after the stored copy fully verifies (primary, else replica); X-Evidence-Sha256 carries the registered fingerprint for client-side re-hashing (of the whole file). A single `Range: bytes=…` is answered with 206 and Content-Range after the same full verification (If-Range with the ETag is honoured; other range forms get the whole file); a start past the end is 416. */
+/** @summary Decrypted original bytes. Served only after the stored copy fully verifies (primary, else replica); X-Evidence-Sha256 carries the registered fingerprint for client-side re-hashing (of the whole file). A single `Range: bytes=…` is answered with 206 and Content-Range after the same full verification (If-Range with the ETag is honoured; other range forms get the whole file); a start past the end is 416. RESTRICTED/SEALED items carry X-LV-Watermark (percent-encoded viewer name, username, server time and request reference) for the client to show over the preview. */
 export function useGetEvidenceContent<
   TData = Awaited<ReturnType<typeof getEvidenceContent>>,
   TError = Problem,
@@ -527,7 +527,7 @@ export function useGetEvidenceContent<
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-/** @summary Decrypted original bytes. Served only after the stored copy fully verifies (primary, else replica); X-Evidence-Sha256 carries the registered fingerprint for client-side re-hashing (of the whole file). A single `Range: bytes=…` is answered with 206 and Content-Range after the same full verification (If-Range with the ETag is honoured; other range forms get the whole file); a start past the end is 416. */
+/** @summary Decrypted original bytes. Served only after the stored copy fully verifies (primary, else replica); X-Evidence-Sha256 carries the registered fingerprint for client-side re-hashing (of the whole file). A single `Range: bytes=…` is answered with 206 and Content-Range after the same full verification (If-Range with the ETag is honoured; other range forms get the whole file); a start past the end is 416. RESTRICTED/SEALED items carry X-LV-Watermark (percent-encoded viewer name, username, server time and request reference) for the client to show over the preview. */
 export function useGetEvidenceContent<
   TData = Awaited<ReturnType<typeof getEvidenceContent>>,
   TError = Problem,

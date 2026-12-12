@@ -203,7 +203,9 @@ export const evidenceRoutes = {
       'Decrypted original bytes. Served only after the stored copy fully verifies (primary, else replica); ' +
       'X-Evidence-Sha256 carries the registered fingerprint for client-side re-hashing (of the whole file). ' +
       'A single `Range: bytes=…` is answered with 206 and Content-Range after the same full verification ' +
-      '(If-Range with the ETag is honoured; other range forms get the whole file); a start past the end is 416.',
+      '(If-Range with the ETag is honoured; other range forms get the whole file); a start past the end is 416. ' +
+      'RESTRICTED/SEALED items carry X-LV-Watermark (percent-encoded viewer name, username, server time and ' +
+      'request reference) for the client to show over the preview.',
     tags: ['evidence'],
     auth: true,
     params: IdParams,
