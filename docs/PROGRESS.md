@@ -11,9 +11,10 @@
   2026-12-12). P3.5 Dossier, P3.6 Public anchoring and P3.7 Resilience monitor done 2026-12-08. Phase 3
   milestones done apart from E8. **Phase 4** started 2026-12-08: P4.1 Copilot done (E9: 0 isolation failures with
   both the extractive engine and local qwen2.5:3b). P4.2 Insider-threat alerts done 2026-12-12 (`make
-sim-insider`). P4.3: E4, E5 and E6 done 2026-12-12. P4.4 hardening, review, demo script and `make demo` done 2026-12-12; P4.4 acceptance waits on the
-  Android run of the §3.4 journeys. Next: E7 (on-phone timing), E8 (gold questions) and that phone run, which
-  need the user.
+sim-insider`). P4.3: E4, E5 and E6 done 2026-12-12. P4.4 hardening, review, demo script and `make demo` done 2026-12-12; the Android phone runs (§3.4
+  journeys, E7 airplane-mode/force-stop check, on-device APK) were done by the maintainer (reported
+  2026-12-12), so P4.4 is accepted. **iOS is out of scope** (maintainer decision 2026-12-12). Next: E8 (gold
+  questions), the chaincode redeploy, and the open decisions listed under Blockers.
 - **Process (2026-12-03, maintainer request):** speed first — only this file is kept current; full test suites run at the end of each phase, typecheck before each commit.
 - **Branch:** `main` (no feature branches)
 - **Handoff:** see `docs/HANDOFF.md` for the detailed done/left list and known issues.
@@ -127,6 +128,8 @@ laptop so far: do a full dry run the day before.
 
 ## Blockers / open items
 
+- **iOS dropped (maintainer decision 2026-12-12):** no App Attest, no Swift plugin build, no iOS background sync.
+  Notes below that mention iOS are kept for history only.
 - ~~Dev Vault in `-dev` mode loses case keys on restart~~ — **fixed 2026-12-12** (file storage + unseal on
   start, see the session log). Items encrypted before the switch stay unreadable (`KEY_UNAVAILABLE`); run
   `make demo` for fresh items. Keep `infra/.data/vault/unseal.env`: losing it locks every case key.
