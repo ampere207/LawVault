@@ -1,6 +1,8 @@
 // Cases list, case workspace and evidence detail (P1.2) with the API mocked at the network layer.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { createHash } from 'node:crypto';
+import { deflateSync } from 'node:zlib';
 
 // Top-bar ledger indicator (P1.8): a fixed, connected status so screenshots stay stable.
 test.beforeEach(async ({ page }) => {
@@ -230,6 +232,87 @@ test('a declared type that does not match the bytes is shown as an observed mism
   await expect(
     page.getByRole('note').filter({ hasText: 'bytes look like image/png' }),
   ).toContainText('kept exactly as received');
+});
+
+/** A small valid PNG (gradient), so the preview renders real pixels under the watermark. */
+function png(w: number, h: number) {
+  const crc = (buf: Buffer) => {
+    let c = ~0;
+    for (const b of buf) {
+      c ^= b;
+      for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1));
+    }
+    return ~c >>> 0;
+  };
+  const chunk = (type: string, data: Buffer) => {
+    const t = Buffer.from(type, 'ascii');
+    const len = Buffer.alloc(4);
+    len.writeUInt32BE(data.length);
+    const sum = Buffer.alloc(4);
+    sum.writeUInt32BE(crc(Buffer.concat([t, data])));
+    return Buffer.concat([len, t, data, sum]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(w, 0);
+  ihdr.writeUInt32BE(h, 4);
+  ihdr.set([8, 2, 0, 0, 0], 8);
+  const rows = Buffer.alloc((w * 3 + 1) * h);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const o = y * (w * 3 + 1) + 1 + x * 3;
+      rows[o] = 40 + Math.round((x / w) * 120);
+      rows[o + 1] = 60 + Math.round((y / h) * 100);
+      rows[o + 2] = 90;
+    }
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', ihdr),
+    chunk('IDAT', deflateSync(rows)),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
+test('a sealed image preview carries the viewer watermark from the server', async ({ page }) => {
+  const bytes = png(480, 300);
+  const sha256 = createHash('sha256').update(bytes).digest('hex');
+  const mark = 'Meera Iyer (meera.investigator) · 2026-12-12 09:30 UTC · ref req-7f3a';
+  await signedIn(page);
+  await page.route(`**/api/v1/evidence/${EV_ID}`, (r) =>
+    r.fulfill({
+      json: {
+        ...EV_DETAIL,
+        sensitivity: 'SEALED',
+        mediaType: 'IMAGE',
+        mimeType: 'image/png',
+        sizeBytes: bytes.length,
+        sha256,
+      },
+    }),
+  );
+  await page.route(`**/api/v1/evidence/${EV_ID}/content`, (r) =>
+    r.fulfill({
+      status: 200,
+      body: bytes,
+      headers: {
+        'content-type': 'image/png',
+        'x-evidence-sha256': sha256,
+        'x-served-from': 'IPFS',
+        'x-lv-watermark': encodeURIComponent(mark),
+      },
+    }),
+  );
+  await page.goto(`${APP}/evidence/${EV_ID}`);
+  await page.getByRole('button', { name: /View and verify/ }).click();
+  await expect(page.getByText(/Sealed item: the preview is marked/)).toContainText(mark);
+  const overlay = page.getByTestId('watermark');
+  await expect(overlay).toBeVisible();
+  await expect(overlay).toContainText(mark);
+  const r = await new AxeBuilder({ page }).analyze();
+  expect(r.violations.map((v) => v.id)).toEqual([]);
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.getByRole('img', { name: EV_DETAIL.title }).locator('..')).toHaveScreenshot(
+    'sealed-watermark.png',
+  );
 });
 
 test('custody chain shows ledger events, the pending transfer and a ledger receipt', async ({

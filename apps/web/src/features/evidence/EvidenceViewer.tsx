@@ -18,7 +18,7 @@ type View =
   | { s: 'idle' }
   | { s: 'loading'; fraction: number }
   | { s: 'hashing'; fraction: number }
-  | { s: 'verified'; url: string; servedFrom: string | null }
+  | { s: 'verified'; url: string; servedFrom: string | null; watermark: string | null }
   | { s: 'mismatch'; computed: string }
   | { s: 'error'; message: string };
 
@@ -72,7 +72,12 @@ export function EvidenceViewer({ evidence }: { evidence: EvidenceDetail }) {
       if (!ok) return setView({ s: 'mismatch', computed });
       const url = URL.createObjectURL(new Blob([blob], { type: evidence.mimeType }));
       urlRef.current = url;
-      setView({ s: 'verified', url, servedFrom: res.headers.get('x-served-from') });
+      setView({
+        s: 'verified',
+        url,
+        servedFrom: res.headers.get('x-served-from'),
+        watermark: readWatermark(res.headers.get('x-lv-watermark')),
+      });
     } catch (e) {
       setView({ s: 'error', message: errorMessage(e) });
     } finally {
@@ -141,10 +146,56 @@ export function EvidenceViewer({ evidence }: { evidence: EvidenceDetail }) {
                 : ''}
             </span>
           </div>
-          <Preview kind={evidence.mediaType} url={view.url} title={evidence.title} />
+          {view.watermark ? (
+            <>
+              <p className="text-body-s text-text-secondary">
+                {evidence.sensitivity === 'SEALED' ? 'Sealed' : 'Restricted'} item: the preview is
+                marked with your name and the time of access ({view.watermark}).
+              </p>
+              <div className="relative">
+                <Preview kind={evidence.mediaType} url={view.url} title={evidence.title} />
+                <Watermark text={view.watermark} />
+              </div>
+            </>
+          ) : (
+            <Preview kind={evidence.mediaType} url={view.url} title={evidence.title} />
+          )}
         </div>
       );
   }
+}
+
+/** The server's watermark text; null when absent or not decodable (then nothing is drawn, nothing guessed). */
+export function readWatermark(header: string | null): string | null {
+  if (!header) return null;
+  try {
+    return decodeURIComponent(header);
+  } catch {
+    return null;
+  }
+}
+
+/** Tiled, rotated viewer mark over the preview. It lets clicks through so media controls keep working. */
+function Watermark({ text }: { text: string }) {
+  return (
+    <div
+      aria-hidden
+      data-testid="watermark"
+      className="pointer-events-none absolute inset-0 overflow-hidden rounded-card select-none"
+    >
+      <div className="absolute -inset-1/2 flex -rotate-[24deg] flex-col justify-center gap-16">
+        {Array.from({ length: 10 }, (_, row) => (
+          <p
+            key={row}
+            className="font-mono text-mono whitespace-pre text-text-primary opacity-30 [text-shadow:0_0_2px_var(--lv-color-bg-base)]"
+            style={{ paddingLeft: `${(row % 2) * 8}rem` }}
+          >
+            {Array.from({ length: 6 }, () => text).join('      ')}
+          </p>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 function Panel({ children }: { children: React.ReactNode }) {

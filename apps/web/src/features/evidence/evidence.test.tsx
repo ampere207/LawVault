@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installApiAuth, useSession } from '@/features/auth/session';
 import { AUTH_USER } from '@/test-utils/api';
-import { EvidenceViewer } from './EvidenceViewer';
+import { EvidenceViewer, readWatermark } from './EvidenceViewer';
 import { runUpload, type UploadDeps, type UploadProgress } from './upload';
 
 const CASE_ID = '0193a1b2-0000-7000-8000-00000000c001';
@@ -185,17 +185,42 @@ describe('EvidenceViewer', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  const serve = (bytes: Uint8Array, sha: string) =>
+  const serve = (bytes: Uint8Array, sha: string, extra: Record<string, string> = {}) =>
     vi.stubGlobal(
       'fetch',
       vi.fn(
         async () =>
           new Response(bytes as unknown as BodyInit, {
             status: 200,
-            headers: { 'x-evidence-sha256': sha, 'x-served-from': 'IPFS' },
+            headers: { 'x-evidence-sha256': sha, 'x-served-from': 'IPFS', ...extra },
           }),
       ),
     );
+
+  it('marks a sealed preview with the server’s viewer watermark', async () => {
+    const e = await evidence({ sensitivity: 'SEALED', mediaType: 'IMAGE', mimeType: 'image/png' });
+    const mark = 'Meera Iyer (meera.investigator) · 2026-12-12 09:30 UTC · ref req-1';
+    serve(BYTES, e.sha256, { 'x-lv-watermark': encodeURIComponent(mark) });
+    const user = wrap(<EvidenceViewer evidence={e} />);
+    await user.click(screen.getByRole('button', { name: /View and verify/ }));
+    expect(await screen.findByText(/Sealed item: the preview is marked/)).toHaveTextContent(mark);
+    const overlay = screen.getByTestId('watermark');
+    expect(overlay).toHaveAttribute('aria-hidden');
+    expect(overlay.textContent).toContain(mark);
+    expect(screen.getByRole('img', { name: 'Statement' })).toBeInTheDocument();
+  });
+
+  it('draws no watermark without the header, and none from an undecodable one', async () => {
+    expect(readWatermark(null)).toBeNull();
+    expect(readWatermark('%E0%A4%A')).toBeNull();
+    expect(readWatermark(encodeURIComponent('ಮೀರಾ · ref 1'))).toBe('ಮೀರಾ · ref 1');
+    const e = await evidence({ mediaType: 'IMAGE', mimeType: 'image/png' });
+    serve(BYTES, e.sha256);
+    const user = wrap(<EvidenceViewer evidence={e} />);
+    await user.click(screen.getByRole('button', { name: /View and verify/ }));
+    await screen.findByRole('img', { name: 'Statement' });
+    expect(screen.queryByTestId('watermark')).not.toBeInTheDocument();
+  });
 
   it('re-hashes the received bytes in the browser and shows the Verified seal when they match', async () => {
     const e = await evidence();
