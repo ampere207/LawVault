@@ -26,7 +26,7 @@ x-peer-env: &peer-env
   CORE_PEER_GATEWAY_ENABLED: 'true'
 
 x-couch: &couch
-  image: couchdb:3.4@sha256:d9b6609989f1d47822e84005946cecc2fd49e4be5e4f35da960d4379f6c60de0
+  image: couchdb:3.5@sha256:0ba6b4b8dd823232185fa2c7de04634b925be62f97c9b7cbece7dd9119470e17
   restart: unless-stopped
   environment:
     COUCHDB_USER: admin
