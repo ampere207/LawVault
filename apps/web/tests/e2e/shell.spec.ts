@@ -72,7 +72,19 @@ const USERS = [
 ];
 
 /** A valid refresh cookie, as the API would answer it. */
+/** Anything a test does not mock answers 404, so no request reaches a live API (registered first: later routes win). */
+async function isolated(page: Page) {
+  await page.route('**/api/v1/**', (r) =>
+    r.fulfill({
+      status: 404,
+      contentType: 'application/problem+json',
+      json: { type: 'about:blank', title: 'Not found', status: 404, code: 'NOT_FOUND' },
+    }),
+  );
+}
+
 async function signedIn(page: Page, roles = ADMIN.roles) {
+  await isolated(page);
   await page.route('**/api/v1/auth/refresh', (r) =>
     r.fulfill({ json: { accessToken: 'e2e', expiresIn: 900, user: { ...ADMIN, roles } } }),
   );
@@ -81,6 +93,7 @@ async function signedIn(page: Page, roles = ADMIN.roles) {
 
 /** No session: the refresh is rejected. */
 async function signedOut(page: Page) {
+  await isolated(page);
   await page.route('**/api/v1/auth/refresh', (r) =>
     r.fulfill({
       status: 401,
@@ -181,7 +194,8 @@ for (const path of ['/', '/login', '/admin']) {
     if (path === '/login') await signedOut(page);
     else await signedIn(page);
     await page.goto(`${APP}${path}`);
-    await page.waitForLoadState('networkidle');
+    // Wait for the rendered page, not network idle: the workspace polls (ledger status, alerts).
+    await expect(page.getByRole('heading').first()).toBeVisible();
     const axe = await new AxeBuilder({ page }).analyze();
     const serious = axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
     expect(
