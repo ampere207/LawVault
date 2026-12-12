@@ -42,7 +42,7 @@ day. Each step ends with its tests, PROGRESS entry and commit; full suites befor
 3. Create one approval with a stricter policy on real Fabric, check the ledger stores it, then put the policy
    back.
 
-**Step 2: Android attestation roots (M)**
+**Step 2: Android attestation roots (M)** — done 2026-12-13 (see session log)
 
 - Fetch Google's published root certificates from the primary source, and record the URL and fetch date.
 - Pin them in config, then check each device chain up to a pinned root.
@@ -251,9 +251,8 @@ laptop so far: do a full dry run the day before.
   retention period needs a legal decision before production.
 - Evidence content: HTTP Range supported since 2026-12-12; no GC for orphaned IPFS/S3 objects of failed
   finalizes; FSL / court access to evidence waits for P1.4 custody transfers (`sharedWithActor` is false).
-- P2.1 open items: Android attestation chains are stored and checked for internal consistency (leaf = enrolled
-  key, each cert signed by the next) but **not against Google's attestation roots** — spec marks those roots
-  `[VERIFY current Google roots]`; they need to be fetched from Google's published list, not filled from memory.
+- P2.1 open items: Android attestation chains are checked against Google's pinned attestation roots and its
+  revocation list since 2026-12-13; the attestation extension (challenge, attested security level) is not parsed yet.
   iOS sends no attestation (App Attest not used). Software keys are accepted outside production only. The Swift
   plugin is written but not compiled (no Mac); the Kotlin plugin builds with the APK. Captures carry no location
   yet (`location: NONE`, listed in `missingFields`) — GPS comes with P2.2 (done). An expired signed upload is now
@@ -284,6 +283,54 @@ correlation-train` once per machine before `make ai-worker`.
   (`PG_HOST_PORT`, `REDIS_HOST_PORT`).
 
 ## Session log
+
+### 2026-12-13 — Open work plan step 2: Android attestation roots pinned
+
+- **Source** (spec §12.1 `[VERIFY current Google roots]`, now answered from the primary source):
+  - Google's guidance page, https://developer.android.com/privacy-and-security/security-key-attestation, names
+    https://android.googleapis.com/attestation/root as the list of valid roots.
+  - Fetched 2026-12-12 (UTC); it returned two roots:
+    - the RSA-4096 root `serialNumber=f92009e853b6b045`, SHA-256 `CE:DB:1C:B6:…:0D:FC`;
+    - `Key Attestation CA1`, P-384, SHA-256 `6D:9D:B4:CE:…:BC:C0`. Google says this root signs chains from
+      1 Feb 2026.
+  - The list is identical to `roots.json` in Google's `android/keyattestation` library (commit 32cdbd8).
+  - The roots are pinned in `apps/api/src/modules/capture/attestation/google-roots.json`, with the source URL, the
+    fetch time and each fingerprint. The fingerprints are checked on load.
+- **Enrolment check** (`attestation.ts`). The chain must:
+  - certify the device key, and link certificate by certificate;
+  - end in a pinned root;
+  - have no certificate that Google lists as REVOKED or SUSPENDED. The status list comes from
+    https://android.googleapis.com/attestation/status, keyed by the serial in lowercase hex. It is cached per its
+    Cache-Control, at most a day.
+- **Validity follows Google's advice.** Chains to the RSA root are trusted whatever their validity, because of old
+  factory keys. Chains to the newer root must be within validity above the leaf (the leaf's 1970–2048 validity is
+  fixed by design). Google's 2026 test chain shows why: its remotely provisioned intermediates lived two weeks
+  (7–21 Nov 2026).
+- **States.** Each device records `attestationState`: ROOT_VERIFIED, UNKNOWN_ROOT or NO_CHAIN (new column,
+  migration `20261221090000_attestation_state`).
+  - In production an Android device must be ROOT_VERIFIED. Outside production, UNKNOWN_ROOT is kept and shown.
+  - If the status list can't be read, the note says "revocation was not checked", never "not revoked".
+- **Older devices.** Devices enrolled before the roots were pinned are judged once at API start-up. A chain that
+  fails then is logged for a supervisor and left unjudged: it is not marked verified and not auto-revoked. The
+  live DB had no Android chains (only dev software keys, now NO_CHAIN).
+- **Web.** The Devices table shows the state under the key type (Google root verified / Root not recognised /
+  No attestation / Not checked yet). The generated clients are regenerated.
+- **Tests.** Three real chains from Google's test data (Apache-2.0, in `test/fixtures/attestation` with the
+  licence): a factory key, a remotely provisioned key and the 2026 CA1 chain.
+  - Refusals tested: a spliced chain, a different key, revoked and suspended certificates, expiry, an unreadable
+    certificate, and a consistent chain to an unknown root.
+  - The status-list cache and failure cases are tested.
+  - Enrolment e2e: ROOT_VERIFIED on the device and in the ledger summary; a forged chain is refused and audited;
+    the re-check runs once.
+- **Live.** Inside the API container, Google's revocation list was read (1,875 entries) and the real chain
+  verified to the RSA root with no certificate listed.
+- **Fixed during the deploy:** `make up` starts the API before it migrates, so the first start-up re-check hit the
+  missing column. The re-check now catches and logs its errors and runs again on the next start.
+- **Still not checked:** the attestation extension itself (the challenge = enrolment code, the attested security
+  level, verified boot state). That needs ASN.1 parsing of the KeyDescription extension. The maintainer's phone
+  must be re-enrolled to show ROOT_VERIFIED on the live stack.
+- **Refresh.** The pinned roots need a refresh when Google publishes a new root: re-fetch from the source URL,
+  never edit by hand.
 
 ### 2026-12-13 — Open work plan step 1: chaincode redeploy and live checks
 
