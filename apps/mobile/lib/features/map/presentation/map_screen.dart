@@ -7,6 +7,7 @@ import 'package:lawvault_api/lawvault_api.dart';
 import 'package:lawvault_mobile/core/design_system/components/empty_state.dart';
 import 'package:lawvault_mobile/core/design_system/lv_theme.dart';
 import 'package:lawvault_mobile/core/design_system/tokens/lv_tokens.g.dart';
+import 'package:lawvault_mobile/core/l10n.dart';
 import 'package:lawvault_mobile/core/widgets/screen_header.dart';
 import 'package:lawvault_mobile/features/queue/application/queue_providers.dart';
 import 'package:lawvault_mobile/features/queue/data/queue_db.dart';
@@ -52,6 +53,7 @@ class MapScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final lv = context.lv;
+    final l = context.l10n;
     final tasks = ref.watch(myTasksProvider).value?.tasks ?? const <Task>[];
     final captures = ref.watch(queueItemsProvider).value ?? const <Capture>[];
     final places = [for (final c in captures) ?capturePlace(c)];
@@ -65,16 +67,13 @@ class MapScreen extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const ScreenHeader(eyebrow: 'Field', title: 'Map'),
+        ScreenHeader(eyebrow: l.fieldEyebrow, title: l.navMap),
         if (points.isEmpty)
-          const Expanded(
+          Expanded(
             child: EmptyState(
               icon: LucideIcons.map,
-              title: 'Nothing to show yet',
-              body:
-                  'Open tasks assigned to you and your own captures with a '
-                  'location appear here. Missing GPS is shown as missing, '
-                  'never guessed.',
+              title: l.mapEmptyTitle,
+              body: l.mapEmptyBody,
             ),
           )
         else
@@ -146,9 +145,8 @@ class MapScreen extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.all(LvSpace.s4),
           child: Text(
-            '${open.length} open task${open.length == 1 ? '' : 's'} · '
-            '${places.length} capture${places.length == 1 ? '' : 's'} placed'
-            '${unplaced > 0 ? ' · $unplaced without location (not placed)' : ''}',
+            '${l.mapOpenTasks(open.length)} · ${l.mapPlaced(places.length)}'
+            '${unplaced > 0 ? ' · ${l.mapUnplaced(unplaced)}' : ''}',
             style: LvType.caption.copyWith(color: lv.textSecondary),
           ),
         ),

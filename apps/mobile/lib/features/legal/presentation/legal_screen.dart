@@ -6,6 +6,8 @@ import 'package:lawvault_api/lawvault_api.dart';
 import 'package:lawvault_mobile/core/design_system/components/empty_state.dart';
 import 'package:lawvault_mobile/core/design_system/lv_theme.dart';
 import 'package:lawvault_mobile/core/design_system/tokens/lv_tokens.g.dart';
+import 'package:lawvault_mobile/core/failure_text.dart';
+import 'package:lawvault_mobile/core/l10n.dart';
 import 'package:lawvault_mobile/features/auth/data/auth_repository.dart';
 import 'package:lawvault_mobile/features/capture/data/capture_repository.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -66,8 +68,9 @@ class _LegalScreenState extends ConsumerState<LegalScreen> {
   @override
   Widget build(BuildContext context) {
     final lv = context.lv;
+    final l = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: const Text('Legal quick reference')),
+      appBar: AppBar(title: Text(l.meLegal)),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -75,9 +78,9 @@ class _LegalScreenState extends ConsumerState<LegalScreen> {
             padding: const EdgeInsets.all(LvSpace.s4),
             child: TextField(
               controller: _c,
-              decoration: const InputDecoration(
-                prefixIcon: Icon(LucideIcons.search),
-                labelText: 'Words or a citation (e.g. BSA 63)',
+              decoration: InputDecoration(
+                prefixIcon: const Icon(LucideIcons.search),
+                labelText: l.legalSearchLabel,
               ),
               onChanged: (v) {
                 _debounce?.cancel();
@@ -91,8 +94,10 @@ class _LegalScreenState extends ConsumerState<LegalScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: LvSpace.s4),
             child: Text(
-              'Quoted from the stored official text. A review aid, not legal '
-              'advice.',
+              // The stored Acts are English; say so rather than imply a translation.
+              l.localeName == 'en'
+                  ? l.legalQuoteNote
+                  : '${l.legalQuoteNote} ${l.legalEnglishText}',
               style: LvType.caption.copyWith(color: lv.textSecondary),
             ),
           ),
@@ -103,19 +108,20 @@ class _LegalScreenState extends ConsumerState<LegalScreen> {
   }
 
   Widget _results() {
+    final l = context.l10n;
     if (_q.length < 2) {
-      return const EmptyState(
+      return EmptyState(
         icon: LucideIcons.scale,
-        title: 'Search the corpus',
-        body: 'Type words describing the facts, or a section number.',
+        title: l.legalEmptyTitle,
+        body: l.legalEmptyBody,
       );
     }
     final lv = context.lv;
     return ref
         .watch(legalSearchProvider(_q))
         .when(
-          loading: () => const Center(
-            child: CircularProgressIndicator(semanticsLabel: 'Searching'),
+          loading: () => Center(
+            child: CircularProgressIndicator(semanticsLabel: l.legalSearching),
           ),
           error: (e, _) {
             final f = CaptureFailure.from(e);
@@ -123,22 +129,18 @@ class _LegalScreenState extends ConsumerState<LegalScreen> {
               icon: f.code == 'OFFLINE'
                   ? LucideIcons.wifiOff
                   : LucideIcons.triangleAlert,
-              title: f.code == 'OFFLINE' ? 'You’re offline' : 'Search failed',
+              title: f.code == 'OFFLINE' ? l.offlineTitle : l.legalFailed,
               body: f.code == 'OFFLINE'
-                  ? 'Legal search needs a connection.'
-                  : f.message,
+                  ? l.legalOfflineBody
+                  : failureText(l, f.code, f.message),
             );
           },
           data: (r) {
             if (r.items.isEmpty) {
               return EmptyState(
                 icon: LucideIcons.searchX,
-                title: r.corpusEmpty
-                    ? 'No official text loaded yet'
-                    : 'No matching section',
-                body: r.corpusEmpty
-                    ? 'An administrator loads the Acts first.'
-                    : 'Try other words.',
+                title: r.corpusEmpty ? l.legalNoCorpus : l.legalNoMatch,
+                body: r.corpusEmpty ? l.legalNoCorpusBody : l.legalNoMatchBody,
               );
             }
             return ListView.separated(
@@ -185,7 +187,10 @@ class _LegalScreenState extends ConsumerState<LegalScreen> {
                         style: LvType.bodyS.copyWith(color: lv.textPrimary),
                       ),
                       Text(
-                        'From ${h.source_.sourceKey} (${h.source_.versionNote})',
+                        l.legalSource(
+                          h.source_.sourceKey,
+                          h.source_.versionNote,
+                        ),
                         style: LvType.caption.copyWith(color: lv.textSecondary),
                       ),
                     ],

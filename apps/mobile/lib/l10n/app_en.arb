@@ -33,7 +33,12 @@
   "captureCameraDenied": "Camera access is off for LawVault. Allow it in your phone’s settings, then try again.",
   "captureCameraError": "The camera could not be opened ({code}).",
   "@captureCameraError": {
-    "placeholders": { "code": { "type": "String", "example": "camera_unavailable" } }
+    "placeholders": {
+      "code": {
+        "type": "String",
+        "example": "camera_unavailable"
+      }
+    }
   },
   "captureNoPermissionTitle": "No permission to capture",
   "captureLoadFailedTitle": "Cases could not be loaded",
@@ -60,9 +65,22 @@
   "queueOffline": "Offline",
   "queueSyncing": "Syncing…",
   "queueWaiting": "{count} waiting",
-  "@queueWaiting": { "placeholders": { "count": { "type": "int" } } },
+  "@queueWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "queueLastSync": "last sync {time}",
-  "@queueLastSync": { "placeholders": { "time": { "type": "String", "example": "12 Dec 14:05" } } },
+  "@queueLastSync": {
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "12 Dec 14:05"
+      }
+    }
+  },
   "queueSyncNow": "Sync now",
   "queueOpening": "Opening the queue",
   "queueLockedTitle": "Queue could not be opened",
@@ -101,6 +119,345 @@
   "meScopeNote": "LawVault is an investigation-support system. It can preserve records and surface leads, but it cannot by itself prove that evidence was truthful at collection or guarantee legal admissibility. AI outputs are leads for human review. Legal references are review aids, not legal advice.",
   "meVersion": "Version {version} · {flavor} build",
   "@meVersion": {
-    "placeholders": { "version": { "type": "String" }, "flavor": { "type": "String" } }
-  }
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "flavor": {
+        "type": "String"
+      }
+    }
+  },
+  "back": "Back",
+  "cancel": "Cancel",
+  "close": "Close",
+  "saving": "Saving…",
+  "offlineTitle": "You’re offline",
+  "fieldEyebrow": "Field",
+  "orgPolice": "Police",
+  "orgFsl": "FSL",
+  "orgCourt": "Court",
+  "orgOther": "another organisation",
+  "tasksAssigned": "Assigned to you",
+  "tasksTransfers": "Custody transfers",
+  "tasksLoading": "Loading tasks",
+  "tasksLoadFailed": "Tasks could not be loaded",
+  "tasksOfflineNoCopy": "Offline, and no saved copy on this phone yet.",
+  "tasksOfflineCopy": "Offline: showing the copy saved {time}.",
+  "@tasksOfflineCopy": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "tasksEmptyTitle": "No tasks assigned",
+  "tasksEmptyBody": "Tasks an investigator assigns to you appear here and stay available offline.",
+  "tasksDone": "Marked done. Captures that named this task are linked.",
+  "taskStatusOverdue": "Overdue",
+  "taskStatusOpen": "open",
+  "taskStatusDone": "done",
+  "taskStatusCancelled": "cancelled",
+  "taskDue": "due {time}",
+  "@taskDue": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "taskRadius": "within {meters} m",
+  "@taskRadius": {
+    "placeholders": {
+      "meters": {
+        "type": "String"
+      }
+    }
+  },
+  "taskAskCopilot": "Ask copilot about this case",
+  "taskMarkDone": "Mark done",
+  "transfersLoading": "Loading transfers",
+  "transfersNoAccess": "No access to custody transfers",
+  "transfersLoadFailed": "Transfers could not be loaded",
+  "transfersOfflineBody": "Reconnect to see transfers waiting for you.",
+  "transfersEmptyTitle": "Nothing waiting for you",
+  "transfersEmptyBody": "Custody transfers sent to you appear here.",
+  "transferQueued": "Sent. The ledger is busy, so it takes effect once it is recorded.",
+  "transferAccepted": "Accepted and recorded on the ledger.",
+  "transferRejected": "Rejected and recorded on the ledger.",
+  "transferFrom": "Transfer from {org}",
+  "@transferFrom": {
+    "placeholders": {
+      "org": {
+        "type": "String"
+      }
+    }
+  },
+  "transferCourtAck": "Court submission to acknowledge",
+  "transferRecording": "Recording on ledger…",
+  "transferAccept": "Accept",
+  "transferReject": "Reject",
+  "transferCourtOnWeb": "Acknowledge court receipt in the web workspace.",
+  "transferRejectTitle": "Reject this transfer",
+  "transferRejectReason": "Reason (recorded on the ledger)",
+  "transferRejectReasonShort": "Give a reason of at least 3 characters.",
+  "transferRejectConfirm": "Reject transfer",
+  "mapEmptyTitle": "Nothing to show yet",
+  "mapEmptyBody": "Open tasks assigned to you and your own captures with a location appear here. Missing GPS is shown as missing, never guessed.",
+  "mapOpenTasks": "{count, plural, =1{1 open task} other{{count} open tasks}}",
+  "@mapOpenTasks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mapPlaced": "{count, plural, =1{1 capture placed} other{{count} captures placed}}",
+  "@mapPlaced": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mapUnplaced": "{count} without location (not placed)",
+  "@mapUnplaced": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "copilotTitle": "Copilot",
+  "copilotSubtitle": "{caseCode} · read-only, cites this case’s records",
+  "@copilotSubtitle": {
+    "placeholders": {
+      "caseCode": {
+        "type": "String"
+      }
+    }
+  },
+  "copilotClose": "Close copilot",
+  "copilotAskAbout": "Ask about this case",
+  "copilotEmptyBody": "Answers come only from this case’s records and cite them. Suggestions are leads for you to check, not findings.",
+  "copilotEnglishOnly": "The copilot reads and answers in English.",
+  "copilotAsking": "Asking…",
+  "copilotAsk": "Ask",
+  "copilotStageRetrieving": "Reading this case’s records…",
+  "copilotStageGenerating": "Drafting an answer…",
+  "copilotStageVerifying": "Checking every sentence against its citations…",
+  "copilotWorking": "Working…",
+  "copilotOffline": "You’re offline. The copilot needs a connection; ask again once you are back online.",
+  "copilotDenied": "You don’t have copilot access to this case.",
+  "copilotEngineLocal": "Local AI · {model}",
+  "@copilotEngineLocal": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "copilotEngineExternal": "External AI · {model} (identifiers redacted)",
+  "@copilotEngineExternal": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "copilotEngineNone": "No model · extracted from records",
+  "copilotLegalBanner": "Not legal advice. Section text comes from the ingested corpus; confirm with the public prosecutor or counsel.",
+  "copilotTruthFact": "From records",
+  "copilotTruthInference": "Inference",
+  "copilotTruthSuggestion": "Suggestion",
+  "copilotDropped": "{count} unsupported sentence(s) removed",
+  "@copilotDropped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "copilotRefMissing": "This reference was not in the records the copilot read.",
+  "copilotRefOpenWeb": "Open it in the web workspace for the full record.",
+  "copilotCitation": "Citation {ref}",
+  "@copilotCitation": {
+    "placeholders": {
+      "ref": {
+        "type": "String"
+      }
+    }
+  },
+  "copilotCreateTaskTitle": "Create this task?",
+  "copilotCreateTaskAt": "At {lat}, {lon}",
+  "@copilotCreateTaskAt": {
+    "placeholders": {
+      "lat": {
+        "type": "String"
+      },
+      "lon": {
+        "type": "String"
+      }
+    }
+  },
+  "copilotCreateTaskFrom": "(from {ref})",
+  "@copilotCreateTaskFrom": {
+    "placeholders": {
+      "ref": {
+        "type": "String"
+      }
+    }
+  },
+  "copilotCreateTaskNote": "Suggested by the copilot; you are creating it.",
+  "copilotCreateTask": "Create task",
+  "copilotCreateTaskMore": "Create task…",
+  "copilotCreating": "Creating…",
+  "copilotTaskCreated": "Task created",
+  "copilotTaskNeedsPlace": "Suggested task: {title}. It needs a location; create it from the case map on the web.",
+  "@copilotTaskNeedsPlace": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "copilotReviewCorrelation": "Review correlation {ref} in the web workspace (review queue).",
+  "@copilotReviewCorrelation": {
+    "placeholders": {
+      "ref": {
+        "type": "String"
+      }
+    }
+  },
+  "alertsLoading": "Loading alerts",
+  "alertsOfflineBody": "Alerts need a connection. Pull down to try again.",
+  "alertsDeniedTitle": "Alerts go to supervisors and case leads",
+  "alertsDeniedBody": "Supervisors and system administrators receive these alerts; case leads receive those of their cases.",
+  "alertsLoadFailed": "Alerts could not load",
+  "alertsEmptyTitle": "No open alerts",
+  "alertsEmptyBody": "Integrity failures, storage problems, stalled approvals and transfers, ledger mismatches and unusual access patterns appear here.",
+  "alertAckTitle": "Acknowledge this alert?",
+  "alertAckBodyFlag": "This records that you have seen it. It does not review the access flag; that is done on the web.",
+  "alertAckBody": "This records that you have seen it.",
+  "alertAck": "Acknowledge",
+  "alertFlagged": "Flagged for review — why this day stood out",
+  "alertReason": "{label}: {value} (typical up to {typical})",
+  "@alertReason": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      },
+      "typical": {
+        "type": "String"
+      }
+    }
+  },
+  "alertReviewOnWeb": "Review on the web.",
+  "alertServerEnglish": "Alert details come from the server in English.",
+  "alertSevCritical": "Critical",
+  "alertSevHigh": "High",
+  "alertSevWarn": "Warning",
+  "alertSevInfo": "Info",
+  "alertKindInsider": "Unusual access pattern",
+  "alertKindDenyBurst": "Repeated denied requests",
+  "alertKindMismatch": "Hash mismatch",
+  "alertKindMissing": "Stored copy missing",
+  "alertKindUnavailable": "Storage not answering",
+  "alertKindApproval": "Approval waiting",
+  "alertKindTransfer": "Transfer not accepted",
+  "alertKindAnchor": "Public anchor failed",
+  "alertKindDivergence": "Ledger and database disagree",
+  "legalSearchLabel": "Words or a citation (e.g. BSA 63)",
+  "legalQuoteNote": "Quoted from the stored official text. A review aid, not legal advice.",
+  "legalEnglishText": "Section text is shown in English, as stored.",
+  "legalEmptyTitle": "Search the corpus",
+  "legalEmptyBody": "Type words describing the facts, or a section number.",
+  "legalSearching": "Searching",
+  "legalFailed": "Search failed",
+  "legalOfflineBody": "Legal search needs a connection.",
+  "legalNoCorpus": "No official text loaded yet",
+  "legalNoMatch": "No matching section",
+  "legalNoCorpusBody": "An administrator loads the Acts first.",
+  "legalNoMatchBody": "Try other words.",
+  "legalSource": "From {source} ({version})",
+  "@legalSource": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "deviceChecking": "Checking this phone…",
+  "deviceUnavailable": "Phone status unavailable",
+  "deviceUnavailableHint": "Pull to refresh or try again later.",
+  "deviceEnrol": "Enrol this phone",
+  "deviceEnrolHint": "Captures are then signed on this phone. You need a code from your supervisor.",
+  "deviceOfflineState": "Enrolled (offline: status not checked)",
+  "deviceNotFound": "Enrolment not found on the server",
+  "deviceRevoked": "Revoked: captures from this phone are refused",
+  "deviceActive": "Enrolled: captures are signed",
+  "devicePending": "Enrolled: waiting for the ledger",
+  "deviceReason": "Reason: {reason}",
+  "@deviceReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "deviceTapReenrol": "Tap to enrol again.",
+  "deviceLevelStrongbox": "StrongBox hardware key",
+  "deviceLevelTee": "Trusted-environment hardware key",
+  "deviceLevelEnclave": "Secure Enclave key",
+  "deviceLevelSoftware": "Software key (development only)",
+  "deviceEnrolledActive": "Phone enrolled. New captures are signed on this phone.",
+  "deviceEnrolledPending": "Phone enrolled; the ledger will confirm it shortly.",
+  "deviceKeyFailed": "This phone could not create a signing key ({code}).",
+  "@deviceKeyFailed": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "deviceCodeIntro": "Enter the one-time code from your supervisor. A signing key is created inside this phone’s secure hardware; it never leaves the phone.",
+  "deviceCodeLabel": "Code (XXXX-XXXX)",
+  "deviceEnrolButton": "Enrol",
+  "errOffline": "Can’t reach the server. Check your connection and try again.",
+  "errUnknown": "Something went wrong. Try again.",
+  "errServer": "The server had a problem. Try again in a moment.",
+  "errForbidden": "You don’t have permission for this.",
+  "errFileUnreadable": "The captured file could not be read on this phone.",
+  "errInvalidCredentials": "That username and password don’t match. Check both and try again.",
+  "errAccountLocked": "This account is locked after too many failed attempts. Try again later or ask an administrator.",
+  "errAccountInactive": "This account is suspended. Ask your administrator to reactivate it.",
+  "errRateLimited": "Too many attempts. Wait a minute, then try again.",
+  "errMfaTokenInvalid": "Your sign-in step expired. Enter your username and password again.",
+  "errMfaInvalid": "That code didn’t match. Check your authenticator app and enter the current 6-digit code.",
+  "errMfaNotEnrolled": "Two-step verification isn’t set up for this account yet. Sign in again to set it up.",
+  "errMfaAlreadyEnrolled": "Two-step verification is already set up. Enter the code from your authenticator app.",
+  "errNoRefreshToken": "The server did not return a mobile session. Update the app and try again.",
+  "errHashMismatch": "The file arrived different from the fingerprint taken on this phone. Nothing was stored. Retry.",
+  "errSizeMismatch": "The file arrived with a different size. Nothing was stored. Retry.",
+  "errStorageUnavailable": "Secure storage is unavailable right now. Nothing was stored. Retry shortly.",
+  "errKeyUnavailable": "The content key could not be released. The stored copy is unaffected. Tell your administrator.",
+  "errReadbackFailed": "Stored copies could not be verified after writing, so nothing was recorded. Tell your administrator.",
+  "errCaseClosed": "This case is closed, so evidence cannot be added.",
+  "errUploadTooLarge": "This file is larger than the upload limit.",
+  "errExpired": "The upload took too long and expired. Retry to start again.",
+  "errDeviceNotTrusted": "This phone is not enrolled for you or was revoked. Ask your supervisor to enrol it again.",
+  "errSignatureInvalid": "The capture record did not match its signature, so the server refused it. Capture again.",
+  "errManifestMismatch": "The capture record does not match this case or user. Capture again.",
+  "errCaptureConflict": "This capture was already sent with different details. Capture again.",
+  "errNoKey": "This phone’s signing key is missing. Enrol the phone again from Me.",
+  "errUnauthenticated": "Sign in again to capture.",
+  "errStoreFailed": "The server could not store this capture.",
+  "errEnrollCodeInvalid": "That code is not valid. Codes are single use and expire; ask for a new one.",
+  "errKeyInvalid": "The server did not accept this phone’s key."
 }

@@ -4,6 +4,8 @@ import 'package:lawvault_mobile/core/design_system/components/empty_state.dart';
 import 'package:lawvault_mobile/core/design_system/format.dart';
 import 'package:lawvault_mobile/core/design_system/lv_theme.dart';
 import 'package:lawvault_mobile/core/design_system/tokens/lv_tokens.g.dart';
+import 'package:lawvault_mobile/core/failure_text.dart';
+import 'package:lawvault_mobile/core/l10n.dart';
 import 'package:lawvault_mobile/core/widgets/screen_header.dart';
 import 'package:lawvault_mobile/features/auth/application/auth_controller.dart';
 import 'package:lawvault_mobile/features/auth/data/auth_repository.dart';
@@ -26,11 +28,17 @@ final FutureProvider<CustodyInbox> custodyInboxProvider =
       }
     });
 
-const Map<OrgCode, String> _org = {
-  OrgCode.POLICE: 'Police',
-  OrgCode.FSL: 'FSL',
-  OrgCode.COURT: 'Court',
+String _org(AppLocalizations t, OrgCode? o) => switch (o) {
+  OrgCode.POLICE => t.orgPolice,
+  OrgCode.FSL => t.orgFsl,
+  OrgCode.COURT => t.orgCourt,
+  _ => t.orgOther,
 };
+
+String _failure(BuildContext context, Object e) {
+  final f = CaptureFailure.from(e);
+  return failureText(context.l10n, f.code, f.message);
+}
 
 /// Field tasks assigned to the officer (kept on the phone for offline use, P3.2) and custody transfers waiting
 /// for them. Results come from the server after it answers (no optimistic updates).
@@ -39,10 +47,11 @@ class TasksScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const ScreenHeader(eyebrow: 'Field', title: 'Tasks'),
+        ScreenHeader(eyebrow: t.fieldEyebrow, title: t.navTasks),
         Expanded(
           child: RefreshIndicator(
             onRefresh: () async {
@@ -53,12 +62,12 @@ class TasksScreen extends ConsumerWidget {
             },
             child: ListView(
               padding: const EdgeInsets.all(LvSpace.s6),
-              children: const [
-                _SectionTitle('Assigned to you'),
-                _AssignedTasks(),
-                SizedBox(height: LvSpace.s8),
-                _SectionTitle('Custody transfers'),
-                _Transfers(),
+              children: [
+                _SectionTitle(t.tasksAssigned),
+                const _AssignedTasks(),
+                const SizedBox(height: LvSpace.s8),
+                _SectionTitle(t.tasksTransfers),
+                const _Transfers(),
               ],
             ),
           ),
@@ -91,19 +100,20 @@ class _AssignedTasks extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final lv = context.lv;
+    final l = context.l10n;
     return ref
         .watch(myTasksProvider)
         .when(
-          loading: () => const Center(
-            child: CircularProgressIndicator(semanticsLabel: 'Loading tasks'),
+          loading: () => Center(
+            child: CircularProgressIndicator(semanticsLabel: l.tasksLoading),
           ),
           error: (e, _) => EmptyState(
             icon: LucideIcons.triangleAlert,
-            title: 'Tasks could not be loaded',
-            body: CaptureFailure.from(e).message,
+            title: l.tasksLoadFailed,
+            body: _failure(context, e),
             action: OutlinedButton(
               onPressed: () => ref.invalidate(myTasksProvider),
-              child: const Text('Retry'),
+              child: Text(l.retry),
             ),
           ),
           data: (my) {
@@ -115,18 +125,15 @@ class _AssignedTasks extends ConsumerWidget {
                 if (my.offline)
                   Text(
                     my.fetchedAt == null
-                        ? 'Offline, and no saved copy on this phone yet.'
-                        : 'Offline: showing the copy saved '
-                              '${formatInstant(my.fetchedAt!)}.',
+                        ? l.tasksOfflineNoCopy
+                        : l.tasksOfflineCopy(formatInstant(my.fetchedAt!)),
                     style: LvType.caption.copyWith(color: lv.statePending),
                   ),
                 if (my.tasks.isEmpty)
-                  const EmptyState(
+                  EmptyState(
                     icon: LucideIcons.clipboardList,
-                    title: 'No tasks assigned',
-                    body:
-                        'Tasks an investigator assigns to you appear here '
-                        'and stay available offline.',
+                    title: l.tasksEmptyTitle,
+                    body: l.tasksEmptyBody,
                   )
                 else
                   for (final t in my.tasks)
@@ -165,16 +172,12 @@ class _TaskCardState extends ConsumerState<_TaskCard> {
             completeTaskRequest: CompleteTaskRequest(),
           );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Marked done. Captures that named this task are linked.',
-          ),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.l10n.tasksDone)));
       ref.invalidate(myTasksProvider);
     } on Object catch (e) {
-      if (mounted) setState(() => _error = CaptureFailure.from(e).message);
+      if (mounted) setState(() => _error = _failure(context, e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -189,9 +192,16 @@ class _TaskCardState extends ConsumerState<_TaskCard> {
   @override
   Widget build(BuildContext context) {
     final lv = context.lv;
+    final l = context.l10n;
     final t = widget.task;
     final open = t.status == TaskStatus.OPEN;
-    final state = widget.overdue ? 'Overdue' : t.status.name.toLowerCase();
+    final state = widget.overdue
+        ? l.taskStatusOverdue
+        : switch (t.status) {
+            TaskStatus.OPEN => l.taskStatusOpen,
+            TaskStatus.DONE => l.taskStatusDone,
+            TaskStatus.CANCELLED => l.taskStatusCancelled,
+          };
     return Container(
       padding: const EdgeInsets.all(LvSpace.s4),
       decoration: BoxDecoration(
@@ -208,14 +218,14 @@ class _TaskCardState extends ConsumerState<_TaskCard> {
           Text(t.title, style: LvType.heading.copyWith(color: lv.textPrimary)),
           Text(
             '${t.caseCode} · $state'
-            '${t.dueAt != null ? ' · due ${formatInstant(t.dueAt!)}' : ''}',
+            '${t.dueAt != null ? ' · ${l.taskDue(formatInstant(t.dueAt!))}' : ''}',
             style: LvType.caption.copyWith(
               color: widget.overdue ? lv.stateMismatch : lv.textSecondary,
             ),
           ),
           Text(
             '${t.lat.toStringAsFixed(5)}, ${t.lon.toStringAsFixed(5)} · '
-            'within ${t.radiusM} m',
+            '${l.taskRadius('${t.radiusM}')}',
             style: LvType.mono.copyWith(color: lv.textSecondary),
           ),
           if (t.instructions != null)
@@ -241,7 +251,7 @@ class _TaskCardState extends ConsumerState<_TaskCard> {
                   caseCode: t.caseCode,
                 ),
                 icon: const Icon(LucideIcons.sparkles),
-                label: const Text('Ask copilot about this case'),
+                label: Text(l.taskAskCopilot),
               ),
             ),
           if (open && t.can.complete)
@@ -249,7 +259,7 @@ class _TaskCardState extends ConsumerState<_TaskCard> {
               alignment: Alignment.centerLeft,
               child: FilledButton(
                 onPressed: _busy ? null : _complete,
-                child: Text(_busy ? 'Saving…' : 'Mark done'),
+                child: Text(_busy ? l.saving : l.taskMarkDone),
               ),
             ),
         ],
@@ -263,12 +273,13 @@ class _Transfers extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
     return ref
         .watch(custodyInboxProvider)
         .when(
-          loading: () => const Center(
+          loading: () => Center(
             child: CircularProgressIndicator(
-              semanticsLabel: 'Loading transfers',
+              semanticsLabel: l.transfersLoading,
             ),
           ),
           error: (e, _) {
@@ -282,18 +293,18 @@ class _Transfers extends ConsumerWidget {
                   ? LucideIcons.lock
                   : LucideIcons.triangleAlert,
               title: offline
-                  ? 'You’re offline'
+                  ? l.offlineTitle
                   : denied
-                  ? 'No access to custody transfers'
-                  : 'Transfers could not be loaded',
+                  ? l.transfersNoAccess
+                  : l.transfersLoadFailed,
               body: offline
-                  ? 'Reconnect to see transfers waiting for you.'
-                  : f.message,
+                  ? l.transfersOfflineBody
+                  : failureText(l, f.code, f.message),
               action: denied
                   ? null
                   : OutlinedButton(
                       onPressed: () => ref.invalidate(custodyInboxProvider),
-                      child: const Text('Retry'),
+                      child: Text(l.retry),
                     ),
             );
           },
@@ -302,10 +313,10 @@ class _Transfers extends ConsumerWidget {
                 .where((i) => i.pending != null)
                 .toList();
             if (waiting.isEmpty) {
-              return const EmptyState(
+              return EmptyState(
                 icon: LucideIcons.packageCheck,
-                title: 'Nothing waiting for you',
-                body: 'Custody transfers sent to you appear here.',
+                title: l.transfersEmptyTitle,
+                body: l.transfersEmptyBody,
               );
             }
             return Column(
@@ -354,21 +365,21 @@ class _TransferCardState extends ConsumerState<_TransferCard> {
             );
       if (!mounted) return;
       final queued = r.data?.outcome == CustodyResultOutcomeEnum.QUEUED;
+      final l = context.l10n;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             queued
-                ? 'Sent. The ledger is busy, so it takes effect once it '
-                      'is recorded.'
+                ? l.transferQueued
                 : rejectReason == null
-                ? 'Accepted and recorded on the ledger.'
-                : 'Rejected and recorded on the ledger.',
+                ? l.transferAccepted
+                : l.transferRejected,
           ),
         ),
       );
       ref.invalidate(custodyInboxProvider);
     } on Object catch (e) {
-      if (mounted) setState(() => _error = CaptureFailure.from(e).message);
+      if (mounted) setState(() => _error = _failure(context, e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -385,6 +396,7 @@ class _TransferCardState extends ConsumerState<_TransferCard> {
   @override
   Widget build(BuildContext context) {
     final lv = context.lv;
+    final l = context.l10n;
     final it = widget.item;
     final p = it.pending!;
     final isTransfer = p.kind == CustodyInboxItemPendingKindEnum.TRANSFER;
@@ -409,8 +421,8 @@ class _TransferCardState extends ConsumerState<_TransferCard> {
           ),
           Text(
             isTransfer
-                ? 'Transfer from ${_org[p.fromOrg] ?? 'another organisation'}'
-                : 'Court submission to acknowledge',
+                ? l.transferFrom(_org(l, p.fromOrg))
+                : l.transferCourtAck,
             style: LvType.bodyS.copyWith(color: lv.textPrimary),
           ),
           if (_error != null)
@@ -427,17 +439,17 @@ class _TransferCardState extends ConsumerState<_TransferCard> {
               children: [
                 FilledButton(
                   onPressed: _busy ? null : _respond,
-                  child: Text(_busy ? 'Recording on ledger…' : 'Accept'),
+                  child: Text(_busy ? l.transferRecording : l.transferAccept),
                 ),
                 OutlinedButton(
                   onPressed: _busy ? null : _reject,
-                  child: const Text('Reject'),
+                  child: Text(l.transferReject),
                 ),
               ],
             )
           else
             Text(
-              'Acknowledge court receipt in the web workspace.',
+              l.transferCourtOnWeb,
               style: LvType.caption.copyWith(color: lv.textSecondary),
             ),
         ],
@@ -464,33 +476,36 @@ class _ReasonDialogState extends State<_ReasonDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Reject this transfer'),
-    content: TextField(
-      controller: _c,
-      autofocus: true,
-      maxLines: 3,
-      decoration: InputDecoration(
-        labelText: 'Reason (recorded on the ledger)',
-        errorText: _error,
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return AlertDialog(
+      title: Text(l.transferRejectTitle),
+      content: TextField(
+        controller: _c,
+        autofocus: true,
+        maxLines: 3,
+        decoration: InputDecoration(
+          labelText: l.transferRejectReason,
+          errorText: _error,
+        ),
       ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Back'),
-      ),
-      FilledButton(
-        onPressed: () {
-          final r = _c.text.trim();
-          if (r.length < 3) {
-            setState(() => _error = 'Give a reason of at least 3 characters.');
-            return;
-          }
-          Navigator.pop(context, r);
-        },
-        child: const Text('Reject transfer'),
-      ),
-    ],
-  );
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.back),
+        ),
+        FilledButton(
+          onPressed: () {
+            final r = _c.text.trim();
+            if (r.length < 3) {
+              setState(() => _error = l.transferRejectReasonShort);
+              return;
+            }
+            Navigator.pop(context, r);
+          },
+          child: Text(l.transferRejectConfirm),
+        ),
+      ],
+    );
+  }
 }

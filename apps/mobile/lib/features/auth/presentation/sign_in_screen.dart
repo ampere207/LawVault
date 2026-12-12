@@ -6,6 +6,7 @@ import 'package:lawvault_api/lawvault_api.dart';
 import 'package:lawvault_mobile/core/design_system/components/brand_mark.dart';
 import 'package:lawvault_mobile/core/design_system/lv_theme.dart';
 import 'package:lawvault_mobile/core/design_system/tokens/lv_tokens.g.dart';
+import 'package:lawvault_mobile/core/failure_text.dart';
 import 'package:lawvault_mobile/core/l10n.dart';
 import 'package:lawvault_mobile/features/auth/application/auth_controller.dart';
 import 'package:lawvault_mobile/features/auth/data/auth_repository.dart';
@@ -55,7 +56,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       final f = AuthFailure.from(e);
       if (!mounted) return;
       setState(() {
-        _error = f.message;
+        _error = failureText(context.l10n, f.code, f.message);
         if (f.restartsSignIn) {
           _step = _Step.credentials;
           _password.clear();

@@ -3,6 +3,8 @@ import 'package:lawvault_api/lawvault_api.dart';
 import 'package:lawvault_mobile/core/design_system/components/empty_state.dart';
 import 'package:lawvault_mobile/core/design_system/lv_theme.dart';
 import 'package:lawvault_mobile/core/design_system/tokens/lv_tokens.g.dart';
+import 'package:lawvault_mobile/core/failure_text.dart';
+import 'package:lawvault_mobile/core/l10n.dart';
 import 'package:lawvault_mobile/features/alerts/data/alerts_repository.dart';
 import 'package:lawvault_mobile/features/capture/data/capture_repository.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -17,31 +19,32 @@ class AlertsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final alerts = ref.watch(openAlertsProvider);
+    final t = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: const Text('Alerts')),
+      appBar: AppBar(title: Text(t.meAlerts)),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(openAlertsProvider.future),
         child: alerts.when(
-          loading: () => const Center(
-            child: CircularProgressIndicator(semanticsLabel: 'Loading alerts'),
+          loading: () => Center(
+            child: CircularProgressIndicator(semanticsLabel: t.alertsLoading),
           ),
           error: (e, _) {
             final f = CaptureFailure.from(e);
             final (icon, title, body) = switch (f.code) {
               'OFFLINE' => (
                 LucideIcons.wifiOff,
-                'You’re offline',
-                'Alerts need a connection. Pull down to try again.',
+                t.offlineTitle,
+                t.alertsOfflineBody,
               ),
               'FORBIDDEN' => (
                 LucideIcons.shieldOff,
-                'Alerts go to supervisors',
-                'Supervisors and system administrators receive these alerts.',
+                t.alertsDeniedTitle,
+                t.alertsDeniedBody,
               ),
               _ => (
                 LucideIcons.triangleAlert,
-                'Alerts could not load',
-                f.message,
+                t.alertsLoadFailed,
+                failureText(t, f.code, f.message),
               ),
             };
             return ListView(
@@ -50,13 +53,11 @@ class AlertsScreen extends ConsumerWidget {
           },
           data: (list) => list.items.isEmpty
               ? ListView(
-                  children: const [
+                  children: [
                     EmptyState(
                       icon: LucideIcons.bellOff,
-                      title: 'No open alerts',
-                      body:
-                          'Integrity failures, storage problems and unusual '
-                          'access patterns appear here.',
+                      title: t.alertsEmptyTitle,
+                      body: t.alertsEmptyBody,
                     ),
                   ],
                 )
@@ -91,24 +92,22 @@ class _AlertTileState extends ConsumerState<AlertTile> {
   };
 
   Future<void> _ack() async {
+    final t = context.l10n;
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Acknowledge this alert?'),
+        title: Text(t.alertAckTitle),
         content: Text(
-          widget.alert.anomaly != null
-              ? 'This records that you have seen it. It does not review the '
-                    'access flag; that is done on the web.'
-              : 'This records that you have seen it.',
+          widget.alert.anomaly != null ? t.alertAckBodyFlag : t.alertAckBody,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),
-            child: const Text('Cancel'),
+            child: Text(t.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('Acknowledge'),
+            child: Text(t.alertAck),
           ),
         ],
       ),
@@ -123,22 +122,29 @@ class _AlertTileState extends ConsumerState<AlertTile> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(CaptureFailure.from(e).message)));
+        ).showSnackBar(SnackBar(content: Text(_failure(e))));
       }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
   }
 
+  String _failure(Object e) {
+    final f = CaptureFailure.from(e);
+    return failureText(context.l10n, f.code, f.message);
+  }
+
   @override
   Widget build(BuildContext context) {
     final lv = context.lv;
+    final t = context.l10n;
     final a = widget.alert;
     final reasons = insiderReasons(a);
     final sev = _severityColor(lv);
     return Semantics(
       container: true,
-      label: '${alertSeverityLabel(a.severity)}: ${alertKindLabel(a.kind)}',
+      label:
+          '${alertSeverityLabel(a.severity, t)}: ${alertKindLabel(a.kind, t)}',
       child: Container(
         padding: const EdgeInsets.all(LvSpace.s4),
         decoration: BoxDecoration(
@@ -165,13 +171,13 @@ class _AlertTileState extends ConsumerState<AlertTile> {
                     border: Border.all(color: sev),
                   ),
                   child: Text(
-                    alertSeverityLabel(a.severity).toUpperCase(),
+                    alertSeverityLabel(a.severity, t).toUpperCase(),
                     style: LvType.caption.copyWith(color: lv.textPrimary),
                   ),
                 ),
                 Expanded(
                   child: Text(
-                    alertKindLabel(a.kind),
+                    alertKindLabel(a.kind, t),
                     style: LvType.heading.copyWith(color: lv.textPrimary),
                   ),
                 ),
@@ -181,6 +187,12 @@ class _AlertTileState extends ConsumerState<AlertTile> {
               a.message,
               style: LvType.bodyS.copyWith(color: lv.textPrimary),
             ),
+            // The message is written by the server, in English (ids and counts only).
+            if (t.localeName != 'en')
+              Text(
+                t.alertServerEnglish,
+                style: LvType.caption.copyWith(color: lv.textTertiary),
+              ),
             if (a.evidenceCode != null)
               Text(
                 a.evidenceCode!,
@@ -188,16 +200,16 @@ class _AlertTileState extends ConsumerState<AlertTile> {
               ),
             if (reasons.isNotEmpty) ...[
               Text(
-                'Flagged for review — why this day stood out',
+                t.alertFlagged,
                 style: LvType.caption.copyWith(color: lv.truthSuggested),
               ),
               for (final r in reasons)
                 Text(
-                  '${r.label}: ${r.value} (typical up to ${r.typical})',
+                  t.alertReason(r.label, '${r.value}', '${r.typical}'),
                   style: LvType.bodyS.copyWith(color: lv.textSecondary),
                 ),
               Text(
-                'Review on the web. ${a.anomaly?.limitations ?? ''}',
+                '${t.alertReviewOnWeb} ${a.anomaly?.limitations ?? ''}',
                 style: LvType.caption.copyWith(color: lv.textTertiary),
               ),
             ],
@@ -205,7 +217,7 @@ class _AlertTileState extends ConsumerState<AlertTile> {
               alignment: Alignment.centerRight,
               child: OutlinedButton(
                 onPressed: _saving ? null : _ack,
-                child: Text(_saving ? 'Saving…' : 'Acknowledge'),
+                child: Text(_saving ? t.saving : t.alertAck),
               ),
             ),
           ],

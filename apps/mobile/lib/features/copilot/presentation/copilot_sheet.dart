@@ -5,6 +5,8 @@ import 'package:lawvault_mobile/core/design_system/components/empty_state.dart';
 import 'package:lawvault_mobile/core/design_system/domain.dart';
 import 'package:lawvault_mobile/core/design_system/lv_theme.dart';
 import 'package:lawvault_mobile/core/design_system/tokens/lv_tokens.g.dart';
+import 'package:lawvault_mobile/core/failure_text.dart';
+import 'package:lawvault_mobile/core/l10n.dart';
 import 'package:lawvault_mobile/features/capture/data/capture_repository.dart';
 import 'package:lawvault_mobile/features/copilot/data/copilot_repository.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -26,16 +28,18 @@ Future<void> showCopilotSheet(
   ),
 );
 
+// Kept in English: the copilot's intent rules and retrieval read English (the UI says so in other languages).
 const _examples = [
   'Give me a briefing on this case',
   'What happened between 14:00 and 15:00?',
   'What should we do next?',
 ];
 
-const _stageText = {
-  'RETRIEVING': 'Reading this case’s records…',
-  'GENERATING': 'Drafting an answer…',
-  'VERIFYING': 'Checking every sentence against its citations…',
+String _stageText(AppLocalizations t, String stage) => switch (stage) {
+  'RETRIEVING' => t.copilotStageRetrieving,
+  'GENERATING' => t.copilotStageGenerating,
+  'VERIFYING' => t.copilotStageVerifying,
+  _ => t.copilotWorking,
 };
 
 class _Turn {
@@ -103,6 +107,7 @@ class _CopilotSheetState extends ConsumerState<CopilotSheet> {
   @override
   Widget build(BuildContext context) {
     final lv = context.lv;
+    final t = context.l10n;
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: Column(
@@ -126,19 +131,19 @@ class _CopilotSheetState extends ConsumerState<CopilotSheet> {
                       Semantics(
                         header: true,
                         child: Text(
-                          'Copilot',
+                          t.copilotTitle,
                           style: LvType.heading.copyWith(color: lv.textPrimary),
                         ),
                       ),
                       Text(
-                        '${widget.caseCode} · read-only, cites this case’s records',
+                        t.copilotSubtitle(widget.caseCode),
                         style: LvType.caption.copyWith(color: lv.textSecondary),
                       ),
                     ],
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Close copilot',
+                  tooltip: t.copilotClose,
                   onPressed: () => Navigator.maybePop(context),
                   icon: const Icon(LucideIcons.x),
                 ),
@@ -151,12 +156,12 @@ class _CopilotSheetState extends ConsumerState<CopilotSheet> {
                 ? ListView(
                     padding: const EdgeInsets.all(LvSpace.s6),
                     children: [
-                      const EmptyState(
+                      EmptyState(
                         icon: LucideIcons.messageSquareText,
-                        title: 'Ask about this case',
-                        body:
-                            'Answers come only from this case’s records and cite them. '
-                            'Suggestions are leads for you to check, not findings.',
+                        title: t.copilotAskAbout,
+                        body: t.localeName == 'en'
+                            ? t.copilotEmptyBody
+                            : '${t.copilotEmptyBody} ${t.copilotEnglishOnly}',
                       ),
                       const SizedBox(height: LvSpace.s4),
                       for (final q in _examples)
@@ -192,15 +197,15 @@ class _CopilotSheetState extends ConsumerState<CopilotSheet> {
                     maxLength: 1000,
                     textInputAction: TextInputAction.send,
                     onSubmitted: _ask,
-                    decoration: const InputDecoration(
-                      labelText: 'Ask about this case',
+                    decoration: InputDecoration(
+                      labelText: t.copilotAskAbout,
                       counterText: '',
                     ),
                   ),
                 ),
                 FilledButton(
                   onPressed: _busy ? null : () => _ask(_input.text),
-                  child: Text(_busy ? 'Asking…' : 'Ask'),
+                  child: Text(_busy ? t.copilotAsking : t.copilotAsk),
                 ),
               ],
             ),
@@ -255,7 +260,7 @@ class _TurnView extends StatelessWidget {
                   ),
                   Expanded(
                     child: Text(
-                      _stageText[turn.stage] ?? 'Working…',
+                      _stageText(context.l10n, turn.stage),
                       style: LvType.caption.copyWith(color: lv.textSecondary),
                     ),
                   ),
@@ -277,16 +282,17 @@ class _ErrorView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final lv = context.lv;
+    final t = context.l10n;
     final offline = failure.code == 'OFFLINE';
     final denied =
         failure.code == 'HTTP_403' ||
         failure.code == 'FORBIDDEN' ||
         failure.code == 'SCOPE_CASE';
     final text = offline
-        ? 'You’re offline. The copilot needs a connection; ask again once you are back online.'
+        ? t.copilotOffline
         : denied
-        ? 'You don’t have copilot access to this case.'
-        : failure.message;
+        ? t.copilotDenied
+        : failureText(t, failure.code, failure.message);
     return Semantics(
       liveRegion: true,
       child: Row(
@@ -322,11 +328,12 @@ class _AnswerView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final lv = context.lv;
+    final t = context.l10n;
     final byRef = {for (final c in answer.citations) c.ref: c};
     final engine = switch (answer.engine) {
-      'OLLAMA' => 'Local AI · ${answer.model}',
-      'ANTHROPIC' => 'External AI · ${answer.model} (identifiers redacted)',
-      _ => 'No model · extracted from records',
+      'OLLAMA' => t.copilotEngineLocal(answer.model),
+      'ANTHROPIC' => t.copilotEngineExternal(answer.model),
+      _ => t.copilotEngineNone,
     };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -340,8 +347,7 @@ class _AnswerView extends StatelessWidget {
               border: Border.all(color: lv.statePending),
             ),
             child: Text(
-              'Not legal advice. Section text comes from the ingested corpus; '
-              'confirm with the public prosecutor or counsel.',
+              t.copilotLegalBanner,
               style: LvType.caption.copyWith(color: lv.textPrimary),
             ),
           ),
@@ -352,17 +358,17 @@ class _AnswerView extends StatelessWidget {
             children: [
               if (!answer.notFound)
                 switch (s.truth) {
-                  CopilotTruth.FACT => const TruthTag(
+                  CopilotTruth.FACT => TruthTag(
                     level: TruthLevel.observed,
-                    label: 'From records',
+                    label: t.copilotTruthFact,
                   ),
-                  CopilotTruth.INFERENCE => const TruthTag(
+                  CopilotTruth.INFERENCE => TruthTag(
                     level: TruthLevel.suggested,
-                    label: 'Inference',
+                    label: t.copilotTruthInference,
                   ),
-                  _ => const TruthTag(
+                  _ => TruthTag(
                     level: TruthLevel.suggested,
-                    label: 'Suggestion',
+                    label: t.copilotTruthSuggestion,
                   ),
                 },
               Text(s.text, style: LvType.bodyS.copyWith(color: lv.textPrimary)),
@@ -382,8 +388,7 @@ class _AnswerView extends StatelessWidget {
         Text(
           [
             engine,
-            if (answer.dropped > 0)
-              '${answer.dropped} unsupported sentence(s) removed',
+            if (answer.dropped > 0) t.copilotDropped(answer.dropped),
           ].join(' · '),
           style: LvType.caption.copyWith(color: lv.textSecondary),
         ),
@@ -393,27 +398,24 @@ class _AnswerView extends StatelessWidget {
 }
 
 /// Peek at what a citation points to (the mobile app has no evidence viewer; full detail is on the web).
-Future<void> _peek(
-  BuildContext context,
-  String ref,
-  CopilotCitation? c,
-) => showDialog<void>(
-  context: context,
-  builder: (ctx) => AlertDialog(
-    title: Text(ref, style: LvType.mono),
-    content: Text(
-      c == null
-          ? 'This reference was not in the records the copilot read.'
-          : '${c.label}\n\nOpen it in the web workspace for the full record.',
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(ctx),
-        child: const Text('Close'),
+Future<void> _peek(BuildContext context, String ref, CopilotCitation? c) =>
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(ref, style: LvType.mono),
+        content: Text(
+          c == null
+              ? ctx.l10n.copilotRefMissing
+              : '${c.label}\n\n${ctx.l10n.copilotRefOpenWeb}',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(ctx.l10n.close),
+          ),
+        ],
       ),
-    ],
-  ),
-);
+    );
 
 class _CitationChip extends StatelessWidget {
   const _CitationChip({required this.refId, required this.citation});
@@ -425,7 +427,7 @@ class _CitationChip extends StatelessWidget {
     final lv = context.lv;
     return Semantics(
       button: true,
-      label: 'Citation $refId',
+      label: context.l10n.copilotCitation(refId),
       child: InkWell(
         borderRadius: BorderRadius.circular(LvRadius.rFull),
         onTap: () => _peek(context, refId, citation),
@@ -469,23 +471,27 @@ class _ActionViewState extends ConsumerState<_ActionView> {
   String? _error;
 
   Future<void> _createTask(CreateTaskAction t) async {
+    final l = context.l10n;
+    final at = l.copilotCreateTaskAt(
+      t.lat!.toStringAsFixed(5),
+      t.lon!.toStringAsFixed(5),
+    );
+    final from = t.basedOn != null
+        ? ' ${l.copilotCreateTaskFrom(t.basedOn!)}'
+        : '';
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Create this task?'),
-        content: Text(
-          '${t.title}\n\nAt ${t.lat!.toStringAsFixed(5)}, ${t.lon!.toStringAsFixed(5)}'
-          '${t.basedOn != null ? ' (from ${t.basedOn})' : ''}. '
-          'Suggested by the copilot; you are creating it.',
-        ),
+        title: Text(l.copilotCreateTaskTitle),
+        content: Text('${t.title}\n\n$at$from. ${l.copilotCreateTaskNote}'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Back'),
+            child: Text(l.back),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Create task'),
+            child: Text(l.copilotCreateTask),
           ),
         ],
       ),
@@ -499,7 +505,10 @@ class _ActionViewState extends ConsumerState<_ActionView> {
       await ref.read(copilotRepositoryProvider).createTask(widget.caseId, t);
       if (mounted) setState(() => _done = true);
     } on Object catch (e) {
-      if (mounted) setState(() => _error = CaptureFailure.from(e).message);
+      if (mounted) {
+        final f = CaptureFailure.from(e);
+        setState(() => _error = failureText(context.l10n, f.code, f.message));
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -508,20 +517,21 @@ class _ActionViewState extends ConsumerState<_ActionView> {
   @override
   Widget build(BuildContext context) {
     final lv = context.lv;
+    final l = context.l10n;
     final caption = LvType.caption.copyWith(color: lv.textSecondary);
     final a = widget.action;
     final body = switch (a) {
       CreateTaskAction() when _done => Text(
-        'Task created',
+        l.copilotTaskCreated,
         style: LvType.bodyS.copyWith(color: lv.stateVerified),
       ),
       CreateTaskAction(lat: != null, lon: != null) => OutlinedButton.icon(
         onPressed: _busy ? null : () => _createTask(a),
         icon: const Icon(LucideIcons.clipboardPlus),
-        label: Text(_busy ? 'Creating…' : 'Create task…'),
+        label: Text(_busy ? l.copilotCreating : l.copilotCreateTaskMore),
       ),
       CreateTaskAction(:final title) => Text(
-        'Suggested task: $title. It needs a location; create it from the case map on the web.',
+        l.copilotTaskNeedsPlace(title),
         style: caption,
       ),
       OpenEvidenceAction(:final ref) => OutlinedButton.icon(
@@ -530,7 +540,7 @@ class _ActionViewState extends ConsumerState<_ActionView> {
         label: Text(a.label),
       ),
       ReviewCorrelationAction(:final ref) => Text(
-        'Review correlation $ref in the web workspace (review queue).',
+        l.copilotReviewCorrelation(ref),
         style: caption,
       ),
     };

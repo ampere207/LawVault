@@ -176,6 +176,9 @@ void main() {
       t,
       _FakeRepo([], fail: const CaptureFailure('FORBIDDEN', 'Not allowed')),
     );
-    expect(find.text('Alerts go to supervisors'), findsOneWidget);
+    expect(
+      find.text('Alerts go to supervisors and case leads'),
+      findsOneWidget,
+    );
   });
 }

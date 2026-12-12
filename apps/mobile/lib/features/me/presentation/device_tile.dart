@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lawvault_api/lawvault_api.dart';
 import 'package:lawvault_mobile/core/design_system/lv_theme.dart';
 import 'package:lawvault_mobile/core/design_system/tokens/lv_tokens.g.dart';
+import 'package:lawvault_mobile/core/failure_text.dart';
+import 'package:lawvault_mobile/core/l10n.dart';
 import 'package:lawvault_mobile/core/secure_capture/secure_capture.dart';
 import 'package:lawvault_mobile/features/auth/application/auth_controller.dart';
 import 'package:lawvault_mobile/features/auth/data/auth_repository.dart';
@@ -30,11 +32,12 @@ final FutureProvider<PhoneDevice?> phoneDeviceProvider =
       }
     });
 
-const _levelLabel = {
-  'STRONGBOX': 'StrongBox hardware key',
-  'TEE': 'Trusted-environment hardware key',
-  'SECURE_ENCLAVE': 'Secure Enclave key',
-  'SOFTWARE': 'Software key (development only)',
+String _levelLabel(AppLocalizations t, String level) => switch (level) {
+  'STRONGBOX' => t.deviceLevelStrongbox,
+  'TEE' => t.deviceLevelTee,
+  'SECURE_ENCLAVE' => t.deviceLevelEnclave,
+  'SOFTWARE' => t.deviceLevelSoftware,
+  _ => level,
 };
 
 /// "This phone" on Me: enrol the phone's signing key with a supervisor's code, or see its status (P2.1).
@@ -44,18 +47,19 @@ class DeviceTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final lv = context.lv;
+    final t = context.l10n;
     final state = ref.watch(phoneDeviceProvider);
     final sub = LvType.bodyS.copyWith(color: lv.textSecondary);
 
     return state.when(
       loading: () => ListTile(
         leading: Icon(LucideIcons.smartphone, color: lv.textSecondary),
-        title: const Text('Checking this phone…'),
+        title: Text(t.deviceChecking),
       ),
       error: (_, _) => ListTile(
         leading: Icon(LucideIcons.smartphone, color: lv.textSecondary),
-        title: const Text('Phone status unavailable'),
-        subtitle: Text('Pull to refresh or try again later.', style: sub),
+        title: Text(t.deviceUnavailable),
+        subtitle: Text(t.deviceUnavailableHint, style: sub),
         onTap: () => ref.invalidate(phoneDeviceProvider),
       ),
       data: (d) {
@@ -63,11 +67,8 @@ class DeviceTile extends ConsumerWidget {
           return ListTile(
             key: const ValueKey('enrol-phone'),
             leading: Icon(LucideIcons.smartphone, color: lv.textSecondary),
-            title: const Text('Enrol this phone'),
-            subtitle: Text(
-              'Captures are then signed on this phone. You need a code from your supervisor.',
-              style: sub,
-            ),
+            title: Text(t.deviceEnrol),
+            subtitle: Text(t.deviceEnrolHint, style: sub),
             trailing: Icon(LucideIcons.chevronRight, color: lv.textSecondary),
             onTap: () => _enrol(context, ref),
           );
@@ -75,14 +76,14 @@ class DeviceTile extends ConsumerWidget {
         final s = d.server;
         final revoked = s?.status == DeviceStatus.REVOKED;
         final title = d.offline
-            ? 'Enrolled (offline: status not checked)'
+            ? t.deviceOfflineState
             : s == null
-            ? 'Enrolment not found on the server'
+            ? t.deviceNotFound
             : revoked
-            ? 'Revoked: captures from this phone are refused'
+            ? t.deviceRevoked
             : s.status == DeviceStatus.ACTIVE
-            ? 'Enrolled: captures are signed'
-            : 'Enrolled: waiting for the ledger';
+            ? t.deviceActive
+            : t.devicePending;
         return ListTile(
           leading: Icon(
             revoked || (s == null && !d.offline)
@@ -93,10 +94,9 @@ class DeviceTile extends ConsumerWidget {
           title: Text(title),
           subtitle: Text(
             [
-              if (s != null)
-                _levelLabel[s.securityLevel.value] ?? s.securityLevel.value,
-              if (s?.revokedReason != null) 'Reason: ${s!.revokedReason}',
-              if (revoked || (s == null && !d.offline)) 'Tap to enrol again.',
+              if (s != null) _levelLabel(t, s.securityLevel.value),
+              if (s?.revokedReason != null) t.deviceReason(s!.revokedReason!),
+              if (revoked || (s == null && !d.offline)) t.deviceTapReenrol,
             ].join('\n'),
             style: sub,
           ),
@@ -117,6 +117,7 @@ class DeviceTile extends ConsumerWidget {
     final user = ref.read(authControllerProvider).user;
     if (user == null) return;
     final messenger = ScaffoldMessenger.of(context);
+    final t = context.l10n;
     final os = '${Platform.operatingSystem} ${Platform.operatingSystemVersion}';
     try {
       final device = await ref
@@ -131,30 +132,19 @@ class DeviceTile extends ConsumerWidget {
         SnackBar(
           content: Text(
             device.status == DeviceStatus.ACTIVE
-                ? 'Phone enrolled. New captures are signed on this phone.'
-                : 'Phone enrolled; the ledger will confirm it shortly.',
+                ? t.deviceEnrolledActive
+                : t.deviceEnrolledPending,
           ),
         ),
       );
     } on PlatformException catch (e) {
       messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            'This phone could not create a signing key (${e.code}).',
-          ),
-        ),
+        SnackBar(content: Text(t.deviceKeyFailed(e.code))),
       );
     } on Object catch (e) {
       final f = CaptureFailure.from(e);
       messenger.showSnackBar(
-        SnackBar(
-          content: Text(switch (f.code) {
-            'ENROLL_CODE_INVALID' =>
-              'That code is not valid. Codes are single use and expire; ask for a new one.',
-            'KEY_INVALID' => 'The server did not accept this phone’s key.',
-            _ => f.message,
-          }),
-        ),
+        SnackBar(content: Text(failureText(t, f.code, f.message))),
       );
     }
     ref.invalidate(phoneDeviceProvider);
@@ -178,35 +168,35 @@ class _CodeDialogState extends State<_CodeDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Enrol this phone'),
-    content: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: LvSpace.s3,
-      children: [
-        const Text(
-          'Enter the one-time code from your supervisor. A signing key is created inside this phone’s secure '
-          'hardware; it never leaves the phone.',
+  Widget build(BuildContext context) {
+    final t = context.l10n;
+    return AlertDialog(
+      title: Text(t.deviceEnrol),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: LvSpace.s3,
+        children: [
+          Text(t.deviceCodeIntro),
+          TextField(
+            key: const ValueKey('enrol-code'),
+            controller: _c,
+            autofocus: true,
+            textCapitalization: TextCapitalization.characters,
+            decoration: InputDecoration(labelText: t.deviceCodeLabel),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(t.cancel),
         ),
-        TextField(
-          key: const ValueKey('enrol-code'),
-          controller: _c,
-          autofocus: true,
-          textCapitalization: TextCapitalization.characters,
-          decoration: const InputDecoration(labelText: 'Code (XXXX-XXXX)'),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _c.text),
+          child: Text(t.deviceEnrolButton),
         ),
       ],
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
-      ),
-      FilledButton(
-        onPressed: () => Navigator.pop(context, _c.text),
-        child: const Text('Enrol'),
-      ),
-    ],
-  );
+    );
+  }
 }

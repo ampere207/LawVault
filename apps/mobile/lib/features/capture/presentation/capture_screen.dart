@@ -6,6 +6,7 @@ import 'package:lawvault_mobile/app/router.dart';
 import 'package:lawvault_mobile/core/design_system/components/empty_state.dart';
 import 'package:lawvault_mobile/core/design_system/lv_theme.dart';
 import 'package:lawvault_mobile/core/design_system/tokens/lv_tokens.g.dart';
+import 'package:lawvault_mobile/core/failure_text.dart';
 import 'package:lawvault_mobile/core/l10n.dart';
 import 'package:lawvault_mobile/core/widgets/screen_header.dart';
 import 'package:lawvault_mobile/features/capture/data/capture_repository.dart';
@@ -95,7 +96,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
       title: denied
           ? context.l10n.captureNoPermissionTitle
           : context.l10n.captureLoadFailedTitle,
-      body: f.message,
+      body: failureText(context.l10n, f.code, f.message),
       action: denied
           ? null
           : OutlinedButton(

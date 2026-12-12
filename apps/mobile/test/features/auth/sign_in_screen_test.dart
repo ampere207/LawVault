@@ -93,7 +93,7 @@ void main() {
     await t.enterText(find.byKey(const ValueKey('otp')), '123456');
     await t.tap(find.text('Sign in').last);
     await t.pumpAndSettle();
-    expect(find.text('Expired.'), findsOneWidget);
+    expect(find.textContaining('sign-in step expired'), findsOneWidget);
     expect(find.byKey(const ValueKey('password')), findsOneWidget);
   });
 

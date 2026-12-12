@@ -4,6 +4,7 @@ import 'package:lawvault_mobile/core/design_system/components/hash_glyph.dart';
 import 'package:lawvault_mobile/core/design_system/format.dart';
 import 'package:lawvault_mobile/core/design_system/lv_theme.dart';
 import 'package:lawvault_mobile/core/design_system/tokens/lv_tokens.g.dart';
+import 'package:lawvault_mobile/core/failure_text.dart';
 import 'package:lawvault_mobile/core/l10n.dart';
 import 'package:lawvault_mobile/core/widgets/screen_header.dart';
 import 'package:lawvault_mobile/features/queue/application/queue_providers.dart';
@@ -175,7 +176,7 @@ class _ItemCard extends ConsumerWidget {
           HashGlyph(sha256: item.sha256, size: HashGlyphSize.sm),
           if (item.lastError != null && item.state != QueueState.registered)
             Text(
-              item.lastError!,
+              failureText(t, item.lastErrorCode, item.lastError!),
               style: LvType.bodyS.copyWith(color: lv.textPrimary),
             ),
           if (item.state == QueueState.failed ||

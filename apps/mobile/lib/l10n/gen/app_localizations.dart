@@ -663,6 +663,1086 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Version {version} · {flavor} build'**
   String meVersion(String version, String flavor);
+
+  /// No description provided for @back.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get back;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
+
+  /// No description provided for @saving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get saving;
+
+  /// No description provided for @offlineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re offline'**
+  String get offlineTitle;
+
+  /// No description provided for @fieldEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Field'**
+  String get fieldEyebrow;
+
+  /// No description provided for @orgPolice.
+  ///
+  /// In en, this message translates to:
+  /// **'Police'**
+  String get orgPolice;
+
+  /// No description provided for @orgFsl.
+  ///
+  /// In en, this message translates to:
+  /// **'FSL'**
+  String get orgFsl;
+
+  /// No description provided for @orgCourt.
+  ///
+  /// In en, this message translates to:
+  /// **'Court'**
+  String get orgCourt;
+
+  /// No description provided for @orgOther.
+  ///
+  /// In en, this message translates to:
+  /// **'another organisation'**
+  String get orgOther;
+
+  /// No description provided for @tasksAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned to you'**
+  String get tasksAssigned;
+
+  /// No description provided for @tasksTransfers.
+  ///
+  /// In en, this message translates to:
+  /// **'Custody transfers'**
+  String get tasksTransfers;
+
+  /// No description provided for @tasksLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading tasks'**
+  String get tasksLoading;
+
+  /// No description provided for @tasksLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks could not be loaded'**
+  String get tasksLoadFailed;
+
+  /// No description provided for @tasksOfflineNoCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline, and no saved copy on this phone yet.'**
+  String get tasksOfflineNoCopy;
+
+  /// No description provided for @tasksOfflineCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline: showing the copy saved {time}.'**
+  String tasksOfflineCopy(String time);
+
+  /// No description provided for @tasksEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No tasks assigned'**
+  String get tasksEmptyTitle;
+
+  /// No description provided for @tasksEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks an investigator assigns to you appear here and stay available offline.'**
+  String get tasksEmptyBody;
+
+  /// No description provided for @tasksDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked done. Captures that named this task are linked.'**
+  String get tasksDone;
+
+  /// No description provided for @taskStatusOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get taskStatusOverdue;
+
+  /// No description provided for @taskStatusOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'open'**
+  String get taskStatusOpen;
+
+  /// No description provided for @taskStatusDone.
+  ///
+  /// In en, this message translates to:
+  /// **'done'**
+  String get taskStatusDone;
+
+  /// No description provided for @taskStatusCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'cancelled'**
+  String get taskStatusCancelled;
+
+  /// No description provided for @taskDue.
+  ///
+  /// In en, this message translates to:
+  /// **'due {time}'**
+  String taskDue(String time);
+
+  /// No description provided for @taskRadius.
+  ///
+  /// In en, this message translates to:
+  /// **'within {meters} m'**
+  String taskRadius(String meters);
+
+  /// No description provided for @taskAskCopilot.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask copilot about this case'**
+  String get taskAskCopilot;
+
+  /// No description provided for @taskMarkDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark done'**
+  String get taskMarkDone;
+
+  /// No description provided for @transfersLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading transfers'**
+  String get transfersLoading;
+
+  /// No description provided for @transfersNoAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'No access to custody transfers'**
+  String get transfersNoAccess;
+
+  /// No description provided for @transfersLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfers could not be loaded'**
+  String get transfersLoadFailed;
+
+  /// No description provided for @transfersOfflineBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect to see transfers waiting for you.'**
+  String get transfersOfflineBody;
+
+  /// No description provided for @transfersEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing waiting for you'**
+  String get transfersEmptyTitle;
+
+  /// No description provided for @transfersEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Custody transfers sent to you appear here.'**
+  String get transfersEmptyBody;
+
+  /// No description provided for @transferQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent. The ledger is busy, so it takes effect once it is recorded.'**
+  String get transferQueued;
+
+  /// No description provided for @transferAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted and recorded on the ledger.'**
+  String get transferAccepted;
+
+  /// No description provided for @transferRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected and recorded on the ledger.'**
+  String get transferRejected;
+
+  /// No description provided for @transferFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer from {org}'**
+  String transferFrom(String org);
+
+  /// No description provided for @transferCourtAck.
+  ///
+  /// In en, this message translates to:
+  /// **'Court submission to acknowledge'**
+  String get transferCourtAck;
+
+  /// No description provided for @transferRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording on ledger…'**
+  String get transferRecording;
+
+  /// No description provided for @transferAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get transferAccept;
+
+  /// No description provided for @transferReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get transferReject;
+
+  /// No description provided for @transferCourtOnWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'Acknowledge court receipt in the web workspace.'**
+  String get transferCourtOnWeb;
+
+  /// No description provided for @transferRejectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject this transfer'**
+  String get transferRejectTitle;
+
+  /// No description provided for @transferRejectReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason (recorded on the ledger)'**
+  String get transferRejectReason;
+
+  /// No description provided for @transferRejectReasonShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Give a reason of at least 3 characters.'**
+  String get transferRejectReasonShort;
+
+  /// No description provided for @transferRejectConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject transfer'**
+  String get transferRejectConfirm;
+
+  /// No description provided for @mapEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to show yet'**
+  String get mapEmptyTitle;
+
+  /// No description provided for @mapEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open tasks assigned to you and your own captures with a location appear here. Missing GPS is shown as missing, never guessed.'**
+  String get mapEmptyBody;
+
+  /// No description provided for @mapOpenTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 open task} other{{count} open tasks}}'**
+  String mapOpenTasks(int count);
+
+  /// No description provided for @mapPlaced.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 capture placed} other{{count} captures placed}}'**
+  String mapPlaced(int count);
+
+  /// No description provided for @mapUnplaced.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} without location (not placed)'**
+  String mapUnplaced(int count);
+
+  /// No description provided for @copilotTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Copilot'**
+  String get copilotTitle;
+
+  /// No description provided for @copilotSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{caseCode} · read-only, cites this case’s records'**
+  String copilotSubtitle(String caseCode);
+
+  /// No description provided for @copilotClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close copilot'**
+  String get copilotClose;
+
+  /// No description provided for @copilotAskAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask about this case'**
+  String get copilotAskAbout;
+
+  /// No description provided for @copilotEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Answers come only from this case’s records and cite them. Suggestions are leads for you to check, not findings.'**
+  String get copilotEmptyBody;
+
+  /// No description provided for @copilotEnglishOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'The copilot reads and answers in English.'**
+  String get copilotEnglishOnly;
+
+  /// No description provided for @copilotAsking.
+  ///
+  /// In en, this message translates to:
+  /// **'Asking…'**
+  String get copilotAsking;
+
+  /// No description provided for @copilotAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask'**
+  String get copilotAsk;
+
+  /// No description provided for @copilotStageRetrieving.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading this case’s records…'**
+  String get copilotStageRetrieving;
+
+  /// No description provided for @copilotStageGenerating.
+  ///
+  /// In en, this message translates to:
+  /// **'Drafting an answer…'**
+  String get copilotStageGenerating;
+
+  /// No description provided for @copilotStageVerifying.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking every sentence against its citations…'**
+  String get copilotStageVerifying;
+
+  /// No description provided for @copilotWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Working…'**
+  String get copilotWorking;
+
+  /// No description provided for @copilotOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re offline. The copilot needs a connection; ask again once you are back online.'**
+  String get copilotOffline;
+
+  /// No description provided for @copilotDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'You don’t have copilot access to this case.'**
+  String get copilotDenied;
+
+  /// No description provided for @copilotEngineLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Local AI · {model}'**
+  String copilotEngineLocal(String model);
+
+  /// No description provided for @copilotEngineExternal.
+  ///
+  /// In en, this message translates to:
+  /// **'External AI · {model} (identifiers redacted)'**
+  String copilotEngineExternal(String model);
+
+  /// No description provided for @copilotEngineNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No model · extracted from records'**
+  String get copilotEngineNone;
+
+  /// No description provided for @copilotLegalBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Not legal advice. Section text comes from the ingested corpus; confirm with the public prosecutor or counsel.'**
+  String get copilotLegalBanner;
+
+  /// No description provided for @copilotTruthFact.
+  ///
+  /// In en, this message translates to:
+  /// **'From records'**
+  String get copilotTruthFact;
+
+  /// No description provided for @copilotTruthInference.
+  ///
+  /// In en, this message translates to:
+  /// **'Inference'**
+  String get copilotTruthInference;
+
+  /// No description provided for @copilotTruthSuggestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggestion'**
+  String get copilotTruthSuggestion;
+
+  /// No description provided for @copilotDropped.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} unsupported sentence(s) removed'**
+  String copilotDropped(int count);
+
+  /// No description provided for @copilotRefMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This reference was not in the records the copilot read.'**
+  String get copilotRefMissing;
+
+  /// No description provided for @copilotRefOpenWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'Open it in the web workspace for the full record.'**
+  String get copilotRefOpenWeb;
+
+  /// No description provided for @copilotCitation.
+  ///
+  /// In en, this message translates to:
+  /// **'Citation {ref}'**
+  String copilotCitation(String ref);
+
+  /// No description provided for @copilotCreateTaskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create this task?'**
+  String get copilotCreateTaskTitle;
+
+  /// No description provided for @copilotCreateTaskAt.
+  ///
+  /// In en, this message translates to:
+  /// **'At {lat}, {lon}'**
+  String copilotCreateTaskAt(String lat, String lon);
+
+  /// No description provided for @copilotCreateTaskFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'(from {ref})'**
+  String copilotCreateTaskFrom(String ref);
+
+  /// No description provided for @copilotCreateTaskNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested by the copilot; you are creating it.'**
+  String get copilotCreateTaskNote;
+
+  /// No description provided for @copilotCreateTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Create task'**
+  String get copilotCreateTask;
+
+  /// No description provided for @copilotCreateTaskMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Create task…'**
+  String get copilotCreateTaskMore;
+
+  /// No description provided for @copilotCreating.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating…'**
+  String get copilotCreating;
+
+  /// No description provided for @copilotTaskCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Task created'**
+  String get copilotTaskCreated;
+
+  /// No description provided for @copilotTaskNeedsPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested task: {title}. It needs a location; create it from the case map on the web.'**
+  String copilotTaskNeedsPlace(String title);
+
+  /// No description provided for @copilotReviewCorrelation.
+  ///
+  /// In en, this message translates to:
+  /// **'Review correlation {ref} in the web workspace (review queue).'**
+  String copilotReviewCorrelation(String ref);
+
+  /// No description provided for @alertsLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading alerts'**
+  String get alertsLoading;
+
+  /// No description provided for @alertsOfflineBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts need a connection. Pull down to try again.'**
+  String get alertsOfflineBody;
+
+  /// No description provided for @alertsDeniedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts go to supervisors and case leads'**
+  String get alertsDeniedTitle;
+
+  /// No description provided for @alertsDeniedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Supervisors and system administrators receive these alerts; case leads receive those of their cases.'**
+  String get alertsDeniedBody;
+
+  /// No description provided for @alertsLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts could not load'**
+  String get alertsLoadFailed;
+
+  /// No description provided for @alertsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No open alerts'**
+  String get alertsEmptyTitle;
+
+  /// No description provided for @alertsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Integrity failures, storage problems, stalled approvals and transfers, ledger mismatches and unusual access patterns appear here.'**
+  String get alertsEmptyBody;
+
+  /// No description provided for @alertAckTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Acknowledge this alert?'**
+  String get alertAckTitle;
+
+  /// No description provided for @alertAckBodyFlag.
+  ///
+  /// In en, this message translates to:
+  /// **'This records that you have seen it. It does not review the access flag; that is done on the web.'**
+  String get alertAckBodyFlag;
+
+  /// No description provided for @alertAckBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This records that you have seen it.'**
+  String get alertAckBody;
+
+  /// No description provided for @alertAck.
+  ///
+  /// In en, this message translates to:
+  /// **'Acknowledge'**
+  String get alertAck;
+
+  /// No description provided for @alertFlagged.
+  ///
+  /// In en, this message translates to:
+  /// **'Flagged for review — why this day stood out'**
+  String get alertFlagged;
+
+  /// No description provided for @alertReason.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}: {value} (typical up to {typical})'**
+  String alertReason(String label, String value, String typical);
+
+  /// No description provided for @alertReviewOnWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'Review on the web.'**
+  String get alertReviewOnWeb;
+
+  /// No description provided for @alertServerEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert details come from the server in English.'**
+  String get alertServerEnglish;
+
+  /// No description provided for @alertSevCritical.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical'**
+  String get alertSevCritical;
+
+  /// No description provided for @alertSevHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get alertSevHigh;
+
+  /// No description provided for @alertSevWarn.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning'**
+  String get alertSevWarn;
+
+  /// No description provided for @alertSevInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Info'**
+  String get alertSevInfo;
+
+  /// No description provided for @alertKindInsider.
+  ///
+  /// In en, this message translates to:
+  /// **'Unusual access pattern'**
+  String get alertKindInsider;
+
+  /// No description provided for @alertKindDenyBurst.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeated denied requests'**
+  String get alertKindDenyBurst;
+
+  /// No description provided for @alertKindMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Hash mismatch'**
+  String get alertKindMismatch;
+
+  /// No description provided for @alertKindMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored copy missing'**
+  String get alertKindMissing;
+
+  /// No description provided for @alertKindUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage not answering'**
+  String get alertKindUnavailable;
+
+  /// No description provided for @alertKindApproval.
+  ///
+  /// In en, this message translates to:
+  /// **'Approval waiting'**
+  String get alertKindApproval;
+
+  /// No description provided for @alertKindTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer not accepted'**
+  String get alertKindTransfer;
+
+  /// No description provided for @alertKindAnchor.
+  ///
+  /// In en, this message translates to:
+  /// **'Public anchor failed'**
+  String get alertKindAnchor;
+
+  /// No description provided for @alertKindDivergence.
+  ///
+  /// In en, this message translates to:
+  /// **'Ledger and database disagree'**
+  String get alertKindDivergence;
+
+  /// No description provided for @legalSearchLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Words or a citation (e.g. BSA 63)'**
+  String get legalSearchLabel;
+
+  /// No description provided for @legalQuoteNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Quoted from the stored official text. A review aid, not legal advice.'**
+  String get legalQuoteNote;
+
+  /// No description provided for @legalEnglishText.
+  ///
+  /// In en, this message translates to:
+  /// **'Section text is shown in English, as stored.'**
+  String get legalEnglishText;
+
+  /// No description provided for @legalEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Search the corpus'**
+  String get legalEmptyTitle;
+
+  /// No description provided for @legalEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Type words describing the facts, or a section number.'**
+  String get legalEmptyBody;
+
+  /// No description provided for @legalSearching.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching'**
+  String get legalSearching;
+
+  /// No description provided for @legalFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Search failed'**
+  String get legalFailed;
+
+  /// No description provided for @legalOfflineBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Legal search needs a connection.'**
+  String get legalOfflineBody;
+
+  /// No description provided for @legalNoCorpus.
+  ///
+  /// In en, this message translates to:
+  /// **'No official text loaded yet'**
+  String get legalNoCorpus;
+
+  /// No description provided for @legalNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching section'**
+  String get legalNoMatch;
+
+  /// No description provided for @legalNoCorpusBody.
+  ///
+  /// In en, this message translates to:
+  /// **'An administrator loads the Acts first.'**
+  String get legalNoCorpusBody;
+
+  /// No description provided for @legalNoMatchBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Try other words.'**
+  String get legalNoMatchBody;
+
+  /// No description provided for @legalSource.
+  ///
+  /// In en, this message translates to:
+  /// **'From {source} ({version})'**
+  String legalSource(String source, String version);
+
+  /// No description provided for @deviceChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking this phone…'**
+  String get deviceChecking;
+
+  /// No description provided for @deviceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone status unavailable'**
+  String get deviceUnavailable;
+
+  /// No description provided for @deviceUnavailableHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pull to refresh or try again later.'**
+  String get deviceUnavailableHint;
+
+  /// No description provided for @deviceEnrol.
+  ///
+  /// In en, this message translates to:
+  /// **'Enrol this phone'**
+  String get deviceEnrol;
+
+  /// No description provided for @deviceEnrolHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Captures are then signed on this phone. You need a code from your supervisor.'**
+  String get deviceEnrolHint;
+
+  /// No description provided for @deviceOfflineState.
+  ///
+  /// In en, this message translates to:
+  /// **'Enrolled (offline: status not checked)'**
+  String get deviceOfflineState;
+
+  /// No description provided for @deviceNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Enrolment not found on the server'**
+  String get deviceNotFound;
+
+  /// No description provided for @deviceRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoked: captures from this phone are refused'**
+  String get deviceRevoked;
+
+  /// No description provided for @deviceActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Enrolled: captures are signed'**
+  String get deviceActive;
+
+  /// No description provided for @devicePending.
+  ///
+  /// In en, this message translates to:
+  /// **'Enrolled: waiting for the ledger'**
+  String get devicePending;
+
+  /// No description provided for @deviceReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason: {reason}'**
+  String deviceReason(String reason);
+
+  /// No description provided for @deviceTapReenrol.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to enrol again.'**
+  String get deviceTapReenrol;
+
+  /// No description provided for @deviceLevelStrongbox.
+  ///
+  /// In en, this message translates to:
+  /// **'StrongBox hardware key'**
+  String get deviceLevelStrongbox;
+
+  /// No description provided for @deviceLevelTee.
+  ///
+  /// In en, this message translates to:
+  /// **'Trusted-environment hardware key'**
+  String get deviceLevelTee;
+
+  /// No description provided for @deviceLevelEnclave.
+  ///
+  /// In en, this message translates to:
+  /// **'Secure Enclave key'**
+  String get deviceLevelEnclave;
+
+  /// No description provided for @deviceLevelSoftware.
+  ///
+  /// In en, this message translates to:
+  /// **'Software key (development only)'**
+  String get deviceLevelSoftware;
+
+  /// No description provided for @deviceEnrolledActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone enrolled. New captures are signed on this phone.'**
+  String get deviceEnrolledActive;
+
+  /// No description provided for @deviceEnrolledPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone enrolled; the ledger will confirm it shortly.'**
+  String get deviceEnrolledPending;
+
+  /// No description provided for @deviceKeyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone could not create a signing key ({code}).'**
+  String deviceKeyFailed(String code);
+
+  /// No description provided for @deviceCodeIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the one-time code from your supervisor. A signing key is created inside this phone’s secure hardware; it never leaves the phone.'**
+  String get deviceCodeIntro;
+
+  /// No description provided for @deviceCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Code (XXXX-XXXX)'**
+  String get deviceCodeLabel;
+
+  /// No description provided for @deviceEnrolButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Enrol'**
+  String get deviceEnrolButton;
+
+  /// No description provided for @errOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Can’t reach the server. Check your connection and try again.'**
+  String get errOffline;
+
+  /// No description provided for @errUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again.'**
+  String get errUnknown;
+
+  /// No description provided for @errServer.
+  ///
+  /// In en, this message translates to:
+  /// **'The server had a problem. Try again in a moment.'**
+  String get errServer;
+
+  /// No description provided for @errForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'You don’t have permission for this.'**
+  String get errForbidden;
+
+  /// No description provided for @errFileUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'The captured file could not be read on this phone.'**
+  String get errFileUnreadable;
+
+  /// No description provided for @errInvalidCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'That username and password don’t match. Check both and try again.'**
+  String get errInvalidCredentials;
+
+  /// No description provided for @errAccountLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'This account is locked after too many failed attempts. Try again later or ask an administrator.'**
+  String get errAccountLocked;
+
+  /// No description provided for @errAccountInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'This account is suspended. Ask your administrator to reactivate it.'**
+  String get errAccountInactive;
+
+  /// No description provided for @errRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Wait a minute, then try again.'**
+  String get errRateLimited;
+
+  /// No description provided for @errMfaTokenInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Your sign-in step expired. Enter your username and password again.'**
+  String get errMfaTokenInvalid;
+
+  /// No description provided for @errMfaInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'That code didn’t match. Check your authenticator app and enter the current 6-digit code.'**
+  String get errMfaInvalid;
+
+  /// No description provided for @errMfaNotEnrolled.
+  ///
+  /// In en, this message translates to:
+  /// **'Two-step verification isn’t set up for this account yet. Sign in again to set it up.'**
+  String get errMfaNotEnrolled;
+
+  /// No description provided for @errMfaAlreadyEnrolled.
+  ///
+  /// In en, this message translates to:
+  /// **'Two-step verification is already set up. Enter the code from your authenticator app.'**
+  String get errMfaAlreadyEnrolled;
+
+  /// No description provided for @errNoRefreshToken.
+  ///
+  /// In en, this message translates to:
+  /// **'The server did not return a mobile session. Update the app and try again.'**
+  String get errNoRefreshToken;
+
+  /// No description provided for @errHashMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The file arrived different from the fingerprint taken on this phone. Nothing was stored. Retry.'**
+  String get errHashMismatch;
+
+  /// No description provided for @errSizeMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The file arrived with a different size. Nothing was stored. Retry.'**
+  String get errSizeMismatch;
+
+  /// No description provided for @errStorageUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Secure storage is unavailable right now. Nothing was stored. Retry shortly.'**
+  String get errStorageUnavailable;
+
+  /// No description provided for @errKeyUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The content key could not be released. The stored copy is unaffected. Tell your administrator.'**
+  String get errKeyUnavailable;
+
+  /// No description provided for @errReadbackFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored copies could not be verified after writing, so nothing was recorded. Tell your administrator.'**
+  String get errReadbackFailed;
+
+  /// No description provided for @errCaseClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'This case is closed, so evidence cannot be added.'**
+  String get errCaseClosed;
+
+  /// No description provided for @errUploadTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is larger than the upload limit.'**
+  String get errUploadTooLarge;
+
+  /// No description provided for @errExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'The upload took too long and expired. Retry to start again.'**
+  String get errExpired;
+
+  /// No description provided for @errDeviceNotTrusted.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone is not enrolled for you or was revoked. Ask your supervisor to enrol it again.'**
+  String get errDeviceNotTrusted;
+
+  /// No description provided for @errSignatureInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The capture record did not match its signature, so the server refused it. Capture again.'**
+  String get errSignatureInvalid;
+
+  /// No description provided for @errManifestMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The capture record does not match this case or user. Capture again.'**
+  String get errManifestMismatch;
+
+  /// No description provided for @errCaptureConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'This capture was already sent with different details. Capture again.'**
+  String get errCaptureConflict;
+
+  /// No description provided for @errNoKey.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone’s signing key is missing. Enrol the phone again from Me.'**
+  String get errNoKey;
+
+  /// No description provided for @errUnauthenticated.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in again to capture.'**
+  String get errUnauthenticated;
+
+  /// No description provided for @errStoreFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The server could not store this capture.'**
+  String get errStoreFailed;
+
+  /// No description provided for @errEnrollCodeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'That code is not valid. Codes are single use and expire; ask for a new one.'**
+  String get errEnrollCodeInvalid;
+
+  /// No description provided for @errKeyInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The server did not accept this phone’s key.'**
+  String get errKeyInvalid;
 }
 
 class _AppLocalizationsDelegate
