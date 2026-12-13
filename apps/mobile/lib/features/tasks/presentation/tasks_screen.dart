@@ -128,7 +128,7 @@ class _AssignedTasks extends ConsumerWidget {
                     my.fetchedAt == null
                         ? l.tasksOfflineNoCopy
                         : l.tasksOfflineCopy(formatInstant(my.fetchedAt!)),
-                    style: LvType.caption.copyWith(color: lv.statePending),
+                    style: LvType.caption.copyWith(color: lv.inkPending),
                   ),
                 if (my.tasks.isEmpty)
                   EmptyState(
@@ -265,7 +265,7 @@ class _TaskCardState extends ConsumerState<_TaskCard> {
                 Expanded(
                   child: Text(
                     l.taskDoneWaiting,
-                    style: LvType.bodyS.copyWith(color: lv.statePending),
+                    style: LvType.bodyS.copyWith(color: lv.inkPending),
                   ),
                 ),
               ],

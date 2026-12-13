@@ -137,12 +137,12 @@ export function OtsState({ batchId, ots }: { batchId: number; ots: NonNullable<A
     <div className="flex flex-wrap items-center gap-3">
       {ots.bitcoinHeight === null ? (
         <span className="inline-flex items-center gap-1.5">
-          <Clock aria-hidden className="size-4 text-state-pending" />
+          <Clock aria-hidden className="size-4 text-ink-pending" />
           Calendar receipt only: not yet in a Bitcoin block
         </span>
       ) : (
         <span className="inline-flex items-center gap-1.5">
-          <CircleCheck aria-hidden className="size-4 text-state-verified" />
+          <CircleCheck aria-hidden className="size-4 text-ink-verified" />
           Bitcoin block {ots.bitcoinHeight}, read from the receipt
         </span>
       )}
@@ -233,7 +233,7 @@ function AnchorRow({ a }: { a: Anchor }) {
         <p
           className={cn(
             'text-caption',
-            a.status === 'FAILED' ? 'text-state-mismatch' : 'text-state-pending',
+            a.status === 'FAILED' ? 'text-state-mismatch' : 'text-ink-pending',
           )}
         >
           {a.status === 'FAILED' ? 'Failed: ' : `Retrying (attempt ${a.attempts}): `}

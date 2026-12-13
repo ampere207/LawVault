@@ -31,8 +31,8 @@ export const KIND_LABEL: Record<ApprovalKind, string> = {
 };
 
 const STATUS_STYLE: Record<Approval['status'], string> = {
-  PENDING: 'border-state-pending text-state-pending',
-  APPROVED: 'border-state-verified text-state-verified',
+  PENDING: 'border-state-pending text-ink-pending',
+  APPROVED: 'border-state-verified text-ink-verified',
   EXECUTED: 'border-line-strong text-text-secondary',
   REJECTED: 'border-state-mismatch text-state-mismatch',
   CANCELLED: 'border-line-strong text-text-secondary',

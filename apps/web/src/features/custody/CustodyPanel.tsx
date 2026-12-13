@@ -161,7 +161,7 @@ function Timeline({ evidenceId, t }: { evidenceId: string; t: CustodyTimeline })
           {q.state === 'FAILED' ? (
             <XCircle aria-hidden className="mt-0.5 size-4 shrink-0 text-state-mismatch" />
           ) : (
-            <Clock aria-hidden className="mt-0.5 size-4 shrink-0 text-state-pending" />
+            <Clock aria-hidden className="mt-0.5 size-4 shrink-0 text-ink-pending" />
           )}
           {q.state === 'FAILED'
             ? `The ledger refused: ${FN_LABEL[q.fn] ?? q.fn} — ${q.lastError ?? 'no reason given'}.`
@@ -253,7 +253,7 @@ function PendingStep({
   return (
     <div className="flex flex-col gap-3 rounded-input border border-state-pending p-3">
       <p className="flex items-center gap-2 text-body-s">
-        <ArrowRightLeft aria-hidden className="size-4 text-state-pending" />
+        <ArrowRightLeft aria-hidden className="size-4 text-ink-pending" />
         {p.kind === 'COURT' ? 'Submitted to court' : 'Transfer'} to {ORG_NAME[p.toOrg]}
         {p.toUser ? ` (${p.toUser.name})` : ''} — waiting for the recipient to accept.
       </p>

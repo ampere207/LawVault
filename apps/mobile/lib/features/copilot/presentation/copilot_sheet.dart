@@ -523,7 +523,7 @@ class _ActionViewState extends ConsumerState<_ActionView> {
     final body = switch (a) {
       CreateTaskAction() when _done => Text(
         l.copilotTaskCreated,
-        style: LvType.bodyS.copyWith(color: lv.stateVerified),
+        style: LvType.bodyS.copyWith(color: lv.inkVerified),
       ),
       CreateTaskAction(lat: != null, lon: != null) => OutlinedButton.icon(
         onPressed: _busy ? null : () => _createTask(a),

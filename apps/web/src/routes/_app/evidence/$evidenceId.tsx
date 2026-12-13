@@ -327,9 +327,7 @@ function Storage({ e }: { e: EvidenceDetail }) {
           >
             <span className="flex items-center justify-between gap-2 text-body-s font-medium">
               {s.backend === 'IPFS' ? 'Primary · private IPFS' : 'Replica · S3 (object lock)'}
-              <span
-                className={s.state === 'HEALTHY' ? 'text-state-verified' : 'text-state-mismatch'}
-              >
+              <span className={s.state === 'HEALTHY' ? 'text-ink-verified' : 'text-state-mismatch'}>
                 {s.state === 'HEALTHY'
                   ? 'Healthy'
                   : s.state === 'CORRUPT'
@@ -362,9 +360,7 @@ function Storage({ e }: { e: EvidenceDetail }) {
                   {c.backend ?? '—'} · {c.trigger.toLowerCase().replace('_', ' ')} ·{' '}
                   {c.scope === 'PLAINTEXT' ? 'decrypted + re-hashed' : 'ciphertext hash'}
                 </span>
-                <span
-                  className={c.result === 'PASS' ? 'text-state-verified' : 'text-state-mismatch'}
-                >
+                <span className={c.result === 'PASS' ? 'text-ink-verified' : 'text-state-mismatch'}>
                   {c.result === 'PASS' ? 'Pass' : c.result === 'FAIL' ? 'Fail' : 'Unavailable'}
                 </span>
               </li>

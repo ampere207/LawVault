@@ -21,6 +21,10 @@ class LvColors {
     required this.stateMismatch,
     required this.statePending,
     required this.stateUnavailable,
+    required this.inkVerified,
+    required this.inkMismatch,
+    required this.inkPending,
+    required this.inkUnavailable,
     required this.truthObserved,
     required this.truthSuggested,
     required this.truthConfirmed,
@@ -47,6 +51,10 @@ class LvColors {
   final Color stateMismatch;
   final Color statePending;
   final Color stateUnavailable;
+  final Color inkVerified;
+  final Color inkMismatch;
+  final Color inkPending;
+  final Color inkUnavailable;
   final Color truthObserved;
   final Color truthSuggested;
   final Color truthConfirmed;
@@ -73,6 +81,10 @@ class LvColors {
     stateMismatch: Color(0xFFFF5C5C),
     statePending: Color(0xFFF5A524),
     stateUnavailable: Color(0xFF8A94A6),
+    inkVerified: Color(0xFF3DD68C),
+    inkMismatch: Color(0xFFFF5C5C),
+    inkPending: Color(0xFFF5A524),
+    inkUnavailable: Color(0xFF8A94A6),
     truthObserved: Color(0xFFE9EDF3),
     truthSuggested: Color(0xFF8B7CF6),
     truthConfirmed: Color(0xFFD6A84E),
@@ -100,6 +112,10 @@ class LvColors {
     stateMismatch: Color(0xFFC62828),
     statePending: Color(0xFF9A5B00),
     stateUnavailable: Color(0xFF5E6878),
+    inkVerified: Color(0xFF0F7545),
+    inkMismatch: Color(0xFFC62828),
+    inkPending: Color(0xFF925500),
+    inkUnavailable: Color(0xFF5E6878),
     truthObserved: Color(0xFF11151D),
     truthSuggested: Color(0xFF5B49D6),
     truthConfirmed: Color(0xFF8F6412),

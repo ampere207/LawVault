@@ -51,3 +51,14 @@ Type weights and letter-spacing are not in the spec either; chosen values: displ
 ## Alternatives considered
 
 - Lightening dark `text.tertiary` to reach 4.5:1 — would change a spec value; rejected in favour of usage rules.
+
+## Addendum 2026-12-13: text-safe state colours (`ink.*`)
+
+The spec's state colours (§19.2) are kept verbatim and still meet 3:1 for icons, chip borders and glyphs. In the
+light theme two of them are below 4.5:1 when used as text: `state.verified` `#138A52` (3.56:1 on `bg.sunken`)
+and `state.pending` `#9A5B00` (4.40:1). About 43 web text usages and 3 mobile ones used them that way.
+
+Decision: a derived group `ink` holds the state colours for text. Light: verified `#0F7545` (≥ 4.66:1 on every
+surface), pending `#925500` (≥ 4.84:1); mismatch and unavailable keep the spec values, which already pass. Dark
+`ink` equals dark `state` (all ≥ 5.7:1). Text uses `text-ink-*` (web) / `lv.ink*` (mobile); icons, borders and
+fills keep `state.*`. `packages/design-tokens/test/contrast.test.ts` checks every `ink` colour as body text.

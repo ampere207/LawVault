@@ -28,8 +28,8 @@ import { cn } from '@/lib/cn';
 import { formatBytes, formatInstant } from '@/lib/format';
 
 const STATUS: Record<Dossier['status'], { label: string; tone: string }> = {
-  REGISTERED: { label: 'Registered on ledger', tone: 'border-state-verified text-state-verified' },
-  REGISTERING: { label: 'Waiting for ledger', tone: 'border-state-pending text-state-pending' },
+  REGISTERED: { label: 'Registered on ledger', tone: 'border-state-verified text-ink-verified' },
+  REGISTERING: { label: 'Waiting for ledger', tone: 'border-state-pending text-ink-pending' },
   FAILED: { label: 'Ledger refused', tone: 'border-state-mismatch text-state-mismatch' },
 };
 
@@ -166,7 +166,7 @@ function DossierRow({ d }: { d: Dossier }) {
           </span>
         )}
         {d.warnings > 0 && (
-          <span className="flex items-center gap-1 text-caption text-state-pending">
+          <span className="flex items-center gap-1 text-caption text-ink-pending">
             <TriangleAlert aria-hidden className="size-4" />
             {d.warnings} warning{d.warnings === 1 ? '' : 's'}
           </span>
@@ -234,7 +234,7 @@ function DossierRow({ d }: { d: Dossier }) {
         <span aria-live="polite" className="text-caption">
           {check.s === 'busy' && <span className="text-text-secondary">{check.what}…</span>}
           {check.s === 'ok' && (
-            <span className="flex items-center gap-1 text-state-verified">
+            <span className="flex items-center gap-1 text-ink-verified">
               <FileCheck2 aria-hidden className="size-4" />
               This computer re-hashed the PDF: it matches the registered hash.
             </span>

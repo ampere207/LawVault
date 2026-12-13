@@ -25,11 +25,11 @@ import { formatInstant } from '@/lib/format';
 // Availability is not integrity (spec §4): an outage, a missing object and a corrupt copy are different states with
 // different responses, so each has its own wording.
 const STATE: Record<CopyState, { label: string; hint: string; tone: string }> = {
-  HEALTHY: { label: 'Healthy', hint: '', tone: 'border-state-verified text-state-verified' },
+  HEALTHY: { label: 'Healthy', hint: '', tone: 'border-state-verified text-ink-verified' },
   UNAVAILABLE: {
     label: 'Unavailable',
     hint: 'The store did not answer. Nothing is known to be lost; it clears when the store is back.',
-    tone: 'border-state-pending text-state-pending',
+    tone: 'border-state-pending text-ink-pending',
   },
   MISSING: {
     label: 'Missing',
@@ -44,8 +44,8 @@ const STATE: Record<CopyState, { label: string; hint: string; tone: string }> = 
 };
 
 const RECOVERY: Record<Recovery['status'], { label: string; tone: string }> = {
-  PENDING: { label: 'Waiting for a second supervisor', tone: 'text-state-pending' },
-  EXECUTED: { label: 'Restored and read back', tone: 'text-state-verified' },
+  PENDING: { label: 'Waiting for a second supervisor', tone: 'text-ink-pending' },
+  EXECUTED: { label: 'Restored and read back', tone: 'text-ink-verified' },
   FAILED: { label: 'Failed, needs a person', tone: 'text-state-mismatch' },
   REJECTED: { label: 'Rejected', tone: 'text-text-secondary' },
 };
@@ -157,7 +157,7 @@ export function ResiliencePanel({
                   {g.backend === 'IPFS' ? 'IPFS (primary)' : 'S3 (replica)'}
                 </th>
                 <td className="p-4">{g.healthy}</td>
-                <td className={cn('p-4', g.unavailable > 0 && 'text-state-pending')}>
+                <td className={cn('p-4', g.unavailable > 0 && 'text-ink-pending')}>
                   {g.unavailable}
                 </td>
                 <td className={cn('p-4', g.missing > 0 && 'text-state-mismatch')}>{g.missing}</td>
@@ -269,7 +269,7 @@ function ProblemRow({
       </div>
       <p className="text-body-s text-text-secondary">{STATE[p.state].hint}</p>
       {p.pendingRecoveryId ? (
-        <p className="text-caption text-state-pending">A recovery request is waiting.</p>
+        <p className="text-caption text-ink-pending">A recovery request is waiting.</p>
       ) : !p.recoverable ? (
         <p className="text-caption text-text-secondary">
           {p.state === 'UNAVAILABLE'

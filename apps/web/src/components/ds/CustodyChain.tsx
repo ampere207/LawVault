@@ -163,12 +163,12 @@ function GapRow({ gap, last }: { gap: CustodyGap; last: boolean }) {
     <li className="grid grid-cols-[2.5rem_1fr] gap-x-3" aria-label="Custody gap">
       <div className="flex flex-col items-center">
         <Rail broken />
-        <Unlink aria-hidden className="my-1 size-5 shrink-0 text-state-pending" />
+        <Unlink aria-hidden className="my-1 size-5 shrink-0 text-ink-pending" />
         <Rail broken hidden={last} />
       </div>
       <div className="pb-5">
         <div className="hatched flex items-start gap-2 rounded-card border border-dashed border-state-pending p-3.5">
-          <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-state-pending" />
+          <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-ink-pending" />
           <div className="flex flex-col gap-0.5">
             <span className="text-body font-semibold">Custody gap</span>
             <span className="text-body-s text-text-secondary">

@@ -94,6 +94,10 @@
   --lv-color-state-mismatch: #FF5C5C;
   --lv-color-state-pending: #F5A524;
   --lv-color-state-unavailable: #8A94A6;
+  --lv-color-ink-verified: #3DD68C;
+  --lv-color-ink-mismatch: #FF5C5C;
+  --lv-color-ink-pending: #F5A524;
+  --lv-color-ink-unavailable: #8A94A6;
   --lv-color-truth-observed: #E9EDF3;
   --lv-color-truth-suggested: #8B7CF6;
   --lv-color-truth-confirmed: #D6A84E;
@@ -122,6 +126,10 @@
   --lv-color-state-mismatch: #C62828;
   --lv-color-state-pending: #9A5B00;
   --lv-color-state-unavailable: #5E6878;
+  --lv-color-ink-verified: #0F7545;
+  --lv-color-ink-mismatch: #C62828;
+  --lv-color-ink-pending: #925500;
+  --lv-color-ink-unavailable: #5E6878;
   --lv-color-truth-observed: #11151D;
   --lv-color-truth-suggested: #5B49D6;
   --lv-color-truth-confirmed: #8F6412;

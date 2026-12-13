@@ -58,7 +58,7 @@ export function SuggestPanel({ caseId }: { caseId: string }) {
               {result.notice}
             </p>
             {result.lowConfidence && result.items.length > 0 && (
-              <p className="flex items-start gap-2 p-4 text-body-s text-state-pending">
+              <p className="flex items-start gap-2 p-4 text-body-s text-ink-pending">
                 <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
                 Weak match: few words of the facts appear in these sections. Treat them as starting
                 points only.

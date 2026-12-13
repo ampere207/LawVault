@@ -15,7 +15,7 @@ const FLAG_STYLE: Record<
   { label: string; icon: typeof Info; tone: string }
 > = {
   BLOCKER: { label: 'Blocker', icon: OctagonX, tone: 'border-state-mismatch text-state-mismatch' },
-  WARN: { label: 'Warning', icon: TriangleAlert, tone: 'border-state-pending text-state-pending' },
+  WARN: { label: 'Warning', icon: TriangleAlert, tone: 'border-state-pending text-ink-pending' },
   INFO: { label: 'Info', icon: Info, tone: 'border-line-strong text-text-secondary' },
 };
 
@@ -55,10 +55,10 @@ function Report({
       <header className="flex flex-col gap-3 border-b border-line-subtle p-4 md:flex-row md:items-center md:justify-between">
         <dl className="flex flex-wrap gap-x-6 gap-y-2 text-body-s">
           <Count label="Blockers" n={r.summary.blockers} tone="text-state-mismatch" />
-          <Count label="Warnings" n={r.summary.warnings} tone="text-state-pending" />
+          <Count label="Warnings" n={r.summary.warnings} tone="text-ink-pending" />
           <Count label="Info" n={r.summary.info} />
           <Count label="Needs a person" n={r.summary.notEvaluated} />
-          <Count label="Passed" n={r.summary.passed} tone="text-state-verified" />
+          <Count label="Passed" n={r.summary.passed} tone="text-ink-verified" />
         </dl>
         <div className="flex items-center gap-3 text-caption text-text-secondary">
           <span>
@@ -107,7 +107,7 @@ function Count({ label, n, tone }: { label: string; n: number; tone?: string }) 
 function Status({ x }: { x: ComplianceResult }) {
   if (x.status === 'PASS')
     return (
-      <span className="inline-flex items-center gap-1 text-caption text-state-verified">
+      <span className="inline-flex items-center gap-1 text-caption text-ink-verified">
         <CircleCheck aria-hidden className="size-4" /> Passed
       </span>
     );

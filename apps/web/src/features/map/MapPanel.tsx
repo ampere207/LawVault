@@ -243,10 +243,7 @@ function MapBody({ caseId, data }: { caseId: string; data: CaseMap }) {
             <ul className="flex flex-col gap-2 text-body-s">
               {data.conflicts.map((c, i) => (
                 <li key={i} className="flex gap-2">
-                  <TriangleAlert
-                    aria-hidden
-                    className="mt-0.5 size-4 shrink-0 text-state-pending"
-                  />
+                  <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-ink-pending" />
                   <button
                     type="button"
                     className="text-left hover:underline"

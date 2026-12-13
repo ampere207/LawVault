@@ -20,6 +20,10 @@
   --color-state-mismatch: var(--lv-color-state-mismatch);
   --color-state-pending: var(--lv-color-state-pending);
   --color-state-unavailable: var(--lv-color-state-unavailable);
+  --color-ink-verified: var(--lv-color-ink-verified);
+  --color-ink-mismatch: var(--lv-color-ink-mismatch);
+  --color-ink-pending: var(--lv-color-ink-pending);
+  --color-ink-unavailable: var(--lv-color-ink-unavailable);
   --color-truth-observed: var(--lv-color-truth-observed);
   --color-truth-suggested: var(--lv-color-truth-suggested);
   --color-truth-confirmed: var(--lv-color-truth-confirmed);

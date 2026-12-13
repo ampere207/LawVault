@@ -241,9 +241,7 @@ export function AnswerView({ a, caseId }: { a: CopilotAnswer; caseId: string }) 
         </div>
       )}
       <p className="text-caption text-text-secondary">
-        <span className={cn(a.external && 'font-medium text-state-pending')}>
-          {ENGINE[a.engine]}
-        </span>
+        <span className={cn(a.external && 'font-medium text-ink-pending')}>{ENGINE[a.engine]}</span>
         {a.engine !== 'EXTRACTIVE' && <> · {a.model}</>}
         {a.dropped > 0 && <> · {a.dropped} unsupported sentence(s) removed by the citation check</>}
       </p>
@@ -348,7 +346,7 @@ function CreateTaskAction({
     }
   };
 
-  if (done) return <span className="text-caption text-state-verified">Task created</span>;
+  if (done) return <span className="text-caption text-ink-verified">Task created</span>;
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <Button size="sm" variant="secondary" onClick={() => setOpen(true)}>

@@ -160,7 +160,7 @@ function UploadRow({
   return (
     <li className="raised flex items-center gap-3 rounded-card border border-line-subtle px-4 py-3">
       {item.phase === 'done' ? (
-        <CheckCircle2 aria-hidden className="size-5 shrink-0 text-state-verified" />
+        <CheckCircle2 aria-hidden className="size-5 shrink-0 text-ink-verified" />
       ) : item.phase === 'failed' ? (
         <CircleAlert aria-hidden className="size-5 shrink-0 text-state-mismatch" />
       ) : (

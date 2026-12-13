@@ -159,7 +159,7 @@ function Editor({ c }: { c: Sec63Certificate }) {
             className={cn(
               'rounded-input border px-2 py-0.5 font-medium',
               c.latest.status === 'FINAL'
-                ? 'border-state-verified text-state-verified'
+                ? 'border-state-verified text-ink-verified'
                 : 'border-line-strong',
             )}
           >
@@ -202,7 +202,7 @@ function Editor({ c }: { c: Sec63Certificate }) {
           suggestions from LawVault records; amber fields still need the signer.
         </p>
         {!readOnly && needed.length > 0 && (
-          <p className="text-body-s text-state-pending">
+          <p className="text-body-s text-ink-pending">
             Still needed before it can be marked ready to sign:{' '}
             {needed.map((f) => f.label).join(', ')}.
           </p>

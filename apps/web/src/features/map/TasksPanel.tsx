@@ -19,7 +19,7 @@ import { formatInstant } from '@/lib/format';
 const STATUS_STYLE: Record<Task['status'] | 'OVERDUE', string> = {
   OPEN: 'border-brand-brass text-brand-brass',
   OVERDUE: 'border-state-mismatch text-state-mismatch',
-  DONE: 'border-state-verified text-state-verified',
+  DONE: 'border-state-verified text-ink-verified',
   CANCELLED: 'border-line-strong text-text-secondary',
 };
 

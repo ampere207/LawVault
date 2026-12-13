@@ -6,10 +6,14 @@ const t = loadTokens();
 const THEMES: ThemeName[] = ['dark', 'light'];
 const SURFACES = ['base', 'raised', 'overlay', 'sunken'] as const;
 
-/** Body text (≥ 4.5:1). */
+/** Body text (≥ 4.5:1). `ink.*` are the state colours for text (ADR-004 addendum 2026-12-13). */
 const BODY_TEXT = [
   ['text', 'primary'],
   ['text', 'secondary'],
+  ['ink', 'verified'],
+  ['ink', 'mismatch'],
+  ['ink', 'pending'],
+  ['ink', 'unavailable'],
 ] as const;
 /**
  * Large text / UI glyphs, icons, borders of state chips (≥ 3:1). Per ADR-004 these colours are not used

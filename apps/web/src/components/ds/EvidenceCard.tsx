@@ -99,7 +99,7 @@ export function EvidenceCard({ evidence: e, variant = 'grid', className }: Evide
   const sealed = e.sensitivity === 'SEALED';
   const marker = (sealed || restricted) && (
     <span className="inline-flex items-center gap-1 text-caption font-medium text-text-secondary">
-      <ShieldAlert aria-hidden className="size-3.5 text-state-pending" />
+      <ShieldAlert aria-hidden className="size-3.5 text-ink-pending" />
       {sealed ? 'Sealed' : 'Restricted'}
     </span>
   );

@@ -44,9 +44,9 @@ const STATUS: Record<AuditBatch['status'], { label: string; tone: string; dot: s
 
 type Tone = 'ok' | 'bad' | 'unknown';
 const TONE: Record<Tone, string> = {
-  ok: 'text-state-verified',
+  ok: 'text-ink-verified',
   bad: 'text-state-mismatch',
-  unknown: 'text-state-pending',
+  unknown: 'text-ink-pending',
 };
 const MARK: Record<Tone, LucideIcon> = { ok: CircleCheck, bad: CircleAlert, unknown: CircleHelp };
 
@@ -156,7 +156,7 @@ function BatchRow({ b }: { b: AuditBatch }) {
         <p
           className={cn(
             'text-caption',
-            b.status === 'FAILED' ? 'text-state-mismatch' : 'text-state-pending',
+            b.status === 'FAILED' ? 'text-state-mismatch' : 'text-ink-pending',
           )}
         >
           {b.lastError}

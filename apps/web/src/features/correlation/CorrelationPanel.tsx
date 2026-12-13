@@ -200,7 +200,7 @@ function PairCard({ s, onReviewed }: { s: CorrelationSuggestion; onReviewed: () 
               <li key={r.feature + r.text} className="flex items-baseline gap-2">
                 <span
                   aria-hidden
-                  className={r.weight >= 0 ? 'text-state-verified' : 'text-text-tertiary'}
+                  className={r.weight >= 0 ? 'text-ink-verified' : 'text-text-tertiary'}
                 >
                   {r.weight >= 0 ? '▲' : '▼'}
                 </span>
@@ -331,4 +331,4 @@ function ItemFacts({ item, other }: { item: CorrelationItem; other: CorrelationI
 }
 
 const Missing = () => <span className="text-text-tertiary">not recorded</span>;
-const Same = () => <span className="ml-2 text-caption text-state-verified">same on both</span>;
+const Same = () => <span className="ml-2 text-caption text-ink-verified">same on both</span>;

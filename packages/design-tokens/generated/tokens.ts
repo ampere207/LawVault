@@ -27,6 +27,12 @@ export const tokens = {
         "pending": "#F5A524",
         "unavailable": "#8A94A6"
       },
+      "ink": {
+        "verified": "#3DD68C",
+        "mismatch": "#FF5C5C",
+        "pending": "#F5A524",
+        "unavailable": "#8A94A6"
+      },
       "truth": {
         "observed": "#E9EDF3",
         "suggested": "#8B7CF6",
@@ -69,6 +75,12 @@ export const tokens = {
         "verified": "#138A52",
         "mismatch": "#C62828",
         "pending": "#9A5B00",
+        "unavailable": "#5E6878"
+      },
+      "ink": {
+        "verified": "#0F7545",
+        "mismatch": "#C62828",
+        "pending": "#925500",
         "unavailable": "#5E6878"
       },
       "truth": {
