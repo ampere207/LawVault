@@ -71,7 +71,8 @@ make seed | make demo | make test | make e2e | make test-cc | make test-mobile |
 make web-dev | make storybook | make mobile-run | make mobile-sync | make mobile-apk | make mobile-goldens | make test-mobile-goldens
 make lint | make format | make tokens | make ps | make ollama-up | make vault-check | make alerts-check
 make sim-tamper | make sim-outage | make sim-missing | make sim-corrupt | make sim-insider
-make anchor-now | make eval-E1 … make eval-E10
+make anchor-now | make eval-E1 … make eval-E10 | make eval-e8 E8_SET=draft
+make tls-ca | make ai-worker-up | make ai-worker-down | make analysis-check | make neo4j-profile | make storage-orphans
 Web: cd apps/web && pnpm dev   |   Mobile: Android build/run/goldens go through Windows Flutter (ADR-002) — use the make targets above
 ```
 

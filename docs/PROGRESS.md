@@ -13,7 +13,7 @@
   both the extractive engine and local qwen2.5:3b). P4.2 Insider-threat alerts done 2026-12-12 (`make
 sim-insider`). P4.3: E4, E5 and E6 done 2026-12-12. P4.4 hardening, review, demo script and `make demo` done 2026-12-12; the Android phone runs (§3.4
   journeys, E7 airplane-mode/force-stop check, on-device APK) were done by the maintainer (reported
-  2026-12-12), so P4.4 is accepted. **iOS is out of scope** (maintainer decision 2026-12-12). Next: see **Open work plan (2026-12-13)** below.
+  2026-12-12), so P4.4 is accepted. **iOS is out of scope** (maintainer decision 2026-12-12). Open work plan (2026-12-13) steps 1–8 done the same day; what is left waits on maintainer decisions (below).
 - **Process (2026-12-03, maintainer request):** speed first — only this file is kept current; full test suites run at the end of each phase, typecheck before each commit.
 - **Branch:** `main` (no feature branches)
 - **Handoff:** see `docs/HANDOFF.md` for the detailed done/left list and known issues.
@@ -49,7 +49,7 @@ day. Each step ends with its tests, PROGRESS entry and commit; full suites befor
 - Tests use real and forged chains. Existing enrolments are re-checked and shown as "root verified" or "not
   verified", never silently upgraded.
 
-**Step 3: web screens for the new back-end features (M)**
+**Step 3: web screens for the new back-end features (M)** — done 2026-12-13 (see session log)
 
 - Admin "Approval policies" page:
   - per kind: approver count, validity, the chaincode minimum;
@@ -68,7 +68,7 @@ day. Each step ends with its tests, PROGRESS entry and commit; full suites befor
 - For all three: Storybook stories, Vitest/RTL, and Playwright with axe at 1024/1440/1920 in dark and light.
   Regenerated clients are already in place.
 
-**Step 4: portal checks OpenTimestamps proofs (M)**
+**Step 4: portal checks OpenTimestamps proofs (M)** — done 2026-12-13 (see session log)
 
 - The browser parses the `.ots` file and folds the path to the Bitcoin attestation.
 - It then fetches that block header from a public Bitcoin API, not through LawVault, and compares the merkle
@@ -76,13 +76,13 @@ day. Each step ends with its tests, PROGRESS entry and commit; full suites befor
 - The portal shows "Bitcoin block N, time T". While the receipt is still pending it shows "calendar receipt only".
 - Shared test vectors: the dev receipt plus an upgraded fixture. The TS codec and the API codec must agree.
 
-**Step 5: E8 legal question set, draft (M)**
+**Step 5: E8 legal question set, draft (M)** — done 2026-12-13 (see session log)
 
 - Questions drawn from the ingested corpus (BNS/BNSS/BSA, legacy Acts, NCRB mapping).
 - Each expected answer cites a section that exists in the corpus. Nothing comes from memory.
 - File marked DRAFT, with an `eval-E8` runner that reports retrieval and citation results against the draft.
 
-**Step 6: security leftovers (M)**
+**Step 6: security leftovers (M)** — done 2026-12-13 (see session log)
 
 - **ClamAV:** a `clamd` container and a `ScanPort`. Every upload is scanned after its hash is checked.
   - The result is an observed fact on the item.
@@ -94,7 +94,7 @@ day. Each step ends with its tests, PROGRESS entry and commit; full suites befor
   - The phone-over-hotspot setup keeps working with the CA installed on the phone.
   - HSTS stays off in dev.
 
-**Step 7: AI items (M–L)**
+**Step 7: AI items (M–L)** — done 2026-12-13 (see session log)
 
 - **OCR for scanned PDFs:** render pages that have no text layer (pypdfium2) and send them to the existing OCR
   step. Provenance records which pages were OCR'd.
@@ -105,7 +105,7 @@ day. Each step ends with its tests, PROGRESS entry and commit; full suites befor
   - Its own memory limit; the `ai` API image stays slim.
   - `make ai-worker` keeps the host option.
 
-**Step 8: smaller items (S–M)**
+**Step 8: smaller items (S–M)** — done 2026-12-13 (see session log)
 
 - **Neo4j:** profile the case read on the 2,000-item case, add indexes or rewrite the query, and record the
   before/after times.
@@ -249,8 +249,8 @@ laptop so far: do a full dry run the day before.
 - Recommended `.wslconfig` (memory=8GB, swap=8GB, networkingMode=mirrored, dnsTunneling=true) — not applied yet.
 - S3 replica object lock uses `S3_LOCK_DAYS=7` (GOVERNANCE) — a **dev value, not a legal retention schedule**; the real
   retention period needs a legal decision before production.
-- Evidence content: HTTP Range supported since 2026-12-12; no GC for orphaned IPFS/S3 objects of failed
-  finalizes; FSL / court access to evidence waits for P1.4 custody transfers (`sharedWithActor` is false).
+- Evidence content: HTTP Range supported since 2026-12-12; orphaned IPFS/S3 objects of failed finalizes are
+  reported by `make storage-orphans` (dry run, 2026-12-13); deleting them needs a separate approved run; FSL / court access to evidence waits for P1.4 custody transfers (`sharedWithActor` is false).
 - P2.1 open items: Android attestation chains are checked against Google's pinned attestation roots and its
   revocation list since 2026-12-13; the attestation extension (challenge, attested security level) is not parsed yet.
   iOS sends no attestation (App Attest not used). Software keys are accepted outside production only. The Swift
@@ -261,19 +261,19 @@ laptop so far: do a full dry run the day before.
   (workmanager) and the SQLCipher queue are only exercised by the APK build and unit tests with plain SQLite.
   iOS background task setup is in Info.plist but untested (no Mac).
 - P2.6 open items: deepfake detector (spec MAY) not built; tolerances not validated on field data (ADR-009);
-  ELA flag is weak on the synthetic benchmark (E3); flags UI not yet covered by Playwright.
+  ELA flag is weak on the synthetic benchmark (E3); flags UI covered by Playwright since 2026-12-13.
 - P2.5 open items: embedding-ANN candidate block deferred until embeddings exist (ADR-008); time window is a
-  parameter but there is no per-case setting in the UI yet; Neo4j case read takes ~3.2 s for a 2 000-item
-  case (fine for realistic cases, query not yet optimised); graph canvas not yet covered by Playwright.
+  parameter but there is no per-case setting in the UI yet; Neo4j case read of a 2 000-item case: 3.9 s → 1.46 s
+  with directed matches (2026-12-13, `make neo4j-profile`); graph canvas covered by Playwright since 2026-12-13.
 - P2.4 open items: E1 success criteria (ADR-007) narrowly **not met** — Supplementary precision 0.7496 vs the
   0.75 floor fixed in advance (recall 0.35 vs baseline 0.09; macro-F1 0.77 vs 0.56; no Duplicate/Related
   regression). Not re-tuned on test data. Content signals in E1 are simulated (generator v2); real-data numbers
   need investigator labels from the review queue. Trained model files are git-ignored: run `make
 correlation-train` once per machine before `make ai-worker`.
-- P2.3 open items: the AI worker runs on the host (`make ai-worker`), not in the `ai` container (its 384 MB limit
-  and slim image cannot hold torch + Whisper; containerising it is open). No dedicated number-plate detector
-  (plates come from vehicle crops + OCR). Scanned PDFs are not OCR'd yet (text layer only). Whisper is only checked
-  on a tone (no speech fixture); faster-whisper's own PyAV decoding is bypassed (PyAV 19 API change).
+- P2.3 open items: the AI worker runs on the host (`make ai-worker`) or as its own container (`make
+ai-worker-up`, since 2026-12-13); the `ai` API image stays slim. No dedicated number-plate detector (plates come
+  from vehicle crops + OCR). Scanned PDF pages are OCR'd since 2026-12-13. faster-whisper's own PyAV decoding is
+  bypassed (PyAV 19 API change).
 - `infra/.data/tsa` (dev TSA CA + key) is created root-owned by the container: deleting it needs `sudo`.
 - Windows Java needs IPv4 on this laptop: `JAVA_TOOL_OPTIONS=-Djava.net.preferIPv4Stack=true` for Gradle/sdkmanager
   (otherwise every download times out); NDK 28.2 installed with sdkmanager for the APK build.
@@ -283,6 +283,78 @@ correlation-train` once per machine before `make ai-worker`.
   (`PG_HOST_PORT`, `REDIS_HOST_PORT`).
 
 ## Session log
+
+### 2026-12-13 — Open work plan steps 3–8
+
+- **Step 3, web screens** (`0ac253f`, `4267030`):
+  - Approval policies page: edits need a reason, no optimistic update, read-only for supervisors.
+  - Audit batches page: Verify shows chain, root and ledger as separate results; "unavailable" is not "mismatch".
+  - Anchors page: OpenTimestamps state, `.ots` download, and what each anchor's leaves are.
+  - Stories, Vitest and Playwright with axe at 1024/1440/1920 in both themes.
+- **Step 4, portal OTS check** (`672a984`): `lv-crypto-ts` parses `.ots` receipts and folds the path to the
+  Bitcoin attestation; the portal fetches that block header from public explorers (not through LawVault) and
+  compares the merkle root. Shared vectors in `packages/contracts/test-vectors/ots.json`.
+- **Step 5, E8 draft** (`194d97a`): 60 questions in `eval/datasets/e8/questions.draft.yaml`, status DRAFT, every
+  gold section present in the corpus (55 from section titles, 5 from the NCRB mapping). `make eval-E8
+E8_SET=draft`: Recall@5 68.3 %, Recall@10 76.7 %, MRR 0.570, citation validity 100 %. **Not gold** until
+  someone with legal knowledge reviews it.
+- **Step 6, security** (`387e348`, `3738ffb`, `3820530`):
+  - ClamAV (`clamav/clamav:1.4`) behind a `ScanPort`, run after the hash check. The result is append-only
+    (`MalwareScan`, `MalwareReview`).
+  - A detection raises a HIGH alert with no signature text, skips analysis, and blocks content (423) until a
+    supervisor who is a case member decides RELEASE or KEEP_BLOCKED, with a reason. The original is never
+    touched.
+  - Scanner down or not configured is NOT_SCANNED, shown as "not a clean result". "Clean" is worded as "no known
+    signature matched", not "harmless".
+  - Tested against a real clamd with EICAR.
+  - Dev TLS: Caddy on 127.0.0.1:8443 with a local CA. `make tls-ca` exports the root and prints the trust and
+    removal steps (Windows, Firefox, Android) and the `DEV_CA_PEM_B64` build flag. HSTS is off.
+  - The API trusts forwarded headers only from Caddy's fixed address (`TRUST_PROXY`); a spoofed
+    `X-Forwarded-For` is ignored.
+  - The mobile dev build trusts the CA only when built with it (Dart ignores Android user CAs).
+- **Step 7, AI** (`a8b207c`):
+  - Scanned PDF pages are rendered with pypdfium2 (200 dpi, at most 50 pages) and OCR'd; provenance names the
+    pages and the renderer version.
+  - The Whisper fixture is espeak-ng output (provenance in `services/ai/tests/fixtures/README.md`); the test
+    checks ≥ 80 % word overlap and the pinned weights.
+  - `ai-worker` container (`make ai-worker-up`, profile ai-heavy, read-only, 3 GiB): it checks both model
+    weights at start.
+  - `make analysis-check` passes through it, peaking at 1.3 GiB. Getting there fixed three things:
+    - the worker's `.env` lookup crashed in the image;
+    - the graph writer always used the host port;
+    - the check expected one MEDIA_INFO item, but videos have had two since the segment scan (`2c4ff08`).
+  - The live database had not run the malware-scan migration, so uploads failed with INTERNAL until `make
+migrate`. After pulling, run `make migrate`.
+- **Step 8** (`6e3c6e1`, `7985f0d`, `f1a73b1`):
+  - **Neo4j**: the undirected case read returned each item-to-item edge twice. Reading items, outgoing edges and
+    incoming edges separately gives the same graph, nodes with their properties included (the profiler checks
+    this).
+    - 2 000 items: 3.9 s → 1.46 s (2.7×); DB hits 593 k → 301 k.
+    - No index was needed.
+    - Report: `docs/evaluation/neo4j-case-read.md`.
+  - **Playwright** `graph-flags.spec.ts` (7 tests, axe):
+    - graph: layout inside the canvas without overlaps, filters, the node and link panel, a theme switch;
+    - flags: every state's truth level and wording, no overclaiming words, a note required, no optimistic
+      update.
+    - It found two real bugs, now fixed:
+      - confirmed links were drawn solid, because Cytoscape has no double line style; they are now a true
+        double line (outlined core);
+      - the canvas kept the old theme's colours after a theme switch.
+  - **Orphaned storage**: `make storage-orphans` is report only; it has no delete call.
+    - Referenced means any StorageObject row (including quarantined copies) or a dossier's storage record.
+    - Anything younger than `ORPHAN_MIN_AGE_DAYS` (7) is "too new".
+    - Each orphan shows its object lock or legal hold, and whether the same file was registered under another
+      copy.
+    - First run: IPFS 265 pins, 4 orphans, all pinned 2026-12-03 13:49–14:39 during the first storage work
+      (cause unknown, ciphertext only). S3: 311 versions, 0 orphans.
+    - The report is in `infra/.data/reports/` (gitignored).
+    - **Nothing deleted.** Deleting the 4 needs a separate approved run.
+- **Findings, not fixed:**
+  - Light-theme `text-state-verified` (`#138A52`) is about 4.4:1 on paper, below AA for body text (~20 uses).
+  - Node `fetch` from the WSL host to some local ports fails where `curl -4` works.
+  - The old Playwright baselines sat right at the 1 % diff limit; they were refreshed in step 6.
+  - Ultralytics patches `Image.open` and tries to load `pi_heif` when Pillow cannot identify a file. The step
+    still fails as it should, but its log line names `pi_heif`, not the real reason.
 
 ### 2026-12-13 — Open work plan step 2: Android attestation roots pinned
 
