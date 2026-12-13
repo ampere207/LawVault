@@ -8,6 +8,7 @@ import {
 import { Link } from '@tanstack/react-router';
 import type { Core, ElementDefinition } from 'cytoscape';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useUi } from '@/app/ui-store';
 import { EmptyState } from '@/components/ds/EmptyState';
 import { TruthTag } from '@/components/ds/TruthTag';
 import { Loading, ProblemState } from '@/features/cases/states';
@@ -57,6 +58,7 @@ function tokens() {
     muted: v('text-secondary', '#a8a49b'),
     line: v('line-strong', '#555'),
     raised: v('bg-raised', '#222'),
+    sunken: v('bg-sunken', '#111'),
     brass: v('brand-brass', '#b8954a'),
     observed: v('truth-observed', '#7a8fa6'),
     suggested: v('truth-suggested', '#c9a54a'),
@@ -188,6 +190,8 @@ function Canvas({
   const ref = useRef<HTMLDivElement>(null);
   const els = useMemo(() => elements(graph, show), [graph, show]);
   const [failed, setFailed] = useState(false);
+  // Cytoscape takes concrete colours, so the canvas is redrawn when the theme changes.
+  const theme = useUi((s) => s.theme);
 
   useEffect(() => {
     let cy: Core | undefined;
@@ -248,8 +252,15 @@ function Canvas({
               style: { 'line-style': 'dashed', 'line-color': t.suggested },
             },
             {
+              // Cytoscape has no double line style: a thin canvas-coloured core outlined on both sides
+              // in the confirmed colour draws one (spec §19.4: confirmed = double).
               selector: 'edge[provenance = "HUMAN_CONFIRMED"]',
-              style: { 'line-style': 'double', width: 4, 'line-color': t.confirmed },
+              style: {
+                width: 3,
+                'line-color': t.sunken,
+                'line-outline-width': 1.5,
+                'line-outline-color': t.confirmed,
+              },
             },
             { selector: 'edge[rejected = 1]', style: { 'line-color': t.mismatch, opacity: 0.5 } },
             { selector: ':selected', style: { 'overlay-color': t.brass, 'overlay-opacity': 0.25 } },
@@ -269,7 +280,7 @@ function Canvas({
       cancelled = true;
       cy?.destroy();
     };
-  }, [els, graph, onSelect]);
+  }, [els, graph, onSelect, theme]);
 
   if (failed)
     return (
