@@ -93,6 +93,76 @@ def test_analyse_records_unavailable_model_as_failed_step(
     assert any(f.startswith("objects:") for f in out.failed)
 
 
+def _mixed_pdf(path: Path, tmp: Path) -> None:
+    """Page 1 has a text layer (typst); page 2 is a scanned page: an image with no text layer."""
+    pytest.importorskip("typst")
+    pypdf = pytest.importorskip("pypdf")
+    import typst
+
+    src = tmp / "memo.typ"
+    src.write_text("#set page(width: 210mm, height: 297mm)\nSeizure memo for case LV-CASE-2026-0001\n")
+    text_page = typst.compile(str(src), font_paths=[str(FONT.parent)], ignore_system_fonts=True)
+    scan = Image.new("RGB", (1240, 1754), (250, 250, 248))  # A4 at 150 dpi
+    d = ImageDraw.Draw(scan)
+    font = ImageFont.truetype(str(FONT), 64)
+    d.text((100, 200), "KA 09 AB 1234", fill=(15, 15, 15), font=font)
+    d.text((100, 360), "Call 9876543210", fill=(15, 15, 15), font=font)
+    buf = io.BytesIO()
+    scan.save(buf, "PDF", resolution=150)
+    w = pypdf.PdfWriter()
+    for blob in (text_page, buf.getvalue()):
+        for page in pypdf.PdfReader(io.BytesIO(blob)).pages:
+            w.add_page(page)
+    with path.open("wb") as f:
+        w.write(f)
+
+
+@needs_tools
+def test_scanned_pdf_pages_are_ocred_and_recorded(tmp_path: Path) -> None:
+    pytest.importorskip("pypdfium2")
+    pdf = tmp_path / "memo.pdf"
+    _mixed_pdf(pdf, tmp_path)
+    original = pdf.read_bytes()
+
+    out = runner.analyse(pdf, "application/pdf", "DOCUMENT", tmp_path)
+    by = {r.pipeline: r for r in out.runs}
+    assert out.status == "SUCCEEDED", out.failed
+    doc = by["document"]
+    assert doc.extracted[0].content["pagesWithoutTextLayer"] == [2]
+    assert "Seizure memo" in (doc.extracted[1].text or "")
+    # Only the scanned page went to OCR, and the provenance says which page, how it was rendered and by what.
+    ocr = by["ocr"]
+    assert ocr.config["pages"] == [2]
+    assert ocr.config["renderer"] == "pypdfium2"
+    assert ocr.config["dpi"] == steps.OCR_PDF_DPI
+    assert ocr.config["rendererVersion"]
+    [page2] = ocr.extracted
+    assert page2.kind == "OCR_TEXT"
+    assert page2.content == {"source": "pdf-page", "page": 2}
+    assert "KA 09 AB 1234" in (page2.text or "")
+    # OCR text joins the text layer in entity extraction.
+    found = {e["value"] for e in by["entities"].extracted[0].content["entities"]}
+    assert "9876543210" in found
+    # Rendering is a read: the original is unchanged and the page images are not left behind.
+    assert pdf.read_bytes() == original
+    assert not list(tmp_path.glob("pdf-page-*.png"))
+
+
+def test_pdf_with_a_full_text_layer_skips_ocr(tmp_path: Path) -> None:
+    pypdf = pytest.importorskip("pypdf")
+    pytest.importorskip("typst")
+    import typst
+
+    src = tmp_path / "memo.typ"
+    src.write_text("Seizure memo\n")
+    pdf = tmp_path / "memo.pdf"
+    pdf.write_bytes(typst.compile(str(src), font_paths=[str(FONT.parent)], ignore_system_fonts=True))
+    assert pypdf.PdfReader(str(pdf)).pages
+    r, no_text = steps.document(pdf)
+    assert no_text == []
+    assert r.warnings == []
+
+
 def test_unsupported_format_is_recorded(tmp_path: Path) -> None:
     f = tmp_path / "blob"
     f.write_bytes(b"\x00\x01")

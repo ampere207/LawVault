@@ -269,6 +269,14 @@ eval-E7: ## E7 offline sync on the running stack: faults on the phone's sync pro
 ai-worker: ## P2.3 content-analysis worker on the host (Tesseract, ffmpeg, exiftool and the pinned weights live here)
 	cd services/ai && uv run --inexact --group content --group correlation python -m lawvault_ai.content.worker
 
+.PHONY: ai-worker-up ai-worker-down
+ai-worker-up: ## Content-analysis worker as a container (profile ai-heavy, 3 GB limit; weights mounted read-only)
+	docker compose -f infra/docker-compose.yml --env-file infra/.env --profile core --profile ai-heavy up -d --build ai-worker
+	@docker logs --tail 5 lawvault-ai-worker-1
+
+ai-worker-down: ## Stop the containerised worker (the host `make ai-worker` is unaffected)
+	docker compose -f infra/docker-compose.yml --env-file infra/.env --profile core --profile ai-heavy stop ai-worker
+
 .PHONY: analysis-check
 analysis-check: ## P2.3 acceptance on the running stack: photo/video/text fixtures through content analysis (needs make ai-worker)
 	pnpm --filter @lawvault/api build >/dev/null
@@ -319,10 +327,13 @@ dossier-check: ## P3.5 acceptance on the running stack: dossier PDF + manifest v
 	pnpm --filter @lawvault/api build >/dev/null
 	node apps/api/dist/scripts/dossier-check.js
 
-.PHONY: graph-check eval-e2
+.PHONY: graph-check eval-e2 neo4j-profile
 graph-check: ## P2.5 acceptance on the running stack: case graph through the API, every edge traceable (after analysis-check)
 	pnpm --filter @lawvault/api build >/dev/null
 	node apps/api/dist/scripts/graph-check.js
+
+neo4j-profile: ## Step 8: profile the Neo4j case read (old vs current) at N = 2 000 -> docs/evaluation/neo4j-case-read.md
+	cd services/ai && uv run --inexact --group correlation python ../../eval/harness/graph/profile_case_read.py
 
 eval-e2: ## E2: candidate retrieval + graph vs all-pairs at N = 10..2000 -> docs/evaluation/E2-graph-scale.md
 	cd services/ai && uv run --inexact --group correlation python ../../eval/harness/graph/run_e2.py

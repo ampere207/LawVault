@@ -21,6 +21,7 @@ import redis
 import structlog
 
 from lawvault_ai.common.logging import configure_logging
+from lawvault_ai.content.registry import ModelUnavailableError, pinned
 from lawvault_ai.content.runner import ContentApi, process_job
 
 log = structlog.get_logger("worker")
@@ -32,8 +33,11 @@ RECLAIM_IDLE_MS = 15 * 60 * 1000
 
 
 def _env_file() -> dict[str, str]:
-    """infra/.env, for running on the dev host next to the compose stack."""
-    p = Path(__file__).resolve().parents[4] / "infra" / ".env"
+    """infra/.env, for running on the dev host next to the compose stack (absent in the worker image)."""
+    up = Path(__file__).resolve().parents
+    if len(up) <= 4:
+        return {}
+    p = up[4] / "infra" / ".env"
     out: dict[str, str] = {}
     if p.is_file():
         for line in p.read_text(encoding="utf-8").splitlines():
@@ -60,8 +64,29 @@ def _host_redis_url(url: str, env: dict[str, str]) -> str:
     return urlunsplit((parts.scheme, f"{auth}127.0.0.1:{port}", parts.path, parts.query, parts.fragment))
 
 
+CONTENT_MODELS = ("faster-whisper-small", "yolo26n")
+
+
+def verify_weights() -> dict[str, str]:
+    """Checks each content model's weights against the registry SHA-256 once at start and logs the outcome.
+
+    A missing or mismatching file does not stop the worker: the step that needs it is recorded as FAILED with
+    the reason (never run on unverified weights)."""
+    status: dict[str, str] = {}
+    for name in CONTENT_MODELS:
+        try:
+            m = pinned(name)
+            status[name] = "verified"
+            log.info("model weights verified", model=name, sha256=m.sha256[:16])
+        except ModelUnavailableError as e:
+            status[name] = str(e)
+            log.warning("model unavailable; its step will be recorded as failed", model=name, reason=str(e))
+    return status
+
+
 def main() -> None:
     configure_logging()
+    verify_weights()
     env = _env_file()
     r = redis.Redis.from_url(
         os.environ.get("LV_REDIS_URL") or _host_redis_url(_setting("REDIS_URL", env), env),

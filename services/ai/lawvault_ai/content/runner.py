@@ -157,7 +157,16 @@ def analyse(path: Path, mime: str, media_type: str, work: Path) -> Outcome:
         add(_guard("transcript", lambda: steps.transcribe(steps.extract_audio(path, work)), failed))
     elif mime == "application/pdf":
         add(_guard("exif", lambda: steps.exif(path), failed))
-        add(_guard("document", lambda: steps.document(path), failed))
+        scanned: list[int] = []
+
+        def document_step() -> StepResult:
+            r, no_text = steps.document(path)
+            scanned.extend(no_text)
+            return r
+
+        add(_guard("document", document_step, failed))
+        if scanned:
+            add(_guard("ocr", lambda: steps.ocr_pdf_pages(path, scanned, work), failed))
     elif mime.startswith(TEXT_MIMES):
         add(_guard("text", lambda: steps.plain_text(path, mime), failed))
     else:

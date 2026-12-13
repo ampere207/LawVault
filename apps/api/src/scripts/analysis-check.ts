@@ -179,7 +179,12 @@ async function main() {
   common(av, vid.sha256, 'video');
   const kf = (content(av, 'KEYFRAMES')[0]?.['c']?.keyframes ?? []) as Json[];
   check(kf.length >= 3, `${kf.length} scene keyframes (3 scenes in the fixture)`);
-  check(content(av, 'MEDIA_INFO').length === 1, 'ffprobe media info');
+  const media = content(av, 'MEDIA_INFO');
+  check(media.filter((m) => m['c']?.['format']).length === 1, 'ffprobe media info');
+  check(
+    media.some((m) => Array.isArray(m['c']?.['segments'])),
+    'keyframe resolution segments (splice screening)',
+  );
   const tr = (av['runs'] as Json[]).find((r) => r['pipeline'] === 'transcript');
   check(
     tr?.['status'] === 'SUCCEEDED' && registry.includes(String(tr['modelWeightsSha256'])),

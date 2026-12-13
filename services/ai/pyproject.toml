@@ -39,6 +39,7 @@ content = [
   "pytesseract>=0.3.13",
   "huggingface-hub>=2.5",
   "pypdf>=6.0",
+  "pypdfium2>=5.15",  # renders scanned PDF pages for OCR (Apache-2.0 / BSD-3)
 ]
 correlation = [
     "matplotlib>=3.10",
@@ -93,7 +94,7 @@ plugins = ["pydantic.mypy"]
 
 # ML / imaging libraries without type information (P2.3 content group).
 [[tool.mypy.overrides]]
-module = ["pytesseract", "imagehash", "ultralytics", "faster_whisper", "pypdf", "PIL", "PIL.*", "cv2", "sklearn.*", "networkx", "networkx.*"]
+module = ["pytesseract", "pypdfium2", "imagehash", "ultralytics", "faster_whisper", "pypdf", "PIL", "PIL.*", "cv2", "sklearn.*", "networkx", "networkx.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

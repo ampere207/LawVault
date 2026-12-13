@@ -184,7 +184,8 @@ def update_graph(api: CorrelationApi, case_id: str) -> None:
         from lawvault_ai.graph.store import driver_from_env, ensure_schema, write_case
 
         rows, membership, chains = build(api.case(case_id))
-        with driver_from_env(_env_file(), host=True) as drv:
+        env = _env_file()  # present on the dev host only; in the worker image the service name resolves
+        with driver_from_env(env, host=bool(env)) as drv:
             ensure_schema(drv)
             write_case(drv, case_id, rows)
         log.info(

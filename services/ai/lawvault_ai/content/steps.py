@@ -489,19 +489,78 @@ def transcribe(audio: Path) -> StepResult:
 # ---------------------------------------------------------------------------------------
 
 
-def document(path: Path) -> StepResult:
+def document(path: Path) -> tuple[StepResult, list[int]]:
+    """Text layer of a PDF. Also returns the 1-based numbers of pages with no text layer (scanned pages)."""
     from pypdf import PdfReader
 
     r = StepResult("document", "pypdf", _pkg_version("pypdf"), {"textLayer": True}, now())
     reader = PdfReader(str(path))
     meta = {k.lstrip("/"): str(v) for k, v in (reader.metadata or {}).items()}
     pages = [(p.extract_text() or "").strip() for p in reader.pages]
-    r.extracted.append(Extracted("DOC_META", content={"pages": len(pages), "info": meta}))
+    no_text = [i + 1 for i, t in enumerate(pages) if not t]
+    r.extracted.append(
+        Extracted("DOC_META", content={"pages": len(pages), "pagesWithoutTextLayer": no_text, "info": meta})
+    )
     text = "\n\n".join(pages).strip()
     if text:
         r.extracted.append(Extracted("DOC_TEXT", text=text[:TEXT_LIMIT], content={"source": "text-layer"}))
-    else:
-        r.warnings.append("no text layer (scanned document?) — OCR of scanned pages not run yet")
+    if no_text:
+        r.warnings.append(f"{len(no_text)} of {len(pages)} page(s) have no text layer (scanned?)")
+    r.finished = now()
+    return r, no_text
+
+
+OCR_PDF_DPI = 200
+OCR_PDF_MAX_PAGES = 50
+
+
+def ocr_pdf_pages(path: Path, pages: list[int], work: Path) -> StepResult:
+    """Renders the given 1-based PDF pages (those without a text layer) with PDFium; OCRs each with Tesseract.
+
+    The rendered page images are working files, not evidence derivatives: the provenance records the renderer,
+    its version, the resolution and exactly which pages were OCR'd, so the step can be repeated.
+    """
+    import pypdfium2 as pdfium
+
+    todo = pages[:OCR_PDF_MAX_PAGES]
+    cfg = {
+        "lang": OCR_LANGS,
+        "psm": 3,
+        "oem": 1,
+        "renderer": "pypdfium2",
+        "rendererVersion": _pkg_version("pypdfium2"),
+        "dpi": OCR_PDF_DPI,
+        "pages": todo,
+    }
+    r = StepResult("ocr", "tesseract", _tool_version("tesseract"), cfg, now())
+    if len(pages) > len(todo):
+        r.warnings.append(f"only the first {len(todo)} of {len(pages)} pages without text were OCR'd")
+    pdf = pdfium.PdfDocument(str(path))
+    try:
+        confs: list[float] = []
+        for n in todo:
+            img = work / f"pdf-page-{n}.png"
+            page = pdf[n - 1]
+            try:
+                page.render(scale=OCR_PDF_DPI / 72).to_pil().save(img)
+            finally:
+                page.close()
+            one = ocr_image(img, pipeline="ocr", source="pdf-page")
+            img.unlink(missing_ok=True)
+            for x in one.extracted:
+                x.content = {**(x.content or {}), "page": n}
+                r.extracted.append(x)
+                if x.confidence is not None:
+                    confs.append(x.confidence)
+            if not one.extracted:
+                r.warnings.append(f"page {n}: no text found")
+    finally:
+        pdf.close()
+    if confs and sum(confs) / len(confs) < 0.6:
+        r.warnings.append("low OCR confidence")
+    r.limitations = (
+        "OCR of scanned pages misreads characters (O/0, I/1) and layout; check against the page image."
+    )
     r.finished = now()
     return r
 
