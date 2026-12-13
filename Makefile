@@ -222,6 +222,12 @@ demo: ## Phase-1 demo end to end on the running stack (needs make up, fabric-up,
 e2e: ## Playwright journeys on the built web app (mocked API): cases, custody, compliance, reviews, shell + axe
 	pnpm --filter @lawvault/web test:e2e
 
+.PHONY: storage-orphans
+storage-orphans: ## Step 8: REPORT ONLY of IPFS pins / S3 versions nothing references, older than ORPHAN_MIN_AGE_DAYS (7)
+	pnpm --filter @lawvault/api build >/dev/null
+	@$(HOST_ENV) && export IPFS_CLUSTER_URL=http://127.0.0.1:9094 S3_ENDPOINT=http://127.0.0.1:9000 \
+	  ORPHAN_MIN_AGE_DAYS=$(or $(ORPHAN_MIN_AGE_DAYS),7) && node apps/api/dist/scripts/storage-orphans.js
+
 .PHONY: sim-tamper sim-outage sim-outage-end sim-missing sim-corrupt sim-insider
 sim-tamper: ## Tamper both stored copies of one evidence item (dev): make sim-tamper EV=LV-EV-2026-000001
 	$(COMPOSE) exec -T api node dist/scripts/sim-tamper.js $(EV)
