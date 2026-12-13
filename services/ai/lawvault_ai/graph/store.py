@@ -134,11 +134,23 @@ def write_case(drv: Driver, case_id: str, rows: dict[str, list[dict[str, Any]]])
         s.execute_write(tx_fn)
 
 
-READ = """
-MATCH (e:Evidence {caseId: $case})
-OPTIONAL MATCH (e)-[r]-(n)
+# Case read (open work plan step 8, profiled in docs/evaluation/neo4j-case-read.md). Every relationship the
+# writer creates starts at an Evidence node, so the case's items are read once and their edges read in
+# direction: each edge comes back once instead of twice (the old undirected pattern), and item-to-item edges
+# return the other end as an id, not a whole node. Edges into the case's items from anything else are read
+# separately, so the result is the same graph as the undirected read.
+READ_ITEMS = "MATCH (e:Evidence {caseId: $case}) RETURN e"
+READ_OUT = """
+MATCH (e:Evidence {caseId: $case})-[r]->(n)
 WHERE NOT n:Case
-RETURN e, r, n
+RETURN elementId(r) AS rid, type(r) AS type, properties(r) AS props, e.id AS src,
+       CASE WHEN n:Evidence AND n.caseId = $case THEN null ELSE n END AS node,
+       CASE WHEN n:Evidence AND n.caseId = $case THEN n.id ELSE null END AS dst
+"""
+READ_IN = """
+MATCH (n)-[r]->(e:Evidence {caseId: $case})
+WHERE NOT n:Case AND NOT (n:Evidence AND n.caseId = $case)
+RETURN elementId(r) AS rid, type(r) AS type, properties(r) AS props, n AS node, e.id AS dst
 """
 
 EVENTS = "MATCH (ev:Event {caseId: $case}) RETURN ev ORDER BY ev.start"
@@ -167,26 +179,34 @@ def _node(n: Node | None) -> dict[str, Any]:
 def read_case(drv: Driver, case_id: str) -> dict[str, Any]:
     nodes: dict[str, dict[str, Any]] = {}
     edges: dict[str, dict[str, Any]] = {}
+
+    def edge(rid: str, type_: str, props: dict[str, Any], source: str, target: str) -> None:
+        props = dict(props)
+        edges[rid] = {
+            "id": rid,
+            "type": type_,
+            "source": source,
+            "target": target,
+            "provenance": props.pop("provenance", "OBSERVED"),
+            "props": props,
+        }
+
     with drv.session() as s:
-        for rec in s.run(READ, case=case_id):
+        for rec in s.run(READ_ITEMS, case=case_id):
             e = _node(rec["e"])
             nodes[e["id"]] = e
-            r, n = rec["r"], rec["n"]
-            if r is None or n is None:
-                continue
-            other = _node(n)
+        for rec in s.run(READ_OUT, case=case_id):
+            if rec["node"] is not None:
+                other = _node(rec["node"])
+                nodes[other["id"]] = other
+                target = other["id"]
+            else:
+                target = rec["dst"]
+            edge(rec["rid"], rec["type"], rec["props"], rec["src"], target)
+        for rec in s.run(READ_IN, case=case_id):
+            other = _node(rec["node"])
             nodes[other["id"]] = other
-            start = _node(r.start_node)["id"]
-            end = _node(r.end_node)["id"]
-            props = dict(r)
-            edges[r.element_id] = {
-                "id": r.element_id,
-                "type": r.type,
-                "source": start,
-                "target": end,
-                "provenance": props.pop("provenance", "OBSERVED"),
-                "props": props,
-            }
+            edge(rec["rid"], rec["type"], rec["props"], other["id"], rec["dst"])
         chains = [
             json.loads(rec["ev"]["chainJson"]) | {"id": rec["ev"]["id"]}
             for rec in s.run(EVENTS, case=case_id)

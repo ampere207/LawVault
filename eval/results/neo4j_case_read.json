@@ -1,0 +1,36 @@
+{
+  "date": "2026-12-13T05:45:12+00:00",
+  "n": 2000,
+  "seed": 7,
+  "runs": 9,
+  "nodes": 5704,
+  "edges": 16128,
+  "sameGraph": true,
+  "before": {
+    "query": "undirected",
+    "median_ms": 3902.2,
+    "profile": {
+      "dbHits": 592918,
+      "rows": 23914
+    }
+  },
+  "after": {
+    "query": "items + directed out + in",
+    "median_ms": 1456.6,
+    "profile": {
+      "READ_ITEMS": {
+        "dbHits": 19189,
+        "rows": 2000
+      },
+      "READ_OUT": {
+        "dbHits": 234179,
+        "rows": 16128
+      },
+      "READ_IN": {
+        "dbHits": 47487,
+        "rows": 0
+      }
+    }
+  },
+  "speedup": 2.68
+}
