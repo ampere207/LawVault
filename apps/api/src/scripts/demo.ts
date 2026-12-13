@@ -153,8 +153,16 @@ async function main() {
   );
   const code = String(ev.json['code']);
 
-  step('Approval: the investigator requests a cross-org transfer; a supervisor approves');
+  step('Approval: two-person rule for cross-org transfers (spec §11.4 demo config)');
+  const admin = await signIn('suresh.admin');
+  const policy = await call('PATCH', '/approval-policies/TRANSFER', admin.token, {
+    requiredApprovers: 2,
+    ttlHours: 72,
+    reason: 'Demo config (spec §11.4): cross-org transfers need two supervisors',
+  });
+  check(policy.status === 200, `TRANSFER needs 2 approvers, set by the admin (${policy.status})`);
   const kavya = await signIn('kavya.supervisor');
+  const rohan = await signIn('rohan.supervisor');
   const req = await call('POST', '/approvals', meera.token, {
     kind: 'TRANSFER',
     evidenceId: evId,
@@ -166,10 +174,25 @@ async function main() {
     decision: 'APPROVE',
   });
   check(self.status === 403, `the requester cannot approve their own request (${self.status})`);
-  const ok = await call('POST', `/approvals/${apId}/decide`, kavya.token, { decision: 'APPROVE' });
+  check(
+    req.json['approval']?.required === 2,
+    `the ledger records 2 required approvers (${String(req.json['approval']?.required)})`,
+  );
+  const first = await call('POST', `/approvals/${apId}/decide`, kavya.token, {
+    decision: 'APPROVE',
+  });
+  check(
+    first.json['approval']?.status === 'PENDING',
+    `one supervisor's approval keeps it pending (${String(first.json['approval']?.status)})`,
+  );
+  const twice = await call('POST', `/approvals/${apId}/decide`, kavya.token, {
+    decision: 'APPROVE',
+  });
+  check(twice.status >= 400, `the same supervisor cannot count twice (${twice.status})`);
+  const ok = await call('POST', `/approvals/${apId}/decide`, rohan.token, { decision: 'APPROVE' });
   check(
     ok.json['approval']?.status === 'APPROVED',
-    `approved by the supervisor, recorded on the ledger (${String(ok.json['approval']?.status)})`,
+    `approved by a second supervisor, recorded on the ledger (${String(ok.json['approval']?.status)})`,
   );
 
   step('Transfer: Police → FSL, accepted by the analyst');

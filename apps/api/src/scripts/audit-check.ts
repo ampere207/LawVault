@@ -254,6 +254,15 @@ async function main() {
         headers: { authorization: `Bearer ${admin}`, 'content-type': 'application/json' },
         body: JSON.stringify({ requiredApprovers, ttlHours, reason }),
       });
+    // Whatever is in force now (the demo config uses 2 approvers) is put back afterwards.
+    const current = await call('GET', '/approval-policies', admin);
+    const before = (current.json['items'] as Json[] | undefined)?.find(
+      (p) => p['kind'] === 'TRANSFER',
+    );
+    const prev = {
+      approvers: Number(before?.['requiredApprovers'] ?? 1),
+      ttl: Number(before?.['ttlHours'] ?? 72),
+    };
     check(
       (await set(2, 24, 'audit-check: stricter policy reaches the chaincode')).status === 200,
       'TRANSFER policy set to 2 approvers, 24 h',
@@ -288,8 +297,9 @@ async function main() {
       }
     } finally {
       check(
-        (await set(1, 72, 'audit-check: back to the default')).status === 200,
-        'TRANSFER policy back to 1 approver, 72 h',
+        (await set(prev.approvers, prev.ttl, 'audit-check: back to the policy in force before'))
+          .status === 200,
+        `TRANSFER policy back to ${prev.approvers} approver(s), ${prev.ttl} h`,
       );
     }
   } finally {
