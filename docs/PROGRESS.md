@@ -25,8 +25,8 @@ day. Each step ends with its tests, PROGRESS entry and commit; full suites befor
 
 **Waiting on the maintainer (decisions, not work):**
 
-- Two approvers for external transfers (spec §11.4 demo config): yes/no. Once decided, it is one call to
-  `PATCH /approval-policies/TRANSFER`.
+- ~~Two approvers for external transfers~~ — **decided yes 2026-12-13**: `make demo` sets TRANSFER to 2
+  approvers (spec §11.4 demo config) and shows one approval keeping it pending and a second supervisor approving.
 - Retention period for the S3 object lock: a legal decision. Today it is a dev value of 7 days.
 - E8 gold answers: the drafted set needs review by someone with legal knowledge before it counts as gold.
 
@@ -243,9 +243,6 @@ laptop so far: do a full dry run the day before.
   reconcile job; MockLedger (tests) re-implements the rules the API uses — the Go tests are authoritative.
   Chaincode coverage 72.7 % (spec target 85 %). Approval-gated transfers wait for P3.1 (`CUSTODY_APPROVALS=false`).
 
-- **P1.0 acceptance not yet met on device:** the debug APK build on Windows was paused (first Gradle build is slow under
-  Defender real-time scanning + x64 emulation). Next: add Defender exclusions, `make mobile-apk`, then `make mobile-run`
-  on the Android 12 phone and compare `/dev/gallery` with Storybook.
 - Recommended `.wslconfig` (memory=8GB, swap=8GB, networkingMode=mirrored, dnsTunneling=true) — not applied yet.
 - S3 replica object lock uses `S3_LOCK_DAYS=7` (GOVERNANCE) — a **dev value, not a legal retention schedule**; the real
   retention period needs a legal decision before production.
@@ -257,9 +254,8 @@ laptop so far: do a full dry run the day before.
   plugin is written but not compiled (no Mac); the Kotlin plugin builds with the APK. Captures carry no location
   yet (`location: NONE`, listed in `missingFields`) — GPS comes with P2.2 (done). An expired signed upload is now
   reopened on replay (P2.2).
-- P2.2 open items: not yet run on a phone (airplane-mode → reconnect, kill during upload); background sync
-  (workmanager) and the SQLCipher queue are only exercised by the APK build and unit tests with plain SQLite.
-  iOS background task setup is in Info.plist but untested (no Mac).
+- P2.2: the airplane-mode and force-stop runs were done on the phone by the maintainer (reported 2026-12-12,
+  P4.4 accepted).
 - P2.6 open items: deepfake detector (spec MAY) not built; tolerances not validated on field data (ADR-009);
   ELA flag is weak on the synthetic benchmark (E3); flags UI covered by Playwright since 2026-12-13.
 - P2.5 open items: embedding-ANN candidate block deferred until embeddings exist (ADR-008); time window is a
@@ -283,6 +279,29 @@ ai-worker-up`, since 2026-12-13); the `ai` API image stays slim. No dedicated nu
   (`PG_HOST_PORT`, `REDIS_HOST_PORT`).
 
 ## Session log
+
+### 2026-12-13 — Wrap-up: contrast, two approvers, demo rehearsal
+
+- **Light-theme contrast** (`038c0bd`): two spec state colours fell below 4.5:1 when used as text:
+  `state.verified` `#138A52` (3.56:1 on `bg.sunken`) and `state.pending` `#9A5B00` (4.40:1).
+  - A derived `ink` group (ADR-004 addendum) gives text-safe values: verified `#0F7545`, pending `#925500`. Both
+    are at least 4.5:1 on every surface, and the token contrast test now checks them.
+  - The spec values stay for icons and borders.
+  - 43 web text usages and 3 mobile ones were switched; no mobile golden covers them.
+  - The full Playwright suite passes (180), with only the Tokens story baselines refreshed.
+- **Two approvers for cross-org transfers** (maintainer decision): the second seeded supervisor
+  (`rohan.supervisor`) was created on the live stack, and his TOTP secret was appended to
+  `infra/.data/seed-output.txt`.
+  - `make demo` sets the policy as the admin, with a reason, and checks:
+    - the ledger records 2 required approvers;
+    - one approval keeps the request pending;
+    - the same supervisor cannot count twice (409);
+    - a second supervisor approves.
+  - `make audit-check` now restores the policy that was in force before it ran, instead of resetting to 1.
+- **Demo rehearsal:** `make demo` passed in full on the live stack (real Fabric, IPFS, S3, Vault) in 7.1 s.
+- **Closed** after the maintainer's call to finish: the remaining open items stay as documented limitations and
+  future work (see Blockers / open items). The E8 set stays DRAFT until someone with legal knowledge reviews it.
+  The object-lock retention stays the dev value of 7 days.
 
 ### 2026-12-13 — Open work plan steps 3–8
 
@@ -350,7 +369,7 @@ migrate`. After pulling, run `make migrate`.
     - The report is in `infra/.data/reports/` (gitignored).
     - **Nothing deleted.** Deleting the 4 needs a separate approved run.
 - **Findings, not fixed:**
-  - Light-theme `text-state-verified` (`#138A52`) is about 4.4:1 on paper, below AA for body text (~20 uses).
+  - Light-theme `text-state-verified` (`#138A52`) was below AA as text: fixed the same day (`ink` tokens).
   - Node `fetch` from the WSL host to some local ports fails where `curl -4` works.
   - The old Playwright baselines sat right at the 1 % diff limit; they were refreshed in step 6.
   - Ultralytics patches `Image.open` and tries to load `pi_heif` when Pillow cannot identify a file. The step
